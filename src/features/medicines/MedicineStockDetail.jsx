@@ -1,15 +1,15 @@
 import { Ban, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
-import { stock } from '@/lib/backend';
+import { categoryColor, categoryLabelPair, notifyActivity, stock } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
 import Select from '@/components/ui/Select';
 import { Badge, Empty, Field, Loading, Modal, Tabs } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
-import { CATEGORY_LABELS, OUT_TYPE_LABELS, useLang } from '@/app/LangContext';
+import { OUT_TYPE_LABELS, useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
-import { daysUntil, fmtDate, toDayStr, todayStr } from '@/lib/dates';
+import { daysUntil, fmtDate, fmtDateTime, toDayStr, todayStr } from '@/lib/dates';
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
 import { batchUpdateSchema, MAX, writeOffSchema } from '@shared/schemas/index.js';
 
@@ -57,6 +57,7 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
   }, [load]);
 
   const changed = () => {
+    notifyActivity();
     load();
     onChanged?.();
   };
@@ -79,33 +80,64 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
   };
 
   if (!medicine) return null;
+  const pct = medicine.minStock > 0 ? Math.min(100, Math.round(((medicine.usable ?? medicine.balance) / (medicine.minStock * 2)) * 100)) : medicine.balance > 0 ? 100 : 0;
+  const barColor = medicine.status === 'OUT' ? 'bg-rose-500' : medicine.status === 'LOW' ? 'bg-amber-400' : 'bg-emerald-500';
+  const statusBadge =
+    medicine.status === 'OUT' ? (
+      <Badge color="red">{tr('អស់ស្តុក', 'Out of stock')}</Badge>
+    ) : medicine.status === 'LOW' ? (
+      <Badge color="amber">{tr('ជិតអស់', 'Low stock')}</Badge>
+    ) : (
+      <Badge color="green">{tr('គ្រប់គ្រាន់', 'OK')}</Badge>
+    );
+
   return (
-    <Modal open={!!medicine} onClose={onClose} size="xl" title={`${medLabel(medicine)} ${medicine.form ? `(${medicine.form})` : ''}`}>
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {[
-          [tr('ប្រភេទ', 'Type'), tr(...CATEGORY_LABELS[medicine.category])],
-          [tr('ចំនួនសល់', 'Balance'), medicine.balance],
-          [tr('អាចប្រើបាន', 'Usable'), medicine.usable],
-          [tr('ផុតកំណត់', 'Expired qty'), medicine.expiredQty],
-          [tr('កម្រិតអប្បបរមា', 'Minimum'), medicine.minStock],
-        ].map(([k, v]) => (
-          <div key={k} className="rounded-lg bg-slate-50 px-3 py-2">
-            <div className="text-xs text-slate-500">{k}</div>
-            <div className="font-semibold tabular-nums">{v}</div>
+    <Modal open={!!medicine} onClose={onClose} size="md" title={`${medLabel(medicine)} ${medicine.form ? `(${medicine.form})` : ''}`}>
+      <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: categoryColor(medicine.category) }} />
+              {tr(...categoryLabelPair(medicine.category))}
+            </span>
+            {statusBadge}
           </div>
-        ))}
+          {medicine.note && <span className="text-xs text-slate-500">{medicine.note}</span>}
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200/70">
+            <div className="text-xs text-slate-500">{tr('ចំនួនសល់', 'Balance')}</div>
+            <div className="text-lg font-semibold text-slate-900 tabular-nums">{medicine.balance}</div>
+          </div>
+          <div className="rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200/70">
+            <div className="text-xs text-slate-500">{tr('អាចប្រើបាន', 'Usable')}</div>
+            <div className="text-lg font-semibold text-emerald-700 tabular-nums">{medicine.usable}</div>
+          </div>
+          <div className="rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200/70">
+            <div className="text-xs text-slate-500">{tr('ផុតកំណត់', 'Expired qty')}</div>
+            <div className={`text-lg font-semibold tabular-nums ${medicine.expiredQty > 0 ? 'text-rose-600' : 'text-slate-700'}`}>{medicine.expiredQty}</div>
+          </div>
+          <div className="rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200/70">
+            <div className="text-xs text-slate-500">{tr('កម្រិតអប្បបរមា', 'Minimum')}</div>
+            <div className="text-lg font-semibold text-slate-700 tabular-nums">{medicine.minStock}</div>
+          </div>
+        </div>
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+          <div className={`h-full rounded-full transition-all ${barColor}`} style={{ width: `${pct}%` }} />
+        </div>
       </div>
+
       <div className="flex items-center justify-between">
         <Tabs
           value={tab}
           onChange={setTab}
           tabs={[
             { value: 'batches', label: tr('ឡូត៍ស្តុក', 'Batches'), count: batches.length },
-            { value: 'moves', label: tr('ចលនាស្តុក', 'Movements') },
+            { value: 'moves', label: tr('ចលនាស្តុក', 'Movements'), count: moves.length },
           ]}
         />
         {can('stock', 'create') && (
-          <button className="btn-secondary mb-4" onClick={() => onAddStock(medicine)}>
+          <button className="btn-primary mb-4" onClick={() => onAddStock(medicine)}>
             <Plus className="h-4 w-4" /> {tr('បញ្ចូលស្តុក', 'Add stock')}
           </button>
         )}
@@ -115,53 +147,65 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
         <Loading />
       ) : tab === 'batches' ? (
         batches.length ? (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
             <table className="table">
               <thead>
                 <tr>
-                  <th>{tr('ថ្ងៃបញ្ចូល', 'Input date')}</th>
-                  <th>{tr('លេខឡូត៍', 'Batch')}</th>
+                  <th>{tr('ថ្ងៃបញ្ចូល / លេខឡូត៍', 'Input / Batch')}</th>
                   <th>{tr('ថ្ងៃផុតកំណត់', 'Expiry')}</th>
-                  <th className="text-right">{tr('ចំនួនបញ្ចូល', 'Received')}</th>
-                  <th className="text-right">{tr('នៅសល់', 'Remaining')}</th>
-                  <th>{tr('ប្រភព', 'Source')}</th>
-                  <th></th>
+                  <th className="text-right">{tr('នៅសល់ / បញ្ចូល', 'Remaining / Received')}</th>
+                  <th>{tr('ប្រភព / ដោយ', 'Source / By')}</th>
+                  <th className="w-24"></th>
                 </tr>
               </thead>
               <tbody>
-                {batches.map((b) => (
-                  <tr key={b._id} className={b.remaining === 0 ? 'text-slate-400' : ''}>
-                    <td className="tabular-nums">{fmtDate(b.receivedDate)}</td>
-                    <td>{b.batchNo}</td>
-                    <td>
-                      <span className="mr-2 tabular-nums">{fmtDate(b.expiryDate)}</span>
-                      {b.remaining > 0 && <ExpiryBadge date={b.expiryDate} />}
-                    </td>
-                    <td className="text-right tabular-nums">{b.quantity}</td>
-                    <td className="text-right font-semibold tabular-nums">{b.remaining}</td>
-                    <td className="text-xs">
-                      {b.source}
-                      <div className="text-slate-400">{b.createdBy?.fullName}</div>
-                    </td>
-                    <td className="text-right whitespace-nowrap">
-                      {can('stock', 'update') && b.remaining > 0 && (
-                        <button className="btn-icon hover:text-amber-600" title={tr('កាត់ចេញ (ផុតកំណត់/ខូច)', 'Write off')} onClick={() => setWriteOff(b)}>
-                          <Ban className="h-4 w-4" />
-                        </button>
-                      )}
-                      {can('stock', 'update') && (
-                        <button className="btn-icon" title={tr('កែប្រែ', 'Edit')} onClick={() => setEditing(b)}>
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                      )}
-                      {can('stock', 'delete') && b.remaining === b.quantity && (
-                        <button className="btn-icon hover:text-rose-600" title={tr('លុប', 'Delete')} onClick={() => removeBatch(b)}>
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {batches.map((b) => {
+                  const bpct = b.quantity > 0 ? Math.round((b.remaining / b.quantity) * 100) : 0;
+                  return (
+                    <tr key={b._id} className={b.remaining === 0 ? 'text-slate-400' : ''}>
+                      <td>
+                        <div className="font-medium tabular-nums">{fmtDate(b.receivedDate)}</div>
+                        <div className="text-xs text-slate-500">{b.batchNo || '—'}</div>
+                      </td>
+                      <td>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="tabular-nums">{fmtDate(b.expiryDate)}</span>
+                          {b.remaining > 0 && <ExpiryBadge date={b.expiryDate} />}
+                        </div>
+                      </td>
+                      <td className="text-right tabular-nums">
+                        <div>
+                          <span className="font-semibold text-slate-900">{b.remaining}</span>
+                          <span className="text-xs text-slate-400"> / {b.quantity}</span>
+                        </div>
+                        <div className="mt-1 ml-auto h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
+                          <div className={`h-full rounded-full ${b.remaining === 0 ? 'bg-slate-300' : 'bg-[#102D71]'}`} style={{ width: `${bpct}%` }} />
+                        </div>
+                      </td>
+                      <td className="text-xs">
+                        <div>{b.source || '—'}</div>
+                        <div className="text-slate-400">{b.createdBy?.fullName}</div>
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        {can('stock', 'update') && b.remaining > 0 && (
+                          <button className="btn-icon hover:text-amber-600" title={tr('កាត់ចេញ (ផុតកំណត់/ខូច)', 'Write off')} onClick={() => setWriteOff(b)}>
+                            <Ban className="h-4 w-4" />
+                          </button>
+                        )}
+                        {can('stock', 'update') && (
+                          <button className="btn-icon" title={tr('កែប្រែ', 'Edit')} onClick={() => setEditing(b)}>
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                        )}
+                        {can('stock', 'delete') && b.remaining === b.quantity && (
+                          <button className="btn-icon hover:text-rose-600" title={tr('លុប', 'Delete')} onClick={() => removeBatch(b)}>
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -169,11 +213,11 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
           <Empty />
         )
       ) : moves.length ? (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="table">
             <thead>
               <tr>
-                <th>{tr('កាលបរិច្ឆេទ', 'Date')}</th>
+                <th>{tr('កាលបរិច្ឆេទ', 'Date & time')}</th>
                 <th>{tr('ប្រភេទ', 'Type')}</th>
                 <th className="text-right">{tr('ចំនួន', 'Qty')}</th>
                 <th>{tr('ព័ត៌មាន', 'Detail')}</th>
@@ -183,7 +227,7 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
             <tbody>
               {moves.map((m) => (
                 <tr key={m._id}>
-                  <td className="tabular-nums">{fmtDate(m.date)}</td>
+                  <td className="text-xs whitespace-nowrap tabular-nums">{fmtDateTime(m.date)}</td>
                   <td>
                     <Badge color={m.kind === 'IN' ? 'green' : m.kind === 'USAGE' ? 'blue' : 'amber'}>{tr(...OUT_TYPE_LABELS[m.kind])}</Badge>
                   </td>
@@ -252,19 +296,19 @@ function BatchEdit({ batch, onClose, onSaved }) {
     >
       <form id="batch-form" onSubmit={submit} className="grid grid-cols-2 gap-3">
         <Field label={tr('ចំនួនបញ្ចូល', 'Quantity')} className="col-span-2" error={errors.quantity} hint={batch && `${tr('បានប្រើ', 'Already used')}: ${batch.quantity - batch.remaining}`}>
-          <input type="number" min="1" className="input" value={form.quantity ?? ''} onChange={set('quantity')} required />
+          <input type="number" min="1" className="input" value={form.quantity ?? ''} onChange={set('quantity')} placeholder="0" required />
         </Field>
         <Field label={tr('ថ្ងៃបញ្ចូល', 'Input date')} error={errors.receivedDate}>
           <input type="date" className="input" value={form.receivedDate || ''} onChange={set('receivedDate')} required />
         </Field>
         <Field label={tr('ថ្ងៃផុតកំណត់', 'Expiry')} error={errors.expiryDate}>
-          <input type="date" className="input" value={form.expiryDate || ''} onChange={set('expiryDate')} required />
+          <input type="date" className="input" value={form.expiryDate || ''} onChange={set('expiryDate')} />
         </Field>
         <Field label={tr('លេខឡូត៍', 'Batch no.')} error={errors.batchNo}>
-          <input className="input" value={form.batchNo || ''} onChange={set('batchNo')} maxLength={MAX.code} />
+          <input className="input" value={form.batchNo || ''} onChange={set('batchNo')} placeholder={tr('លេខឡូត៍', 'Batch no.')} maxLength={MAX.code} />
         </Field>
         <Field label={tr('ប្រភព', 'Source')} error={errors.source}>
-          <input className="input" value={form.source || ''} onChange={set('source')} maxLength={MAX.label} />
+          <input className="input" value={form.source || ''} onChange={set('source')} placeholder={tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')} maxLength={MAX.label} />
         </Field>
       </form>
     </Modal>
@@ -323,13 +367,13 @@ function WriteOff({ batch, onClose, onSaved }) {
           />
         </Field>
         <Field label={tr('ចំនួន', 'Quantity')} error={errors.quantity} hint={batch && `${tr('អតិបរមា', 'Max')}: ${batch.remaining}`}>
-          <input type="number" min="1" max={batch?.remaining} className="input" value={form.quantity ?? ''} onChange={set('quantity')} required />
+          <input type="number" min="1" max={batch?.remaining} className="input" value={form.quantity ?? ''} onChange={set('quantity')} placeholder="0" required />
         </Field>
         <Field label={tr('កាលបរិច្ឆេទ', 'Date')} error={errors.date}>
           <input type="date" className="input" value={form.date || ''} onChange={set('date')} required />
         </Field>
         <Field label={tr('កំណត់សម្គាល់', 'Note')} className="col-span-2" error={errors.note}>
-          <input className="input" value={form.note || ''} onChange={set('note')} maxLength={MAX.text} />
+          <input className="input" value={form.note || ''} onChange={set('note')} placeholder={tr('មូលហេតុ ឬកំណត់សម្គាល់...', 'Reason or note...')} maxLength={MAX.text} />
         </Field>
       </form>
     </Modal>

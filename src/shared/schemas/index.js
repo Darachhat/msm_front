@@ -20,7 +20,6 @@ import {
 
 export * from './common.js';
 
-export const CATEGORIES = ['INJECTION', 'PILL', 'NARCOTIC'];
 export const WRITE_OFF_TYPES = ['EXPIRED', 'DAMAGED', 'ADJUSTMENT'];
 // How the patient pays: cash (riel or dollar), NSSF card, Health Equity Fund card (IDPoor)
 export const PAYMENT_TYPES = ['CASH', 'NSSF', 'HEF'];
@@ -105,13 +104,14 @@ const patientFields = {
   age,
   diagnosis: optionalText('Diagnosis', MAX.text),
   province: optionalText('Address / province', MAX.label),
-  dateIn: day('Date in').optional(),
-  dateOut: optionalDay('Date out'),
+  dateIn: optionalText('Date in', 40),
+  dateOut: optionalText('Date out', 40),
+  dischargeType: optionalText('Discharge type', 50),
   status: z.enum(['ADMITTED', 'DISCHARGED']).optional(),
   note: optionalText('Note', MAX.text),
 };
 
-const dateOutAfterIn = (p) => !p.dateIn || !p.dateOut || p.dateOut >= p.dateIn;
+const dateOutAfterIn = (p) => !p.dateIn || !p.dateOut || new Date(p.dateOut) >= new Date(p.dateIn);
 const dateOutRule = { message: 'Date out cannot be before date in', path: ['dateOut'] };
 
 export const patientSchema = z.object(patientFields).refine(dateOutAfterIn, dateOutRule);
@@ -130,7 +130,7 @@ const medicineFields = {
   name: text('Medicine name', MAX.name),
   formCode: z.string({ required_error: 'Choose a form', invalid_type_error: 'Choose a form' }).min(1, 'Choose a form').max(50),
   strength: optionalText('Strength', MAX.short),
-  category: z.enum(CATEGORIES, { errorMap: () => ({ message: 'Choose a category' }) }),
+  category: z.string({ required_error: 'Choose a category', invalid_type_error: 'Choose a category' }).min(1, 'Choose a category').max(50),
   order: z
     .union([z.literal(''), z.null(), int('No.', { min: 0, max: 100000 })])
     .transform((v) => (v === '' || v === null ? undefined : v))
@@ -141,6 +141,40 @@ const medicineFields = {
 };
 export const medicineSchema = z.object(medicineFields);
 export const medicineUpdateSchema = z.object(medicineFields).partial();
+
+const typeCode = z
+  .string({ required_error: 'Code is required' })
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z][A-Z0-9_]{1,49}$/, 'Use uppercase letters, numbers, and _ (min 2 chars)');
+
+const typeColor = z
+  .union([z.literal(''), z.null(), z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Pick a valid hex color')])
+  .transform((v) => (v === '' ? null : v))
+  .optional();
+
+const categoryFields = {
+  code: typeCode,
+  name: text('English name', 150),
+  name_kh: text('Khmer name', 150),
+  record_order: int('Order', { min: 0, max: 32000 }).optional(),
+  color: typeColor,
+  is_narcotic: bool.optional(),
+  requires_doctor: bool.optional(),
+  default_form_code: optionalText('Default form', 50),
+};
+export const medicineCategorySchema = z.object(categoryFields);
+export const medicineCategoryUpdateSchema = medicineCategorySchema.omit({ code: true }).partial().extend({ status_code: z.enum(['ACTIVE', 'INACTIVE']).optional() });
+
+const formTypeFields = {
+  code: typeCode,
+  name: text('Name', 100),
+  name_kh: optionalText('Khmer name', 100),
+  unit_label: optionalText('Unit label', 50),
+  record_order: int('Order', { min: 0, max: 32000 }).optional(),
+};
+export const medicineFormSchema = z.object(formTypeFields);
+export const medicineFormUpdateSchema = medicineFormSchema.omit({ code: true }).partial().extend({ status_code: z.enum(['ACTIVE', 'INACTIVE']).optional() });
 
 export const medicineListQuery = z.object({
   category: categoriesQuery,
@@ -159,12 +193,12 @@ export const stockLineSchema = z
     medicine: recordId('Medicine'),
     quantity: quantity(),
     receivedDate: day('Input date').optional(),
-    expiryDate: day('Expiry date'),
+    expiryDate: optionalDay('Expiry date'),
     batchNo: optionalText('Batch number', MAX.code),
     source: optionalText('Source', MAX.label),
     note: optionalText('Note', MAX.text),
   })
-  .refine((l) => !l.receivedDate || l.expiryDate > l.receivedDate, {
+  .refine((l) => !l.receivedDate || !l.expiryDate || l.expiryDate > l.receivedDate, {
     message: 'Expiry date must be after the input date',
     path: ['expiryDate'],
   });
@@ -178,7 +212,7 @@ export const stockInSchema = z.preprocess(
 export const batchUpdateSchema = z.object({
   quantity: quantity().optional(),
   receivedDate: day('Input date').optional(),
-  expiryDate: day('Expiry date').optional(),
+  expiryDate: optionalDay('Expiry date'),
   batchNo: optionalText('Batch number', MAX.code),
   source: optionalText('Source', MAX.label),
   note: optionalText('Note', MAX.text),
@@ -209,8 +243,8 @@ export const movementsQuery = z.object({
 export const usageSchema = z
   .object({
     patient: recordId('Patient'),
-    date: day('Date').optional(),
-    shift: z.enum(['DAY', 'NIGHT', '']).default(''),
+    date: optionalText('Date', 40),
+    shift: optionalText('Shift', 20),
     payment: z.enum(PAYMENT_TYPES, { errorMap: () => ({ message: 'Select how the patient pays' }) }),
     doctor: optionalText('Doctor', MAX.label),
     note: optionalText('Note', MAX.text),

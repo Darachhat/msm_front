@@ -172,7 +172,7 @@ function UserForm({ user, roles, onClose, onSaved, isSelf }) {
     >
       <form id="user-form" onSubmit={submit} className="space-y-4">
         <Field label={tr('ឈ្មោះពេញ', 'Full name')} required error={errors.fullName}>
-          <input className="input" value={form.fullName || ''} onChange={set('fullName')} required maxLength={MAX.name} autoFocus />
+          <input className="input" value={form.fullName || ''} onChange={set('fullName')} placeholder={tr('បញ្ចូលឈ្មោះពេញ', 'Enter full name')} required maxLength={MAX.name} autoFocus />
         </Field>
         <Field
           label={tr('ឈ្មោះអ្នកប្រើ (សម្រាប់ចូល)', 'Username (for login)')}
@@ -184,6 +184,7 @@ function UserForm({ user, roles, onClose, onSaved, isSelf }) {
             className="input"
             value={form.username || ''}
             onChange={set('username')}
+            placeholder="username"
             required
             readOnly={!isNew}
             minLength={3}
@@ -211,7 +212,7 @@ function UserForm({ user, roles, onClose, onSaved, isSelf }) {
               : tr('ទុកទទេ បើមិនប្តូរ (ការកំណត់ពាក្យសម្ងាត់ថ្មី នឹងចាកចេញពីឧបករណ៍ផ្សេងៗ)', 'Leave empty to keep the current one (a new password signs the user out everywhere)')
           }
         >
-          <input type="password" className="input" value={form.password || ''} onChange={set('password')} required={isNew} minLength={minPasswordLength} maxLength={MAX.password} autoComplete="new-password" />
+          <input type="password" className="input" value={form.password || ''} onChange={set('password')} placeholder="••••••••" required={isNew} minLength={minPasswordLength} maxLength={MAX.password} autoComplete="new-password" />
         </Field>
         {!isNew && !isSelf && (
           <label className="flex items-center gap-2 text-sm">

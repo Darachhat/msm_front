@@ -6,7 +6,7 @@ import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate } from '@/lib/khmer';
 import { CategorySelect } from './Reports';
-import { reports } from '@/lib/backend';
+import { medicineCategories, reports } from '@/lib/backend';
 import useReport from './useReport';
 
 const PERIOD_KM = { daily: 'ប្រចាំថ្ងៃ', weekly: 'ប្រចាំសប្តាហ៍', monthly: 'ប្រចាំខែ' };
@@ -15,7 +15,7 @@ const PERIOD_KM = { daily: 'ប្រចាំថ្ងៃ', weekly: 'ប្រ�
 export default function PatientReport() {
   const { tr } = useLang();
   const [pp, setPp] = useState({ period: 'monthly', date: todayStr() });
-  const [categories, setCategories] = useState('INJECTION,PILL,NARCOTIC');
+  const [categories, setCategories] = useState(() => medicineCategories().map((c) => c.code).join(',') || 'INJECTION,TABLET,NARCOTIC');
   const [patient, setPatient] = useState({ id: '', name: '' });
   const tableRef = useRef(null);
   const { from, to } = periodRange(pp.period, pp.date);
@@ -36,7 +36,12 @@ export default function PatientReport() {
             </button>
           )}
         </div>
-        <ReportActions tableRef={tableRef} filename={`patient-usage-${from}_${to}`} />
+        <ReportActions
+          reportCode="PATIENT_USAGE"
+          tableRef={tableRef}
+          filename={`patient-usage-${from}_${to}`}
+          printTitle={`${pp.date} -របាយការណ៍ប្រើប្រាស់ឱសថតាមអ្នកជំងឺ`}
+        />
       </div>
       {loading && !data ? (
         <Loading />
@@ -85,7 +90,7 @@ export default function PatientReport() {
                           </>
                         )}
                         <td>{medLabel(it.medicine)}</td>
-                        <td className="num">{it.medicine.category === 'PILL' ? 'គ្រាប់' : it.medicine.form}</td>
+                        <td className="num">{it.medicine.category === 'TABLET' ? 'គ្រាប់' : it.medicine.form}</td>
                         <td className="num">{it.days}</td>
                         <td className="num">{it.quantity}</td>
                       </tr>

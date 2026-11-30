@@ -1,4 +1,4 @@
-# MedStock — ប្រព័ន្ធគ្រប់គ្រងស្តុក និងរបាយការណ៍ឱសថ
+# ប្រព័ន្ធគ្រប់គ្រងឱសថ - SICU
 
 Frontend of the medicine stock, usage and reporting system for **ផ្នែកប្រពោធនកម្មសល្យសាស្ត្រ, មន្ទីរពេទ្យមិត្តភាពខ្មែរ-សូវៀត**.
 
@@ -29,9 +29,27 @@ Forms (new patient, record usage, stock in, medicine, user, role) open as a pane
 
 ## Run locally
 
+The frontend needs the **msm_api** backend running, so start the API first, then the frontend.
+
+**1. API** (`msm_api`, FastAPI on port 8000; PowerShell):
+
+```powershell
+cd ..\msm_api
+python -m venv .venv                   # first time only
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt        # first time only
+python scripts/create_admin.py admin   # first time only: creates the first admin user
+uvicorn main:app --reload --port 8000
+```
+
+The API needs a running PostgreSQL database set in `msm_api/.env`, and `COOKIE_SECURE=false` in
+the same file for local `http://` development.
+
+**2. Frontend** (this folder, in a second terminal):
+
 ```bash
-npm install
-npm run dev             # http://localhost:5173
+npm install                # first time only
+npm run dev                # http://localhost:5173
 ```
 
 During development, Vite forwards every `/api/...` request to the backend on your computer,

@@ -1,12 +1,15 @@
-import { AlertTriangle, CalendarClock, ClipboardList, PackageX, Pill, RefreshCw, Users } from 'lucide-react';
+import { AlertTriangle, CalendarClock, ClipboardList, PackageX, Pill, Plus, RefreshCw, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { errMsg } from '@/lib/api';
-import { getDashboard } from '@/lib/backend';
+import { categoryColor, categoryLabelPair, getDashboard, medicineCategories } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
 import { Badge, Empty, Loading, PageHeader, StatCard } from '@/components/ui';
-import { CATEGORY_COLORS, CATEGORY_LABELS, useLang } from '@/app/LangContext';
+import { useAuth } from '@/features/auth/AuthContext';
+import StockInForm from '@/features/medicines/StockInForm';
+import UsageForm from '@/features/usage/UsageForm';
+import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { daysUntil, fmtDate } from '@/lib/dates';
 
@@ -31,10 +34,13 @@ const tooltipStyle = { borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 1
 
 export default function Dashboard() {
   const { tr } = useLang();
+  const { can } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [usageOpen, setUsageOpen] = useState(false);
+  const [stockOpen, setStockOpen] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -48,8 +54,9 @@ export default function Dashboard() {
   if (loading && !data) return <Loading />;
   if (!data) return <Empty />;
   const k = data.kpis;
-  const SHORT = { INJECTION: ['ថ្នាំចាក់', 'Injection'], PILL: ['ថ្នាំគ្រាប់', 'Pills'], NARCOTIC: ['ថ្នាំញៀន', 'Narcotic'] };
-  const catName = (c) => tr(...(SHORT[c] || CATEGORY_LABELS[c]));
+  const cats = medicineCategories();
+  const catCodes = cats.length ? cats.map((c) => c.code) : ['INJECTION', 'TABLET', 'NARCOTIC'];
+  const catName = (c) => tr(...categoryLabelPair(c));
   const trend = data.trend.map((t) => ({ ...t, label: t.date.slice(8, 10) + '/' + t.date.slice(5, 7) }));
   const statusData = data.stockByCategory.map((c) => ({ ...c, name: catName(c.category) }));
 
@@ -59,9 +66,21 @@ export default function Dashboard() {
         title={tr('ផ្ទាំងគ្រប់គ្រង', 'Dashboard')}
         subtitle={`${tr('ស្ថានភាពឱសថ និងស្តុក', 'Medicine status & stock')} · ${fmtDate(data.today)}`}
         actions={
-          <button className="btn-secondary" onClick={load} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> {tr('ធ្វើបច្ចុប្បន្នភាព', 'Refresh')}
-          </button>
+          <>
+            <button className="btn-secondary" onClick={load} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> {tr('ធ្វើបច្ចុប្បន្នភាព', 'Refresh')}
+            </button>
+            {can('stock', 'create') && (
+              <button className="btn-secondary" onClick={() => setStockOpen(true)}>
+                <Plus className="h-4 w-4" /> {tr('បញ្ចូលស្តុកថ្មី', 'Insert new stock')}
+              </button>
+            )}
+            {can('usage', 'create') && (
+              <button className="btn-primary" onClick={() => setUsageOpen(true)}>
+                <Plus className="h-4 w-4" /> {tr('កត់ត្រាការប្រើប្រាស់', 'Record usage')}
+              </button>
+            )}
+          </>
         }
       />
 
@@ -75,16 +94,16 @@ export default function Dashboard() {
           sub={`${k.patientsTreatedToday} ${tr('នាក់', 'patients')} · ${k.usageEntriesToday} ${tr('ដង', 'entries')}`}
           onClick={() => navigate('/usage')}
         />
-        <StatCard icon={Pill} tone="violet" label={tr('ចំនួនមុខឱសថ', 'Medicines in list')} value={k.medicines} onClick={() => navigate('/stock')} />
-        <StatCard icon={AlertTriangle} tone="amber" label={tr('ស្តុកជិតអស់', 'Low stock')} value={k.lowStock} sub={tr('ទាបជាងកម្រិតអប្បបរមា', 'At or below minimum')} onClick={() => navigate('/stock?status=LOW')} />
-        <StatCard icon={PackageX} tone="red" label={tr('អស់ស្តុក', 'Out of stock')} value={k.outOfStock} onClick={() => navigate('/stock?status=OUT')} />
+        <StatCard icon={Pill} tone="violet" label={tr('ចំនួនមុខឱសថ', 'Medicines in list')} value={k.medicines} onClick={() => navigate('/medicines')} />
+        <StatCard icon={AlertTriangle} tone="amber" label={tr('ស្តុកជិតអស់', 'Low stock')} value={k.lowStock} sub={tr('ទាបជាងកម្រិតអប្បបរមា', 'At or below minimum')} onClick={() => navigate('/medicines?status=LOW')} />
+        <StatCard icon={PackageX} tone="red" label={tr('អស់ស្តុក', 'Out of stock')} value={k.outOfStock} onClick={() => navigate('/medicines?status=OUT')} />
         <StatCard
           icon={CalendarClock}
           tone="amber"
           label={tr('ជិតផុតកំណត់', 'Near expiry (batches)')}
           value={k.expiringBatches}
           sub={`${tr('ក្នុងរយៈពេល', 'Within')} ${data.expiryWarnDays} ${tr('ថ្ងៃ', 'days')} · ${tr('ផុតកំណត់', 'Expired')}: ${k.expiredBatches}`}
-          onClick={() => navigate('/stock?status=EXPIRING')}
+          onClick={() => navigate('/medicines?status=EXPIRING')}
         />
       </div>
 
@@ -98,8 +117,8 @@ export default function Dashboard() {
                 <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
                 <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(15,23,42,.05)' }} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                {['INJECTION', 'PILL', 'NARCOTIC'].map((c, i, arr) => (
-                  <Bar key={c} dataKey={c} name={catName(c)} stackId="u" fill={CATEGORY_COLORS[c]} stroke="#fff" strokeWidth={1} radius={i === arr.length - 1 ? [4, 4, 0, 0] : 0} maxBarSize={28} />
+                {catCodes.map((c, i, arr) => (
+                  <Bar key={c} dataKey={c} name={catName(c)} stackId="u" fill={categoryColor(c)} stroke="#fff" strokeWidth={1} radius={i === arr.length - 1 ? [4, 4, 0, 0] : 0} maxBarSize={28} />
                 ))}
               </BarChart>
             </ResponsiveContainer>
@@ -134,7 +153,7 @@ export default function Dashboard() {
                   <XAxis type="number" tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
                   <YAxis type="category" dataKey="name" tick={{ ...AXIS, fontSize: 11 }} tickLine={false} axisLine={false} width={130} />
                   <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(15,23,42,.05)' }} formatter={(v) => [v, tr('ចំនួន', 'Quantity')]} />
-                  <Bar dataKey="quantity" fill={CATEGORY_COLORS.INJECTION} radius={[0, 4, 4, 0]} maxBarSize={18} />
+                  <Bar dataKey="quantity" fill={categoryColor('INJECTION')} radius={[0, 4, 4, 0]} maxBarSize={18} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -211,6 +230,9 @@ export default function Dashboard() {
           </div>
         </ChartCard>
       </div>
+
+      <UsageForm open={usageOpen} onClose={() => setUsageOpen(false)} onSaved={load} />
+      <StockInForm open={stockOpen} onClose={() => setStockOpen(false)} onSaved={load} />
     </div>
   );
 }

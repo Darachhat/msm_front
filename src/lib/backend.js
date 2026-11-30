@@ -20,27 +20,74 @@ const clean = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => 
 
 // ------------------------------------------------------------------ reference data & session
 
-/** Filled after login: medicine forms (code -> name) and the user's department. */
-const ref = { forms: [], formNames: {}, departmentCode: 'SURGICAL_ICU', isAdmin: false };
+/** Filled after login: medicine forms, medicine types (categories), and the user's department. */
+const ref = { forms: [], formNames: {}, categories: [], categoryMap: {}, dischargeTypes: [], dischargeTypeMap: {}, shifts: [], shiftMap: {}, reportTypes: [], reportTypeMap: {}, departmentCode: 'SURGICAL_ICU', isAdmin: false };
+
+const DEFAULT_CAT_COLORS = { INJECTION: '#2a78d6', TABLET: '#eb6834', NARCOTIC: '#1baf7a' };
+const FALLBACK_CAT_LABELS = {
+  INJECTION: ['ថ្នាំចាក់', 'Injection'],
+  TABLET: ['ថ្នាំគ្រាប់', 'Pills'],
+  NARCOTIC: ['ឱសថមានសារធាតុញៀន (បំបាត់ការឈឺចាប់)', 'Narcotic pain killer'],
+};
 
 export async function loadReference() {
-  const res = await api.get('/medicines/forms');
-  ref.forms = data(res);
+  const [formsRes, catsRes, dtRes, shiftsRes, reportTypesRes] = await Promise.all([
+    api.get('/medicines/forms'),
+    api.get('/medicines/categories'),
+    api.get('/patients/discharge-types').catch(() => ({ data: { data: [] } })),
+    api.get('/dispensing/shifts').catch(() => ({ data: { data: [] } })),
+    api.get('/reports/types').catch(() => ({ data: { data: [] } })),
+  ]);
+  ref.forms = data(formsRes);
   ref.formNames = Object.fromEntries(ref.forms.map((f) => [f.code, f.name]));
-  return ref.forms;
+  ref.categories = data(catsRes);
+  ref.categoryMap = Object.fromEntries(ref.categories.map((c) => [c.code, c]));
+  ref.dischargeTypes = data(dtRes);
+  ref.dischargeTypeMap = Object.fromEntries(ref.dischargeTypes.map((d) => [d.code, d]));
+  ref.shifts = data(shiftsRes);
+  ref.shiftMap = Object.fromEntries(ref.shifts.map((s) => [s.code, s]));
+  ref.reportTypes = data(reportTypesRes);
+  ref.reportTypeMap = Object.fromEntries(ref.reportTypes.map((r) => [r.code, r]));
+  return ref;
+}
+export const reportTypeConfig = (code) => ref.reportTypeMap[code] || null;
+export const dischargeTypes = () => ref.dischargeTypes;
+export const shifts = () => ref.shifts;
+export const shiftLabelPair = (code) => {
+  const s = ref.shiftMap[code];
+  return s ? [s.name_kh, s.name] : [code || '', code || ''];
+};
+export function currentShiftCode() {
+  const hhmm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Phnom_Penh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+  const match = ref.shifts.find((s) => {
+    if (!s.start_time || !s.end_time) return false;
+    return s.start_time <= s.end_time ? hhmm >= s.start_time && hhmm < s.end_time : hhmm >= s.start_time || hhmm < s.end_time;
+  });
+  return match?.code || ref.shifts[0]?.code || '';
 }
 export const medicineForms = () => ref.forms;
+export const medicineCategories = () => ref.categories;
+export const medicineCategory = (code) => ref.categoryMap[code];
+export const categoryColor = (code) => ref.categoryMap[code]?.color || DEFAULT_CAT_COLORS[code] || '#64748b';
+export const categoryLabelPair = (code) => {
+  const c = ref.categoryMap[code];
+  return c ? [c.name_kh, c.name] : FALLBACK_CAT_LABELS[code] || [code || '', code || ''];
+};
+export const categoryRequiresDoctor = (code) => !!ref.categoryMap[code]?.requires_doctor || !!ref.categoryMap[code]?.is_narcotic || code === 'NARCOTIC';
+export const categoryDefaultForm = (code) => ref.categoryMap[code]?.default_form_code || (code === 'TABLET' ? 'TABLET' : 'AMP');
 const formName = (code, name) => name || ref.formNames[code] || code || '';
 
 // ------------------------------------------------------------------ categories
 
-/** Screen category from a backend medicine: NARCOTIC, PILL (tablets) or INJECTION. */
-export const uiCategory = (m) => (m?.is_narcotic ? 'NARCOTIC' : m?.category_code === 'TABLET' ? 'PILL' : 'INJECTION');
-const TAB = { PILL: 'TABLET', INJECTION: 'INJECTION', NARCOTIC: 'NARCOTIC' };
-/** "INJECTION,PILL" (or an array) -> "INJECTION,TABLET" for the backend's `tabs` filter. */
+/** Screen category from a backend medicine (its category_code, with NARCOTIC fallback for legacy rows). */
+export const uiCategory = (m) => {
+  if (!m) return 'INJECTION';
+  if (m.category_code && m.category_code !== 'INJECTION' && m.category_code !== 'TABLET') return m.category_code;
+  return m.is_narcotic ? 'NARCOTIC' : m.category_code || 'INJECTION';
+};
 const tabsParam = (categories) => {
   const list = (Array.isArray(categories) ? categories : String(categories || '').split(',')).map((c) => c.trim()).filter(Boolean);
-  return list.length ? list.map((c) => TAB[c] || c).join(',') : undefined;
+  return list.length ? list.join(',') : undefined;
 };
 const categoryList = (categories) =>
   (Array.isArray(categories) ? categories : String(categories || '').split(',')).map((c) => c.trim()).filter(Boolean);
@@ -58,6 +105,9 @@ const MODULE_SERVICE = {
   users: 'SETTING',
   roles: 'SETTING',
   loginHistory: 'SETTING',
+  medicineTypes: 'SETTING',
+  reportSettings: 'SETTING',
+  shifts: 'SETTING',
 };
 export const SERVICES = ['DASHBOARD', 'PATIENT', 'DISPENSING', 'STOCK', 'REPORT', 'SETTING'];
 const ACTION_FROM_API = { READ: 'read', WRITE: 'create', UPDATE: 'update', DELETE: 'delete' };
@@ -139,8 +189,11 @@ const mapPatient = (p) => ({
   age: ageOf(p.age),
   diagnosis: text(p.diagnostic),
   province: text(p.pob_province),
-  dateIn: p.date_in,
-  dateOut: p.date_out || null,
+  dateIn: utc(p.date_in),
+  dateOut: utc(p.date_out),
+  dischargeType: p.discharge_type_code || '',
+  dischargeTypeName: text(p.discharge_type_name),
+  dischargeTypeNameKh: text(p.discharge_type_name_kh),
   status: p.admission_status,
   note: text(p.note),
   createdAt: utc(p.created_datetime),
@@ -153,12 +206,14 @@ const mapLine = (l) => ({
   type: 'USAGE',
   medicine: lineMedicine(l),
   patient: { _id: l.patient_id, name: l.patient_name, sex: l.sex, age: ageOf(l.age), diagnosis: text(l.diagnostic), province: text(l.address_province) },
-  date: l.dispense_date,
+  date: utc(l.dispense_date),
   quantity: num(l.quantity),
   shift: text(l.shift_code),
   payment: text(l.payment_code),
   doctor: text(l.doctor_name),
   note: text(l.note),
+  isAutoAssigned: !!l.is_auto_assigned,
+  autoConfirmed: !!l.auto_confirmed,
   createdBy: { fullName: l.created_by_name || l.created_by || '' },
   createdAt: utc(l.created_datetime),
 });
@@ -257,11 +312,13 @@ export async function getDashboard() {
       expiringBatches: d.expiring_batch_count,
       expiredBatches: d.expired_batch_count,
     },
-    stockByCategory: [
-      ['INJECTION', 'INJECTION'],
-      ['PILL', 'TABLET'],
-      ['NARCOTIC', 'NARCOTIC'],
-    ].map(([category, tab]) => ({ category, OK: byTab[tab]?.ok || 0, LOW: byTab[tab]?.low || 0, OUT: byTab[tab]?.out || 0, total: byTab[tab]?.total || 0 })),
+    stockByCategory: (ref.categories.length ? ref.categories.map((c) => c.code) : d.stock_status_by_tab.map((s) => s.tab_code)).map((category) => ({
+      category,
+      OK: byTab[category]?.ok || 0,
+      LOW: byTab[category]?.low || 0,
+      OUT: byTab[category]?.out || 0,
+      total: byTab[category]?.total || 0,
+    })),
     lowStock: d.low_stock_list.map((m) => ({
       _id: m.medicine_id,
       name: m.medicine_name,
@@ -282,7 +339,14 @@ export async function getDashboard() {
       expiryDate: b.expire_date,
       batchNo: text(b.batch_no),
     })),
-    trend: d.usage_trend.map((t) => ({ date: t.day, INJECTION: num(t.injection), PILL: num(t.tablet), NARCOTIC: num(t.narcotic), admissions: t.admissions })),
+    trend: d.usage_trend.map((t) => ({
+      ...(t.by_category ? Object.fromEntries(Object.entries(t.by_category).map(([k, v]) => [k, num(v)])) : {}),
+      INJECTION: num(t.by_category?.INJECTION ?? t.injection),
+      TABLET: num(t.by_category?.TABLET ?? t.tablet),
+      NARCOTIC: num(t.by_category?.NARCOTIC ?? t.narcotic),
+      date: t.day,
+      admissions: t.admissions,
+    })),
     topUsed: d.top_used_this_month.map((t) => ({ name: [t.medicine_name, t.dosage].filter(Boolean).join(' '), category: uiCategory(t), quantity: num(t.quantity) })),
   };
 }
@@ -298,7 +362,8 @@ const patientBody = (f) =>
     diagnostic: blankToNull(f.diagnosis),
     pob_province: blankToNull(f.province),
     date_in: f.dateIn || undefined,
-    date_out: f.status === 'ADMITTED' ? null : f.dateOut === undefined ? undefined : blankToNull(f.dateOut),
+    discharge_type_code: f.dischargeType === undefined ? undefined : blankToNull(f.dischargeType) ?? null,
+    date_out: !f.dischargeType ? null : f.dateOut === undefined ? undefined : blankToNull(f.dateOut),
     note: blankToNull(f.note),
   });
 
@@ -317,14 +382,14 @@ export const patients = {
 
 // ------------------------------------------------------------------ medicines
 
-const medicineBody = (f, existing) => {
-  const narcotic = f.category === 'NARCOTIC';
-  const categoryCode = f.category === 'PILL' ? 'TABLET' : f.category === 'INJECTION' ? 'INJECTION' : existing?.categoryCode || 'INJECTION';
+const medicineBody = (f) => {
+  const cat = medicineCategory(f.category);
+  const narcotic = cat ? !!cat.is_narcotic : f.category === 'NARCOTIC';
   return clean({
     name: f.name?.trim(),
     form_code: f.formCode,
     dosage: blankToNull(f.strength),
-    category_code: f.category ? categoryCode : undefined,
+    category_code: f.category || undefined,
     is_narcotic: f.category ? narcotic : undefined,
     sort_order: f.order === undefined || f.order === '' ? undefined : f.order,
     min_stock: f.minStock === undefined || f.minStock === '' ? undefined : Number(f.minStock),
@@ -347,7 +412,7 @@ export const medicines = {
     return mapMedicine(med);
   },
   async update(existing, form) {
-    const body = { ...medicineBody(form, existing), status_code: form.isActive === undefined ? undefined : form.isActive ? 'ACTIVE' : 'INACTIVE' };
+    const body = { ...medicineBody(form), status_code: form.isActive === undefined ? undefined : form.isActive ? 'ACTIVE' : 'INACTIVE' };
     return mapMedicine(data(await api.put(`/medicines/${existing._id}`, clean(body))));
   },
   /** Returns { deleted, deactivated }. */
@@ -391,7 +456,7 @@ export const stock = {
     const body = clean({
       total_qty: f.quantity,
       input_date: f.receivedDate,
-      expire_date: f.expiryDate,
+      expire_date: blankToNull(f.expiryDate),
       batch_no: blankToNull(f.batchNo),
       source: blankToNull(f.source),
       note: blankToNull(f.note),
@@ -407,7 +472,7 @@ export const stock = {
     return data(res).map((m) => ({
       _id: m.id,
       kind: m.movement_type,
-      date: m.movement_date,
+      date: utc(m.movement_date),
       quantity: num(m.quantity),
       detail:
         m.movement_type === 'IN'
@@ -422,7 +487,7 @@ export const stock = {
 // ------------------------------------------------------------------ usage (dispensing lines)
 
 export const usage = {
-  async list({ from, to, patient, medicine, categories, payment, page = 1, limit = 50 } = {}) {
+  async list({ from, to, patient, medicine, categories, payment, shift, page = 1, limit = 50 } = {}) {
     const res = await api.get('/dispensing/items', {
       params: clean({
         start_date: from,
@@ -431,6 +496,7 @@ export const usage = {
         medicine_id: medicine,
         tabs: tabsParam(categories),
         payment_code: payment,
+        shift_code: shift,
         ...pageParams({ page, limit }),
       }),
     });
@@ -448,7 +514,29 @@ export const usage = {
       note: blankToNull(note) ?? null,
       items: items.map((i) => ({ medicine_id: i.medicine, quantity: i.quantity })),
     }),
+  updateItem: async (lineId, { quantity, note }) => mapLine(data(await api.put(`/dispensing/items/${lineId}`, { quantity, note }))),
+  autoAssignStatus: async (targetDate) => data(await api.get('/dispensing/auto-assign/status', { params: clean({ target_date: targetDate }) })),
+  autoAssign: async (targetDate) => data(await api.post('/dispensing/auto-assign', null, { params: clean({ target_date: targetDate }) })),
+  confirmAutoAssigned: async ({ dispensingIds, confirmAll, targetDate } = {}) =>
+    data(await api.post('/dispensing/auto-assign/confirm', { dispensing_ids: dispensingIds, confirm_all: !!confirmAll, target_date: targetDate })),
   remove: (lineId) => api.delete(`/dispensing/items/${lineId}`),
+};
+
+export const notifyActivity = () => window.dispatchEvent(new CustomEvent('msm:notifications'));
+
+export const notifications = {
+  async list({ action, limit = 30, offset = 0 } = {}) {
+    const d = data(await api.get('/notifications', { params: clean({ action, limit, offset }) }));
+    return {
+      unreadCount: d.unread_count || 0,
+      items: (d.items || []).map((n) => ({
+        ...n,
+        createdAt: utc(n.created_datetime),
+      })),
+    };
+  },
+  markRead: (id) => api.post(`/notifications/${id}/read`),
+  markAllRead: () => api.post('/notifications/read-all'),
 };
 
 // ------------------------------------------------------------------ reports
@@ -631,6 +719,30 @@ export async function loginHistory({ status, user, search, from, to, page = 1, l
   }));
 }
 
+export const medicineTypes = {
+  categories: async (includeInactive = true) => data(await api.get('/medicines/categories', { params: { include_inactive: includeInactive } })),
+  createCategory: async (body) => data(await api.post('/medicines/categories', body)),
+  updateCategory: async (id, body) => data(await api.put(`/medicines/categories/${id}`, body)),
+  removeCategory: async (id) => data(await api.delete(`/medicines/categories/${id}`)),
+  forms: async (includeInactive = true) => data(await api.get('/medicines/forms', { params: { include_inactive: includeInactive } })),
+  createForm: async (body) => data(await api.post('/medicines/forms', body)),
+  updateForm: async (id, body) => data(await api.put(`/medicines/forms/${id}`, body)),
+  removeForm: async (id) => data(await api.delete(`/medicines/forms/${id}`)),
+};
+
+export const reportSettings = {
+  list: async () => data(await api.get('/settings/report-types')),
+  updateAll: async (payload) => data(await api.put('/settings/report-types/all', payload)),
+  updateOne: async (code, payload) => data(await api.put(`/settings/report-types/${code}`, payload)),
+};
+
+export const shiftSettings = {
+  list: async (includeInactive = true) => data(await api.get('/settings/shifts', { params: { include_inactive: includeInactive } })),
+  create: async (body) => data(await api.post('/settings/shifts', body)),
+  update: async (id, body) => data(await api.put(`/settings/shifts/${id}`, body)),
+  remove: async (id) => data(await api.delete(`/settings/shifts/${id}`)),
+};
+
 /** Backend field names -> form field names, for showing 422 errors under the right input. */
 export const FIELD_NAMES = {
   full_name: 'name',
@@ -639,6 +751,7 @@ export const FIELD_NAMES = {
   pob_province: 'province',
   date_in: 'dateIn',
   date_out: 'dateOut',
+  discharge_type_code: 'dischargeType',
   dosage: 'strength',
   form_code: 'formCode',
   category_code: 'category',

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLang } from '@/app/LangContext';
 import { LANGS } from '@/components/brand/Flags';
-import Logo, { Wordmark } from '@/components/brand/Logo';
+import Logo, { APP_NAME, Wordmark } from '@/components/brand/Logo';
 import { ORG } from '@/config/org';
 import { errMsg } from '@/lib/api';
 import { safeRedirect } from '@shared/safeRedirect';
@@ -71,13 +71,16 @@ export default function Login() {
       </>
     ),
     about: tr(
-      'MedStock — ប្រព័ន្ធគ្រប់គ្រងស្តុក ការប្រើប្រាស់ និងរបាយការណ៍ឱសថ។',
-      'MedStock — medicine stock, dispensing and reporting system.',
+      `${APP_NAME} — ប្រព័ន្ធគ្រប់គ្រងស្តុក ការប្រើប្រាស់ និងរបាយការណ៍ឱសថ។`,
+      `${APP_NAME} — medicine stock, dispensing and reporting system.`,
     ),
   };
 
   return (
-    <div className="relative flex min-h-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[#e9eff6] via-[#f4f7fb] to-[#dce6f4] px-4 py-5 sm:px-8">
+    <div
+      className="relative flex min-h-full flex-col justify-between overflow-hidden bg-cover bg-center px-4 py-5 sm:px-8"
+      style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.6), rgba(255,255,255,0.6)), url(/login-bg.jpg)' }}
+    >
       {/* Top bar: brand + info icons (mirrors cdcService auth shell) */}
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -141,7 +144,7 @@ export default function Login() {
 
           <div className="mb-6">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-              {tr('ចូលប្រព័ន្ធ', 'Sign in')} <span className="text-[#102D71]">MedStock</span>
+              {tr('ចូលប្រព័ន្ធ', 'Sign in')} <span className="text-[#102D71]">{APP_NAME}</span>
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               {tr('សូមបញ្ចូលឈ្មោះអ្នកប្រើ និងពាក្យសម្ងាត់របស់អ្នក', 'Enter your credentials to access the system')}

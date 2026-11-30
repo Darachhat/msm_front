@@ -1,0 +1,190 @@
+import { Clock, FileSpreadsheet, Printer, Save } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { errMsg } from '@/lib/api';
+import { loadReference, reportSettings } from '@/lib/backend';
+import { Loading } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthContext';
+import { useLang } from '@/app/LangContext';
+import { useToast } from '@/app/ToastContext';
+
+export default function ReportSettings() {
+  const { tr } = useLang();
+  const { can } = useAuth();
+  const toast = useToast();
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [allTime, setAllTime] = useState('07:30');
+  const [allPrint, setAllPrint] = useState(true);
+  const [allExcel, setAllExcel] = useState(true);
+  const [savingCode, setSavingCode] = useState('');
+  const editable = can('reportSettings', 'update');
+
+  const load = () => {
+    setLoading(true);
+    reportSettings
+      .list()
+      .then((list) => {
+        setRows(list);
+        if (list.length) {
+          setAllTime(list[0].day_start_time || '00:00');
+          setAllPrint(list.every((r) => r.allow_print !== false));
+          setAllExcel(list.every((r) => r.allow_excel !== false));
+        }
+      })
+      .catch((e) => toast.error(errMsg(e)))
+      .finally(() => setLoading(false));
+  };
+  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const applyAll = async (e) => {
+    e.preventDefault();
+    setSavingCode('ALL');
+    try {
+      const updated = await reportSettings.updateAll({
+        day_start_time: allTime,
+        allow_print: allPrint,
+        allow_excel: allExcel,
+      });
+      setRows(updated);
+      await loadReference().catch(() => {});
+      toast(tr('បានកំណត់សម្រាប់របាយការណ៍ទាំងអស់', 'Applied to all reports'));
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setSavingCode('');
+    }
+  };
+
+  const saveOne = async (r, overrides = {}) => {
+    const next = { ...r, ...overrides };
+    setSavingCode(r.code);
+    try {
+      const updated = await reportSettings.updateOne(r.code, {
+        day_start_time: next.day_start_time || '00:00',
+        allow_print: next.allow_print !== false,
+        allow_excel: next.allow_excel !== false,
+      });
+      setRows((prev) => prev.map((x) => (x.code === r.code ? updated : x)));
+      await loadReference().catch(() => {});
+      toast(tr('បានរក្សាទុក', 'Saved'));
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setSavingCode('');
+    }
+  };
+
+  if (loading) return <Loading />;
+
+  return (
+    <div className="space-y-6">
+      {/* Apply one cutoff time & visibility flags to all reports */}
+      <form onSubmit={applyAll} className="card flex flex-wrap items-end justify-between gap-4 p-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 font-semibold text-slate-800">
+            <Clock className="h-4 w-4 text-[#102D71]" />
+            {tr('ម៉ោងចាប់ផ្តើមថ្ងៃ និងការនាំចេញរបាយការណ៍ (UTC+7)', 'Report day start time & export options (UTC+7)')}
+          </div>
+          <p className="text-sm text-slate-500">
+            {tr(
+              `ឧទាហរណ៍៖ បើដាក់ ${allTime} របាយការណ៍ថ្ងៃនេះ នឹងរាប់ទិន្នន័យចាប់ពីម៉ោង ${allTime} ថ្ងៃនេះ ដល់ ${allTime} ថ្ងៃស្អែក (រក្សាទុកជា UTC)`,
+              `Example: with ${allTime}, today's report counts from ${allTime} today to ${allTime} tomorrow (stored in UTC)`,
+            )}
+          </p>
+        </div>
+        {editable && (
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={allPrint} onChange={(e) => setAllPrint(e.target.checked)} />
+              <Printer className="h-4 w-4 text-slate-500" />
+              {tr('បង្ហាញបោះពុម្ព', 'Show Print')}
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={allExcel} onChange={(e) => setAllExcel(e.target.checked)} />
+              <FileSpreadsheet className="h-4 w-4 text-slate-500" />
+              {tr('បង្ហាញ Excel', 'Show Excel')}
+            </label>
+            <input
+              type="time"
+              className="input w-36 tabular-nums"
+              value={allTime}
+              onChange={(e) => setAllTime(e.target.value)}
+              required
+            />
+            <button className="btn-primary" disabled={savingCode === 'ALL'}>
+              <Save className="h-4 w-4" /> {tr('អនុវត្តសម្រាប់ទាំងអស់', 'Apply to all')}
+            </button>
+          </div>
+        )}
+      </form>
+
+      {/* Per-report configuration */}
+      <div className="card overflow-x-auto">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{tr('របាយការណ៍', 'Report')}</th>
+              <th>{tr('កូដ', 'Code')}</th>
+              <th className="w-40">{tr('ម៉ោងចាប់ផ្តើម (UTC+7)', 'Start time (UTC+7)')}</th>
+              <th className="w-28 text-center">{tr('បោះពុម្ព', 'Print')}</th>
+              <th className="w-28 text-center">Excel</th>
+              {editable && <th className="w-36"></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.code}>
+                <td>
+                  <div className="font-medium text-slate-800">{tr(r.name_kh || r.name, r.name)}</div>
+                  {r.description && <div className="text-xs text-slate-500">{r.description}</div>}
+                </td>
+                <td className="font-mono text-xs text-slate-500">{r.code}</td>
+                <td>
+                  <input
+                    type="time"
+                    className="input w-32 tabular-nums"
+                    disabled={!editable}
+                    value={r.day_start_time || '00:00'}
+                    onChange={(e) =>
+                      setRows((prev) => prev.map((x) => (x.code === r.code ? { ...x, day_start_time: e.target.value } : x)))
+                    }
+                  />
+                </td>
+                <td className="text-center">
+                  <input
+                    type="checkbox"
+                    disabled={!editable || savingCode === r.code}
+                    checked={r.allow_print !== false}
+                    onChange={(e) => saveOne(r, { allow_print: e.target.checked })}
+                    aria-label={tr('បង្ហាញបោះពុម្ព', 'Show Print')}
+                  />
+                </td>
+                <td className="text-center">
+                  <input
+                    type="checkbox"
+                    disabled={!editable || savingCode === r.code}
+                    checked={r.allow_excel !== false}
+                    onChange={(e) => saveOne(r, { allow_excel: e.target.checked })}
+                    aria-label={tr('បង្ហាញ Excel', 'Show Excel')}
+                  />
+                </td>
+                {editable && (
+                  <td className="text-right">
+                    <button
+                      type="button"
+                      className="btn-secondary whitespace-nowrap"
+                      disabled={savingCode === r.code}
+                      onClick={() => saveOne(r)}
+                    >
+                      <Save className="h-4 w-4" /> {tr('រក្សាទុក', 'Save')}
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

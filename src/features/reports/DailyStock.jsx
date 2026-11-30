@@ -22,7 +22,7 @@ export default function DailyStock() {
   const tableRef = useRef(null);
   const { data, loading } = useReport(reports.stockSummary, { from: date, to: date, categories });
   const kd = khDateParts(date);
-  const isPill = categories === 'PILL';
+  const isPill = categories === 'TABLET';
   const rows = (data?.rows || []).filter((r) => !hideEmpty || r.opening || r.received || r.used || r.writeOff);
 
   return (
@@ -36,7 +36,12 @@ export default function DailyStock() {
             {tr('លាក់ឱសថគ្មានស្តុក', 'Hide empty rows')}
           </label>
         </div>
-        <ReportActions tableRef={tableRef} filename={`stock-${isPill ? 'pills' : 'injections'}-${date}`} />
+        <ReportActions
+          reportCode="DAILY_STOCK"
+          tableRef={tableRef}
+          filename={`stock-${isPill ? 'pills' : 'injections'}-${date}`}
+          printTitle={`${date} -របាយការណ៍ ចំណូល-ចំណាយ សម្ភារៈបរិក្ខាពេទ្យ-ឱសថប្រចាំថ្ងៃ`}
+        />
       </div>
 
       {loading && !data ? (

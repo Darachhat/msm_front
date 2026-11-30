@@ -4,7 +4,10 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useLang } from '@/app/LangContext';
 import Account from './Account';
 import LoginHistory from './LoginHistory';
+import MedicineTypes from './MedicineTypes';
+import ReportSettings from './ReportSettings';
 import Roles from './Roles';
+import Shifts from './Shifts';
 import Users from './Users';
 
 export default function Settings() {
@@ -15,6 +18,9 @@ export default function Settings() {
   const tabs = [
     can('users') && { value: 'users', label: tr('អ្នកប្រើប្រាស់', 'Users'), el: <Users /> },
     can('roles') && { value: 'roles', label: tr('តួនាទី និងសិទ្ធិ', 'Roles & permissions'), el: <Roles /> },
+    can('medicineTypes') && { value: 'medicine-types', label: tr('ប្រភេទឱសថ', 'Medicine types'), el: <MedicineTypes /> },
+    can('shifts') && { value: 'shifts', label: tr('វេនធ្វើការ', 'Shifts'), el: <Shifts /> },
+    can('reportSettings') && { value: 'reports', label: tr('កំណត់របាយការណ៍', 'Report settings'), el: <ReportSettings /> },
     can('loginHistory') && { value: 'login-history', label: tr('ប្រវត្តិចូលប្រព័ន្ធ', 'Login history'), el: <LoginHistory /> },
     { value: 'account', label: tr('គណនីរបស់ខ្ញុំ', 'My account'), el: <Account /> },
   ].filter(Boolean);

@@ -2,14 +2,14 @@ import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
-import { patients, usage as usageApi } from '@/lib/backend';
+import { categoryLabelPair, notifyActivity, patients, shiftLabelPair, usage as usageApi } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
 import { Badge, Empty, Loading } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
-import { CATEGORY_LABELS, PAYMENT_LABELS, useLang } from '@/app/LangContext';
+import { PAYMENT_LABELS, useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
-import { fmtDate, toDayStr } from '@/lib/dates';
+import { fmtDate, fmtDateTime, toDayStr } from '@/lib/dates';
 import PatientForm from './PatientForm';
 import { CAT_BADGE } from '@/features/usage/Usage';
 import UsageForm from '@/features/usage/UsageForm';
@@ -70,6 +70,7 @@ export default function PatientDetail() {
     try {
       await usageApi.remove(u._id);
       toast(tr('បានលុប', 'Deleted'));
+      notifyActivity();
       load();
     } catch (e) {
       toast.error(errMsg(e));
@@ -84,8 +85,9 @@ export default function PatientDetail() {
     [tr('អាយុ', 'Age'), patient.age ?? '—'],
     [tr('រោគវិនិច្ឆ័យ', 'Diagnosis'), patient.diagnosis || '—'],
     [tr('អាសយដ្ឋាន', 'Province'), patient.province || '—'],
-    [tr('ថ្ងៃចូល', 'Date in'), fmtDate(patient.dateIn)],
-    [tr('ថ្ងៃចេញ', 'Date out'), patient.dateOut ? fmtDate(patient.dateOut) : '—'],
+    [tr('ថ្ងៃចូល', 'Date in'), fmtDateTime(patient.dateIn)],
+    [tr('ថ្ងៃចេញ', 'Date out'), patient.dateOut ? fmtDateTime(patient.dateOut) : '—'],
+    ...(patient.dischargeType ? [[tr('ប្រភេទនៃការចេញ', 'Discharge type'), tr(patient.dischargeTypeNameKh || patient.dischargeType, patient.dischargeTypeName || patient.dischargeType)]] : []),
   ];
 
   return (
@@ -156,8 +158,10 @@ export default function PatientDetail() {
                     {entries.map((u) => (
                       <div key={u._id} className="flex items-center justify-between gap-2 text-sm">
                         <div className="flex min-w-0 items-center gap-2">
-                          <Badge color={CAT_BADGE[u.medicine?.category]}>{tr(...(CATEGORY_LABELS[u.medicine?.category] || ['']))}</Badge>
+                          <Badge color={CAT_BADGE[u.medicine?.category] || 'slate'}>{tr(...categoryLabelPair(u.medicine?.category))}</Badge>
                           <span className="truncate">{medLabel(u.medicine)}</span>
+                          {u.shift && <Badge color="slate">{u.shift === 'DAY' ? tr('ថ្ងៃ', 'Day') : tr(...shiftLabelPair(u.shift))}</Badge>}
+                          {u.isAutoAssigned && <Badge color={u.autoConfirmed ? 'green' : 'violet'}>{tr('ស្វ័យប្រវត្តិ', 'Auto')}</Badge>}
                           {u.doctor && <span className="truncate text-xs text-slate-500">· {u.doctor}</span>}
                           {PAYMENT_LABELS[u.payment] && <span className="truncate text-xs text-slate-500">· {tr(...PAYMENT_LABELS[u.payment].short)}</span>}
                         </div>
@@ -182,7 +186,15 @@ export default function PatientDetail() {
       </div>
 
       <PatientForm open={editOpen} patient={patient} onClose={() => setEditOpen(false)} onSaved={load} />
-      <UsageForm open={usageOpen} patient={patient} onClose={() => setUsageOpen(false)} onSaved={load} />
+      <UsageForm
+        open={usageOpen}
+        patient={patient}
+        onClose={() => setUsageOpen(false)}
+        onSaved={() => {
+          notifyActivity();
+          load();
+        }}
+      />
     </div>
   );
 }

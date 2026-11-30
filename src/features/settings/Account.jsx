@@ -78,13 +78,13 @@ export default function Account() {
       <form onSubmit={submit} className="card space-y-4 p-5">
         <h3 className="font-semibold">{tr('ប្តូរពាក្យសម្ងាត់', 'Change password')}</h3>
         <Field label={tr('ពាក្យសម្ងាត់បច្ចុប្បន្ន', 'Current password')} required error={errors.currentPassword}>
-          <input type="password" className="input" value={form.currentPassword} onChange={set('currentPassword')} required maxLength={MAX.password} autoComplete="current-password" />
+          <input type="password" className="input" value={form.currentPassword} onChange={set('currentPassword')} placeholder="••••••••" required maxLength={MAX.password} autoComplete="current-password" />
         </Field>
         <Field label={tr('ពាក្យសម្ងាត់ថ្មី', 'New password')} required error={errors.newPassword} hint={tr(`យ៉ាងតិច ${minPasswordLength} តួ`, `At least ${minPasswordLength} characters`)}>
-          <input type="password" className="input" value={form.newPassword} onChange={set('newPassword')} required minLength={minPasswordLength} maxLength={MAX.password} autoComplete="new-password" />
+          <input type="password" className="input" value={form.newPassword} onChange={set('newPassword')} placeholder="••••••••" required minLength={minPasswordLength} maxLength={MAX.password} autoComplete="new-password" />
         </Field>
         <Field label={tr('បញ្ជាក់ពាក្យសម្ងាត់ថ្មី', 'Confirm new password')} required error={errors.confirm}>
-          <input type="password" className="input" value={form.confirm} onChange={set('confirm')} required minLength={minPasswordLength} autoComplete="new-password" />
+          <input type="password" className="input" value={form.confirm} onChange={set('confirm')} placeholder="••••••••" required minLength={minPasswordLength} autoComplete="new-password" />
         </Field>
         <button className="btn-primary" disabled={busy}>
           {tr('ប្តូរពាក្យសម្ងាត់', 'Change password')}

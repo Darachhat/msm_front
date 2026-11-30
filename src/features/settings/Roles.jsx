@@ -175,10 +175,10 @@ function RoleForm({ role, onClose, onSaved }) {
       <form id="role-form" onSubmit={submit} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={tr('ឈ្មោះតួនាទី', 'Role name')} required error={errors.name}>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={MAX.short} autoFocus />
+            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('បញ្ចូលឈ្មោះតួនាទី', 'Enter role name')} required maxLength={MAX.short} autoFocus />
           </Field>
           <Field label={tr('ការពិពណ៌នា', 'Description')} error={errors.description}>
-            <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={MAX.text} />
+            <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={tr('ការពិពណ៌នាសង្ខេប...', 'Short description...')} maxLength={MAX.text} />
           </Field>
         </div>
         <div className="overflow-x-auto rounded-lg border border-slate-200">

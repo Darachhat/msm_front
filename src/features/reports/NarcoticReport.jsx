@@ -41,10 +41,10 @@ export default function NarcoticReport() {
             className="w-auto min-w-44"
             value={medicine}
             onChange={setMedicine}
-            options={[{ value: '', label: tr('ថ្នាំញៀនទាំងអស់', 'All narcotics') }, ...narcotics.map((m) => ({ value: m._id, label: medLabel(m), hint: m.form }))]}
+            options={[{ value: '', label: tr('ឱសថមានសារធាតុញៀនទាំងអស់', 'All narcotics') }, ...narcotics.map((m) => ({ value: m._id, label: medLabel(m), hint: m.form }))]}
           />
         </div>
-        <ReportActions />
+        <ReportActions reportCode="NARCOTIC_USAGE" printTitle={`${pp.date} -របាយការណ៍ប្រើប្រាស់ឱសថមានសារធាតុញៀន`} />
       </div>
 
       {loading && !data ? (
@@ -57,12 +57,9 @@ export default function NarcoticReport() {
             <div key={m._id} className={idx > 0 ? 'page-break' : ''}>
               <Sheet>
                 <ReportHeader left="short" refNo={ORG.narcoticRefNo} />
-                <h2 className="mb-1 text-center text-[15px]">
-                  <span className="moul">របាយការណ៍ប្រើប្រាស់ឱសថមានសារធាតុញៀន</span> {m.name} {m.strength} {m.form?.toLowerCase()}
+                <h2 className="report-title mb-2 text-center">
+                  របាយការណ៍ប្រើប្រាស់ឱសថមានសារធាតុញៀន {m.name} {m.strength} {m.form?.toLowerCase()}
                 </h2>
-                <div className="mb-2 text-center text-[12px]">
-                  {from === to ? fmtDate(from) : `${fmtDate(from)} – ${fmtDate(to)}`}
-                </div>
                 <table className="report-table">
                   <thead>
                     <tr>
@@ -108,10 +105,10 @@ export default function NarcoticReport() {
                     </tr>
                   </tbody>
                 </table>
-                <div className="mt-2 text-right text-[13px]">
-                  ថ្ងៃទី{end.day} ខែ{end.month} ឆ្នាំ{end.year}
-                </div>
-                <Signatures names={['នាយកមន្ទីរពេទ្យ', 'បានពិនិត្យដោយមន្ត្រីគ្រប់គ្រងឱសថ', 'ហត្ថលេខានាយផ្នែក']} />
+                <Signatures
+                  place={`ថ្ងៃទី${end.day} ខែ${end.month} ឆ្នាំ${end.year}`}
+                  names={['នាយកមន្ទីរពេទ្យ', 'បានពិនិត្យដោយមន្ត្រីគ្រប់គ្រងឱសថ', 'ហត្ថលេខានាយផ្នែក']}
+                />
               </Sheet>
             </div>
           );

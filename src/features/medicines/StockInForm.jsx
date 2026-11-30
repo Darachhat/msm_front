@@ -1,11 +1,11 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { errMsg } from '@/lib/api';
-import { stock } from '@/lib/backend';
+import { categoryColor, medicineCategories, notifyActivity, stock } from '@/lib/backend';
 import { MedicineSelect, useMedicines } from '@/components/pickers';
 import { Modal } from '@/components/ui';
 import Select from '@/components/ui/Select';
-import { CATEGORY_COLORS, CATEGORY_LABELS, useLang } from '@/app/LangContext';
+import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { todayStr } from '@/lib/dates';
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
@@ -52,6 +52,7 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
     try {
       await stock.receive(items);
       toast(tr(`បានបញ្ចូលស្តុក ${items.length} មុខ`, `${items.length} item(s) added to stock`));
+      notifyActivity();
       onSaved?.();
       onClose();
     } catch (err) {
@@ -66,7 +67,7 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
     <Modal
       open={open}
       onClose={onClose}
-      size="xl"
+      size="md"
       title={tr('បញ្ចូលស្តុកថ្មី', 'Insert new stock')}
       footer={
         <>
@@ -80,11 +81,7 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
       }
     >
       <form id="stockin-form" onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <label>
-            <span className="label">{tr('ថ្ងៃបញ្ចូល', 'Input date')} *</span>
-            <input type="date" className="input" value={receivedDate} onChange={(e) => setReceivedDate(e.target.value)} required />
-          </label>
+        <div className="grid grid-cols-1 gap-4">
           <label>
             <span className="label">{tr('ប្រភេទឱសថ', 'Medicine type')}</span>
             <Select
@@ -93,7 +90,7 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
               menuWidth={240}
               options={[
                 { value: '', label: tr('គ្រប់ប្រភេទ', 'All types') },
-                ...Object.entries(CATEGORY_LABELS).map(([c, l]) => ({ value: c, label: tr(...l), dot: CATEGORY_COLORS[c] })),
+                ...medicineCategories().map((c) => ({ value: c.code, label: tr(c.name_kh, c.name), dot: categoryColor(c.code) })),
               ]}
             />
           </label>
@@ -103,59 +100,74 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
           </label>
           <label>
             <span className="label">{tr('កំណត់សម្គាល់', 'Note')}</span>
-            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAX.text} />
+            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Additional note...')} maxLength={MAX.text} />
           </label>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-slate-200">
-          <table className="table min-w-[720px]">
-            <thead>
-              <tr>
-                <th className="w-8">#</th>
-                <th>{tr('ឈ្មោះឱសថ', 'Medicine')} *</th>
-                <th className="w-28">{tr('ចំនួនសរុប', 'Total')} *</th>
-                <th className="w-44">{tr('ថ្ងៃផុតកំណត់', 'Expire date')} *</th>
-                <th className="w-36">{tr('លេខឡូត៍', 'Batch no.')}</th>
-                <th className="w-10"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((l, i) => {
-                // errors are reported per sent item (lines with a medicine or quantity)
-                const itemIdx = lines.filter((x) => x.medicine || x.quantity).findIndex((x) => x.key === l.key);
-                const err = (f) => (itemIdx >= 0 ? errors[`items.${itemIdx}.${f}`] : undefined);
-                const lineError = err('medicine') || err('quantity') || err('expiryDate') || err('batchNo');
-                return (
-                <tr key={l.key} title={lineError}>
-                  <td className="text-slate-400">{i + 1}</td>
-                  <td>
-                    <MedicineSelect medicines={options} value={l.medicine} onChange={(v) => update(l.key, { medicine: v })} autoFocus={i > 0 && !l.medicine} />
-                  </td>
-                  <td>
-                    <input type="number" min="1" step="1" className={`input ${err('quantity') ? 'border-rose-400' : ''}`} value={l.quantity} onChange={(e) => update(l.key, { quantity: e.target.value })} required={!!l.medicine} />
-                  </td>
-                  <td>
-                    <input type="date" className={`input ${err('expiryDate') ? 'border-rose-400' : ''}`} min={receivedDate} value={l.expiryDate} onChange={(e) => update(l.key, { expiryDate: e.target.value })} required={!!l.medicine} />
-                  </td>
-                  <td>
-                    <input className="input" value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={MAX.code} />
-                    {lineError && <span className="mt-0.5 block text-xs text-rose-600">{lineError}</span>}
-                  </td>
-                  <td>
-                    <button type="button" className="btn-icon hover:text-rose-600" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} aria-label="Remove">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </td>
-                </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <div className="p-2">
-            <button type="button" className="btn-ghost text-brand-700" onClick={() => setLines((ls) => [...ls, newLine()])}>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-slate-700">{tr('បញ្ជីឱសថបញ្ចូល', 'Medicine lines')}</span>
+            <button type="button" className="btn-secondary" onClick={() => setLines((ls) => [...ls, newLine()])}>
               <Plus className="h-4 w-4" /> {tr('បន្ថែមជួរ', 'Add line')}
             </button>
           </div>
+          {lines.map((l, i) => {
+            // errors are reported per sent item (lines with a medicine or quantity)
+            const itemIdx = lines.filter((x) => x.medicine || x.quantity).findIndex((x) => x.key === l.key);
+            const err = (f) => (itemIdx >= 0 ? errors[`items.${itemIdx}.${f}`] : undefined);
+            const lineError = err('medicine') || err('quantity') || err('expiryDate') || err('batchNo');
+            return (
+              <div key={l.key} className={`space-y-2.5 rounded-xl border bg-slate-50/60 p-3 ${lineError ? 'border-rose-300' : 'border-slate-200'}`}>
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-slate-500 ring-1 ring-slate-200 tabular-nums">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <MedicineSelect medicines={options} value={l.medicine} onChange={(v) => update(l.key, { medicine: v })} autoFocus={i > 0 && !l.medicine} />
+                  </div>
+                  <button type="button" className="btn-icon shrink-0 hover:text-rose-600" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} aria-label="Remove">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-medium text-slate-600">{tr('ចំនួនសរុប', 'Total')} *</span>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      className={`input ${err('quantity') ? 'border-rose-400' : ''}`}
+                      value={l.quantity}
+                      onChange={(e) => update(l.key, { quantity: e.target.value })}
+                      placeholder="0"
+                      required={!!l.medicine}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-medium text-slate-600">{tr('ថ្ងៃផុតកំណត់', 'Expire date')}</span>
+                    <input
+                      type="date"
+                      className={`input ${err('expiryDate') ? 'border-rose-400' : ''}`}
+                      min={receivedDate}
+                      value={l.expiryDate}
+                      onChange={(e) => update(l.key, { expiryDate: e.target.value })}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-medium text-slate-600">{tr('លេខឡូត៍', 'Batch no.')}</span>
+                    <input
+                      className="input"
+                      value={l.batchNo}
+                      onChange={(e) => update(l.key, { batchNo: e.target.value })}
+                      placeholder={tr('លេខឡូត៍', 'Batch no.')}
+                      maxLength={MAX.code}
+                    />
+                  </label>
+                </div>
+                {lineError && <div className="text-xs text-rose-600">{lineError}</div>}
+              </div>
+            );
+          })}
         </div>
       </form>
     </Modal>

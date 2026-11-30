@@ -35,7 +35,12 @@ export default function MedicineReport() {
             {tr('បង្ហាញតាមអ្នកជំងឺ', 'Show patients')}
           </label>
         </div>
-        <ReportActions tableRef={tableRef} filename={`medicine-usage-${from}_${to}`} />
+        <ReportActions
+          reportCode="MEDICINE_USAGE"
+          tableRef={tableRef}
+          filename={`medicine-usage-${from}_${to}`}
+          printTitle={`${pp.date} -របាយការណ៍ប្រើប្រាស់ឱសថ (${categoryKm(categories)})`}
+        />
       </div>
       {loading && !data ? (
         <Loading />
@@ -71,7 +76,7 @@ export default function MedicineReport() {
                         </span>
                         {e.medicine.name}
                       </td>
-                      <td className="num">{e.medicine.category === 'PILL' ? 'គ្រាប់' : e.medicine.form}</td>
+                      <td className="num">{e.medicine.category === 'TABLET' ? 'គ្រាប់' : e.medicine.form}</td>
                       <td className="num">{e.medicine.strength}</td>
                       <td className="num">{e.patientCount}</td>
                       <td className="num font-semibold">{e.total}</td>

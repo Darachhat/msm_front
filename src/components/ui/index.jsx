@@ -1,14 +1,29 @@
-import { ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useLang } from '@/app/LangContext';
 
+const openModals = new Set();
+
 export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
+  const titleId = useId();
+  const [nested, setNested] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      setNested(false);
+      return;
+    }
+    setNested(openModals.size > 0);
+    openModals.add(titleId);
+    return () => openModals.delete(titleId);
+  }, [open, titleId]);
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === 'Escape' && onClose?.();
+    const onKey = (e) => e.key === 'Escape' && Array.from(openModals).at(-1) === titleId && onClose?.();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, titleId]);
 
   useEffect(() => {
     if (!open) return;
@@ -19,9 +34,9 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
     };
   }, [open]);
 
-  const titleId = useId();
   if (!open) return null;
   const width = { sm: 'sm:max-w-md', md: 'sm:max-w-[640px]', lg: 'sm:max-w-4xl', xl: 'sm:max-w-6xl' }[size];
+  const CloseIcon = nested ? ArrowLeft : X;
 
   // Right-side drawer on desktop with cdcService's external floating close tab; bottom sheet on mobile.
   return (
@@ -37,18 +52,18 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={nested ? 'Back' : 'Close'}
           className="group absolute top-4 right-full hidden h-10 w-10 items-center justify-center rounded-l-full bg-white text-slate-500 shadow-[-4px_2px_12px_rgba(15,23,42,0.16)] transition hover:text-[#102D71] sm:flex"
         >
-          <X className="h-5 w-5 transition-transform duration-150 group-hover:scale-110" />
+          <CloseIcon className="h-5 w-5 transition-transform duration-150 group-hover:scale-110" />
         </button>
 
         <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5">
           <h2 id={titleId} className="truncate text-lg font-semibold text-slate-800">
             {title}
           </h2>
-          <button type="button" className="btn-icon sm:hidden" onClick={onClose} aria-label="Close">
-            <X className="h-5 w-5" />
+          <button type="button" className="btn-icon sm:hidden" onClick={onClose} aria-label={nested ? 'Back' : 'Close'}>
+            <CloseIcon className="h-5 w-5" />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
@@ -91,12 +106,12 @@ export function PageHeader({ title, subtitle, actions }) {
 }
 
 const BADGE = {
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  amber: 'bg-amber-50 text-amber-800 ring-amber-200',
-  red: 'bg-rose-50 text-rose-700 ring-rose-200',
-  blue: 'bg-sky-50 text-sky-700 ring-sky-200',
-  slate: 'bg-slate-100 text-slate-600 ring-slate-200',
-  violet: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+  green: 'bg-white text-emerald-700 ring-emerald-300',
+  amber: 'bg-white text-amber-700 ring-amber-300',
+  red: 'bg-white text-rose-700 ring-rose-300',
+  blue: 'bg-white text-sky-700 ring-sky-300',
+  slate: 'bg-white text-slate-600 ring-slate-300',
+  violet: 'bg-white text-indigo-700 ring-indigo-300',
 };
 export function Badge({ color = 'slate', children }) {
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${BADGE[color]}`}>{children}</span>;
@@ -207,11 +222,11 @@ export function Tabs({ tabs, value, onChange }) {
 
 export function StatCard({ icon: Icon, label, value, sub, tone = 'brand', onClick }) {
   const tones = {
-    brand: 'bg-brand-50 text-[#102D71]',
-    amber: 'bg-amber-50 text-amber-700',
-    red: 'bg-rose-50 text-rose-700',
-    blue: 'bg-sky-50 text-sky-700',
-    violet: 'bg-indigo-50 text-indigo-700',
+    brand: 'border border-slate-200 bg-white text-[#102D71]',
+    amber: 'border border-slate-200 bg-white text-amber-700',
+    red: 'border border-slate-200 bg-white text-rose-700',
+    blue: 'border border-slate-200 bg-white text-sky-700',
+    violet: 'border border-slate-200 bg-white text-indigo-700',
   };
   const Tag = onClick ? 'button' : 'div';
   return (

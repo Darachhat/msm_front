@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Package,
   Pill,
   Settings,
   UserCog,
@@ -19,7 +18,8 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { LANGS } from '@/components/brand/Flags';
-import Logo from '@/components/brand/Logo';
+import NotificationBell from './NotificationBell';
+import Logo, { APP_NAME } from '@/components/brand/Logo';
 import { Loading } from '@/components/ui';
 import { ORG } from '@/config/org';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -174,9 +174,8 @@ export default function Layout() {
   const nav = [
     { to: '/', icon: LayoutDashboard, label: tr('ផ្ទាំងគ្រប់គ្រង', 'Dashboard'), show: can('dashboard') },
     { to: '/patients', icon: Users, label: tr('អ្នកជំងឺ', 'Patients'), show: can('patients') },
-    { to: '/usage', icon: ClipboardList, label: tr('ប្រើប្រាស់ឱសថ', 'Usage'), show: can('usage') },
-    { to: '/stock', icon: Package, label: tr('ស្តុកឱសថ', 'Stock'), show: can('stock') },
-    { to: '/medicines', icon: Pill, label: tr('បញ្ជីឱសថ', 'Medicines'), show: can('medicines') },
+    { to: '/usage', icon: ClipboardList, label: tr('ការប្រើប្រាស់', 'Usage'), show: can('usage') },
+    { to: '/medicines', icon: Pill, label: tr('ឱសថ', 'Medicines'), show: can('medicines') },
     { to: '/reports', icon: FileText, label: tr('របាយការណ៍', 'Reports'), show: can('reports') },
     { to: '/settings', icon: Settings, label: tr('ការកំណត់', 'Settings'), show: true },
   ].filter((n) => n.show);
@@ -216,7 +215,7 @@ export default function Layout() {
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
         <div className="flex items-center gap-3">
           <Logo className="h-10 w-10 rounded-xl shadow-md" />
-          <span className="text-lg font-bold tracking-tight text-white">MedStock</span>
+          <span className="text-lg font-bold tracking-tight text-white">{APP_NAME}</span>
         </div>
         <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10" aria-label="Close menu">
           <X className="h-5 w-5" />
@@ -262,7 +261,7 @@ export default function Layout() {
             <button type="button" className="btn-icon lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-base font-semibold tracking-tight text-[#102D71]">MedStock</span>
+            <span className="text-base font-semibold tracking-tight text-[#102D71]">{APP_NAME}</span>
             <span className="hidden text-slate-300 sm:inline">|</span>
             <span className="hidden truncate text-sm text-slate-600 sm:inline">{ORG.hospital}</span>
             {user?.role?.name && (
@@ -272,13 +271,14 @@ export default function Layout() {
             )}
           </div>
           <div className="flex items-center gap-2">
+            <NotificationBell />
             <LanguageMenu />
             <UserMenu />
           </div>
         </header>
 
         <main className="print-area flex-1 overflow-y-auto p-3 lg:p-4">
-          <div className="mx-auto min-h-full rounded-xl bg-white p-4 shadow-[0_1px_4px_rgba(15,23,42,0.06)] lg:p-5">
+          <div className="mx-auto min-h-full rounded-xl bg-white p-4 lg:p-5 print:rounded-none print:p-0 print:shadow-none">
             <Suspense fallback={<Loading />}>
               <Outlet />
             </Suspense>

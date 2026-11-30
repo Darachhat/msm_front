@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import Layout from '@/components/layout/Layout';
 import { Loading } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -15,7 +15,6 @@ const PatientDetail = lazy(() => import('@/features/patients/PatientDetail'));
 const Patients = lazy(() => import('@/features/patients/Patients'));
 const Reports = lazy(() => import('@/features/reports/Reports'));
 const Settings = lazy(() => import('@/features/settings/Settings'));
-const Stock = lazy(() => import('@/features/stock/Stock'));
 const Usage = lazy(() => import('@/features/usage/Usage'));
 
 function Guard({ module, children }) {
@@ -27,10 +26,17 @@ function Guard({ module, children }) {
   return children;
 }
 
+// Old /stock links (bookmarks) now live on the merged medicines page.
+function StockRedirect() {
+  const { category } = useParams();
+  const location = useLocation();
+  return <Navigate to={`/medicines/${category}${location.search}`} replace />;
+}
+
 function Home() {
   const { can } = useAuth();
   if (can('dashboard')) return <Dashboard />;
-  const first = ['patients', 'usage', 'stock', 'reports'].find((m) => can(m));
+  const first = ['patients', 'usage', 'medicines', 'reports'].find((m) => can(m));
   return first ? <Navigate to={`/${first}`} replace /> : <Navigate to="/settings/account" replace />;
 }
 
@@ -66,9 +72,10 @@ export default function App() {
         <Route path="patients" element={<Guard module="patients"><Patients /></Guard>} />
         <Route path="patients/:id" element={<Guard module="patients"><PatientDetail /></Guard>} />
         <Route path="usage" element={<Guard module="usage"><Usage /></Guard>} />
-        <Route path="stock" element={<Guard module="stock"><Stock /></Guard>} />
-        <Route path="stock/:category" element={<Guard module="stock"><Stock /></Guard>} />
+        <Route path="stock" element={<Navigate to="/medicines" replace />} />
+        <Route path="stock/:category" element={<StockRedirect />} />
         <Route path="medicines" element={<Guard module="medicines"><Medicines /></Guard>} />
+        <Route path="medicines/:category" element={<Guard module="medicines"><Medicines /></Guard>} />
         <Route path="reports" element={<Guard module="reports"><Reports /></Guard>} />
         <Route path="reports/:tab" element={<Guard module="reports"><Reports /></Guard>} />
         <Route path="settings" element={<Settings />} />

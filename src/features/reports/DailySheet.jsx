@@ -5,7 +5,7 @@ import { Empty, Loading } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { todayStr } from '@/lib/dates';
 import { khDateParts, pad2 } from '@/lib/khmer';
-import { CategorySelect, REPORT_CATEGORIES } from './Reports';
+import { CategorySelect } from './Reports';
 import { reports } from '@/lib/backend';
 import useReport from './useReport';
 
@@ -27,13 +27,21 @@ export default function DailySheet() {
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <PeriodPicker period="daily" periods={['daily']} date={date} onChange={(v) => setDate(v.date)} />
-          <CategorySelect value={categories} onChange={setCategories} options={REPORT_CATEGORIES.slice(0, 2)} />
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={allColumns} onChange={(e) => setAllColumns(e.target.checked)} />
-            {tr('បង្ហាញគ្រប់ជួរឈរ', 'Show all columns')}
-          </label>
+          <CategorySelect value={categories} onChange={setCategories} />
+          <button
+            type="button"
+            onClick={() => setAllColumns((v) => !v)}
+            className={allColumns ? 'btn-primary' : 'btn-secondary'}
+          >
+            {allColumns ? tr('បង្ហាញតែឱសថបានប្រើ', 'Used medicines only') : tr('បង្ហាញឱសថទាំងអស់', 'Show all medicines')}
+          </button>
         </div>
-        <ReportActions tableRef={tableRef} filename={`daily-sheet-${categories === 'PILL' ? 'pills' : 'injections'}-${date}`} />
+        <ReportActions
+          reportCode="DAILY_USAGE"
+          tableRef={tableRef}
+          filename={`daily-sheet-${categories === 'TABLET' ? 'pills' : categories === 'INJECTION,NARCOTIC' ? 'injections' : categories.toLowerCase().replace(/,/g, '-')}-${date}`}
+          printTitle={`${date} -របាយការណ៍ឱសថ បរិក្ខាពេទ្យ សំរាប់ឱសថយាម/ផ្នែកបច្ចេកទេស`}
+        />
       </div>
 
       {loading && !data ? (
@@ -41,7 +49,7 @@ export default function DailySheet() {
       ) : data ? (
         <Sheet>
           <div className="mb-3 text-center">
-            <div className="text-[15px]">របាយការណ៍ឱសថ បរិក្ខាពេទ្យ សំរាប់ឱសថយាម/ផ្នែកបច្ចេកទេស</div>
+            <div className="report-title">របាយការណ៍ឱសថ បរិក្ខាពេទ្យ សំរាប់ឱសថយាម/ផ្នែកបច្ចេកទេស</div>
             <div className="mt-1 flex justify-center gap-8 text-[13px]">
               <span>
                 ថ្ងៃទី {kd.day} ខែ {kd.month} ឆ្នាំ {kd.year}

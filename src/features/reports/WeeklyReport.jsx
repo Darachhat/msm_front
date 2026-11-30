@@ -85,7 +85,12 @@ export default function WeeklyReport() {
             {tr('លាក់ឱសថគ្មានចលនា', 'Hide rows without movement')}
           </label>
         </div>
-        <ReportActions tableRef={tableRef} filename={`weekly-${categories === 'PILL' ? 'pills' : 'injections'}-${from}_${to}`}>
+        <ReportActions
+          reportCode="WEEKLY_USAGE_REQUEST"
+          tableRef={tableRef}
+          filename={`weekly-${categories === 'TABLET' ? 'pills' : 'injections'}-${from}_${to}`}
+          printTitle={`${date} -របាយការណ៍ចំណូលចំណាយ និងសំណើឱសថ`}
+        >
           {editable && (
             <>
               <button className="btn-secondary" onClick={fillRequested} disabled={!data} title={tr('ស្នើសុំស្មើនឹងចំនួនបានប្រើ', 'Set requested = used')}>
@@ -142,7 +147,7 @@ export default function WeeklyReport() {
                   <tr key={id}>
                     <td className="num">{i + 1}</td>
                     <td>{r.medicine.name}</td>
-                    <td className="num">{r.medicine.category === 'PILL' ? 'គ្រាប់' : r.medicine.form}</td>
+                    <td className="num">{r.medicine.category === 'TABLET' ? 'គ្រាប់' : r.medicine.form}</td>
                     <td className="num">{r.medicine.strength}</td>
                     <td className="num">{pad2(r.opening)}</td>
                     <td className="num highlight">{r.received ? pad2(r.received) : ''}</td>

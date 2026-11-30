@@ -1,10 +1,27 @@
 // All dates are Cambodia days (Asia/Phnom_Penh), exchanged with the API as 'YYYY-MM-DD'.
 const TZ = 'Asia/Phnom_Penh';
 const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
-const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 export const toDayStr = (d) => (d ? dayFmt.format(new Date(d)) : '');
 export const todayStr = () => toDayStr(new Date());
+
+/** Format a Date / ISO string as 'YYYY-MM-DDTHH:mm' in Cambodia time for <input type="datetime-local">. */
+export function toDateTimeLocalStr(d) {
+  if (!d) return '';
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return '';
+  return `${dayFmt.format(dt)}T${timeFmt.format(dt)}`;
+}
+export const nowDateTimeLocalStr = () => toDateTimeLocalStr(new Date());
+
+/** Convert 'YYYY-MM-DDTHH:mm' (Cambodia +07:00) to an ISO UTC string for the API. */
+export function localDateTimeToIso(v) {
+  if (!v) return '';
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return new Date(`${v}:00+07:00`).toISOString();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(`${v}T00:00:00+07:00`).toISOString();
+  return v;
+}
 
 const parse = (s) => {
   const [y, m, d] = s.split('-').map(Number);

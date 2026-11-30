@@ -1,15 +1,15 @@
-import { Eye, Filter, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Eye, Filter, LogOut, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import Select from '@/components/ui/Select';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
-import { patients } from '@/lib/backend';
+import { dischargeTypes, notifyActivity, patients } from '@/lib/backend';
 import { Badge, Empty, Loading, PageHeader, Pagination } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
-import { fmtDate } from '@/lib/dates';
+import { fmtDateTime } from '@/lib/dates';
 import PatientForm from './PatientForm';
 
 export default function Patients() {
@@ -24,6 +24,7 @@ export default function Patients() {
   const [data, setData] = useState({ items: [], total: 0, limit: 10 });
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null); // null | {} | patient
+  const [savingId, setSavingId] = useState('');
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -44,6 +45,36 @@ export default function Patients() {
 
   useEffect(load, [load]);
 
+  const updateDischarge = async (p, code) => {
+    if ((p.dischargeType || '') === code) return;
+    const dt = dischargeTypes().find((d) => d.code === code);
+    const labelKm = dt ? dt.name_kh : 'កំពុងសម្រាកព្យាបាល';
+    const labelEn = dt ? dt.name : 'Still admitted';
+    const ok = await confirm({
+      title: tr('បញ្ជាក់ការផ្លាស់ប្តូរស្ថានភាពអ្នកជំងឺ', 'Confirm patient status change'),
+      message: code
+        ? tr(`ប្តូរស្ថានភាពអ្នកជំងឺ "${p.name}" ទៅជា "${labelKm}"?`, `Set patient "${p.name}" discharge type to "${labelEn}"?`)
+        : tr(`ប្តូរអ្នកជំងឺ "${p.name}" ទៅជាកំពុងសម្រាកព្យាបាលវិញ?`, `Return patient "${p.name}" to admitted status?`),
+      confirmLabel: tr('បញ្ជាក់', 'Confirm'),
+      tone: code === 'DEATH' ? 'danger' : 'warning',
+    });
+    if (!ok) return;
+    setSavingId(p._id);
+    try {
+      await patients.update(p._id, {
+        dischargeType: code,
+        ...(code ? { dateOut: p.dateOut || new Date().toISOString() } : {}),
+      });
+      toast(tr('បានរក្សាទុក', 'Saved'));
+      notifyActivity();
+      load();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setSavingId('');
+    }
+  };
+
   const remove = async (p) => {
     const ok = await confirm({
       title: tr('លុបអ្នកជំងឺ', 'Delete patient'),
@@ -55,6 +86,7 @@ export default function Patients() {
     try {
       await patients.remove(p._id);
       toast(tr('បានលុប', 'Deleted'));
+      notifyActivity();
       load();
     } catch (e) {
       toast.error(errMsg(e));
@@ -129,15 +161,32 @@ export default function Patients() {
                     <td className="tabular-nums">{p.age ?? ''}</td>
                     <td className="max-w-xs truncate">{p.diagnosis}</td>
                     <td>{p.province}</td>
-                    <td className="tabular-nums">{fmtDate(p.dateIn)}</td>
+                    <td className="tabular-nums">{fmtDateTime(p.dateIn)}</td>
                     <td>
-                      {p.status === 'ADMITTED' ? (
-                        <Badge color="green">{tr('កំពុងព្យាបាល', 'Admitted')}</Badge>
-                      ) : (
-                        <Badge>
-                          {tr('ចេញ', 'Out')} {fmtDate(p.dateOut)}
-                        </Badge>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {p.status === 'ADMITTED' ? (
+                          <Badge color="green">{tr('កំពុងព្យាបាល', 'Admitted')}</Badge>
+                        ) : (
+                          <Badge>
+                            {p.dischargeType ? tr(p.dischargeTypeNameKh || p.dischargeType, p.dischargeTypeName || p.dischargeType) : tr('ចេញ', 'Out')} · {fmtDateTime(p.dateOut)}
+                          </Badge>
+                        )}
+                        {can('patients', 'update') && (
+                          <Select
+                            className="w-auto min-w-36"
+                            icon={LogOut}
+                            disabled={savingId === p._id}
+                            value={p.dischargeType || ''}
+                            onChange={(v) => updateDischarge(p, v)}
+                            placeholder={tr('ប្រភេទចេញ...', 'Discharge...')}
+                            menuWidth={220}
+                            options={[
+                              { value: '', label: tr('— កំពុងសម្រាកព្យាបាល —', '— Still admitted —') },
+                              ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
+                            ]}
+                          />
+                        )}
+                      </div>
                     </td>
                     <td className="text-right whitespace-nowrap">
                       <Link to={`/patients/${p._id}`} className="btn-icon" title={tr('មើល', 'View')}>

@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { medicines as medicinesApi, patients as patientsApi } from '@/lib/backend';
-import { CATEGORY_COLORS, CATEGORY_LABELS, useLang } from '@/app/LangContext';
+import { categoryColor, categoryLabelPair, medicines as medicinesApi, patients as patientsApi } from '@/lib/backend';
+import { useLang } from '@/app/LangContext';
 import { periodRange, shiftPeriod, todayStr } from '@/lib/dates';
 import Combobox from '@/components/ui/Combobox';
 
@@ -29,8 +29,8 @@ export function MedicineSelect({ medicines, value, onChange, showStock = false, 
   const options = medicines.map((m) => ({
     value: m._id,
     label: `${medLabel(m)}${m.form ? ` (${m.form})` : ''}`,
-    hint: [tr(...CATEGORY_LABELS[m.category]), showStock && `${tr('សល់', 'Balance')}: ${m.usable ?? m.balance ?? 0}`].filter(Boolean).join(' · '),
-    dot: CATEGORY_COLORS[m.category],
+    hint: [tr(...categoryLabelPair(m.category)), showStock && `${tr('សល់', 'Balance')}: ${m.usable ?? m.balance ?? 0}`].filter(Boolean).join(' · '),
+    dot: categoryColor(m.category),
   }));
   return <Combobox options={options} value={value} onChange={onChange} invalid={invalid} autoFocus={autoFocus} placeholder={tr('ជ្រើសរើសឱសថ...', 'Select medicine...')} />;
 }

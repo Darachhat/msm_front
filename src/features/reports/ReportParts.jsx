@@ -1,59 +1,90 @@
+import { createContext, useContext } from 'react';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import { ORG } from '@/config/org';
 import { useLang } from '@/app/LangContext';
+import { reportTypeConfig } from '@/lib/backend';
 import { exportTableToExcel } from '@/lib/exportExcel';
 
+const ReportLogoContext = createContext(false);
+export const ReportLogoProvider = ReportLogoContext.Provider;
+export const useReportLogo = () => useContext(ReportLogoContext);
+
 /** Header block used on the printed reports (same layout as the paper templates). */
-export function ReportHeader({ kingdom = false, title, subtitle, refNo, left = 'full' }) {
+export function ReportHeader({ kingdom = false, title, subtitle, refNo, left = 'full', logo }) {
+  const defaultLogo = useReportLogo();
+  const showLogo = logo ?? defaultLogo;
   return (
     <div className="mb-3">
       {kingdom && (
-        <div className="moul text-center leading-7">
+        <div className="moul mb-2 text-center leading-7">
           <div className="text-[15px]">{ORG.kingdom}</div>
           <div className="text-[14px]">{ORG.motto}</div>
         </div>
       )}
-      <div className={`leading-6 ${left === 'full' ? 'moul text-[13px]' : 'text-[13px]'}`}>
-        {left === 'full' && <div>{ORG.ministry}</div>}
-        <div>{ORG.hospital}</div>
-        <div>{ORG.department}</div>
-        {refNo && <div className="font-sans">លេខ៖{refNo}</div>}
+      <div className="inline-block text-left">
+        {showLogo && (
+          <div className="mb-2 flex justify-center">
+            <img src="/logo.jpg" alt={ORG.hospital} className="h-14 w-14 object-contain" />
+          </div>
+        )}
+        <div className="moul leading-6 text-[13px]">
+          {left === 'full' && <div>{ORG.ministry}</div>}
+          <div>{ORG.hospital}</div>
+          <div>{ORG.department}</div>
+          {refNo && <div className="font-sans">លេខ៖{refNo}</div>}
+        </div>
       </div>
-      {title && <h2 className="moul mt-2 text-center text-[15px]">{title}</h2>}
+      {title && <h2 className="report-title mt-2 text-center">{title}</h2>}
       {subtitle && <div className="mt-1 text-center text-[13px]">{subtitle}</div>}
     </div>
   );
 }
 
-/** Row of signature captions under a report. */
+/** Row of signature captions under a report (stepped from lower-left to top-right). */
 export function Signatures({ names, place }) {
+  const step = names.length <= 2 ? 40 : names.length <= 3 ? 32 : 16;
   return (
-    <div className="mt-6">
-      {place && <div className="mb-2 text-right text-[13px]">{place}</div>}
-      <div className="flex justify-around gap-4 text-center text-[13px]">
-        {names.map((n, i) => (
-          <div key={i} className={`min-w-[110px] pb-16 ${i === 0 ? 'moul' : ''}`}>
-            {n}
-          </div>
-        ))}
-      </div>
+    <div className="mt-6 flex items-start justify-between gap-4 px-8 text-center text-[13px]">
+      {names.map((n, i) => (
+        <div key={i} style={{ marginTop: `${(names.length - 1 - i) * step}px` }} className={`min-w-[100px] pb-16 ${i === 0 ? 'moul' : ''}`}>
+          {i === names.length - 1 && place && <div className="mb-1">{place}</div>}
+          <div>{n}</div>
+        </div>
+      ))}
     </div>
   );
 }
 
-export function ReportActions({ tableRef, filename, children }) {
+export function ReportActions({ reportCode, tableRef, filename, printTitle, children }) {
   const { tr } = useLang();
+  const cfg = reportCode ? reportTypeConfig(reportCode) : null;
+  const allowPrint = cfg?.allow_print !== false;
+  const allowExcel = cfg?.allow_excel !== false;
+  const handlePrint = () => {
+    if (!printTitle) return window.print();
+    const prev = document.title;
+    document.title = printTitle;
+    const restore = () => {
+      document.title = prev;
+      window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    window.print();
+    setTimeout(restore, 1000);
+  };
   return (
     <div className="flex flex-wrap items-center gap-2">
       {children}
-      {tableRef && (
+      {tableRef && allowExcel && (
         <button type="button" className="btn-secondary" onClick={() => exportTableToExcel(tableRef.current, filename)}>
           <FileSpreadsheet className="h-4 w-4" /> Excel
         </button>
       )}
-      <button type="button" className="btn-primary" onClick={() => window.print()}>
-        <Printer className="h-4 w-4" /> {tr('បោះពុម្ព', 'Print')}
-      </button>
+      {allowPrint && (
+        <button type="button" className="btn-primary" onClick={handlePrint}>
+          <Printer className="h-4 w-4" /> {tr('បោះពុម្ព', 'Print')}
+        </button>
+      )}
     </div>
   );
 }
@@ -61,7 +92,7 @@ export function ReportActions({ tableRef, filename, children }) {
 /** White "paper" wrapper for a report; scrolls horizontally on small screens. */
 export function Sheet({ children }) {
   return (
-    <div className="card print-area overflow-x-auto">
+    <div className="print-area overflow-x-auto bg-white">
       <div className="report-sheet min-w-[900px]">{children}</div>
     </div>
   );

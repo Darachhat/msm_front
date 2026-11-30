@@ -33,7 +33,7 @@ export const useLang = () => useContext(LangContext);
 export const CATEGORY_LABELS = {
   INJECTION: ['ថ្នាំចាក់', 'Injection'],
   PILL: ['ថ្នាំគ្រាប់', 'Pills'],
-  NARCOTIC: ['ថ្នាំញៀន (បំបាត់ការឈឺចាប់)', 'Narcotic pain killer'],
+  NARCOTIC: ['ឱសថមានសារធាតុញៀន (បំបាត់ការឈឺចាប់)', 'Narcotic pain killer'],
 };
 
 // Validated categorical slots 1–3 (also used by the dashboard charts)
@@ -43,7 +43,7 @@ export const CATEGORY_COLORS = { INJECTION: '#2a78d6', PILL: '#eb6834', NARCOTIC
 export const MODULE_LABELS = {
   DASHBOARD: ['ផ្ទាំងគ្រប់គ្រង', 'Dashboard'],
   PATIENT: ['អ្នកជំងឺ', 'Patients'],
-  DISPENSING: ['ការប្រើប្រាស់ឱសថ', 'Medicine usage'],
+  DISPENSING: ['ការប្រើប្រាស់', 'Usage'],
   STOCK: ['ស្តុក និងបញ្ជីឱសថ', 'Stock & medicine list'],
   REPORT: ['របាយការណ៍', 'Reports'],
   SETTING: ['ការកំណត់ (អ្នកប្រើប្រាស់ តួនាទី ប្រវត្តិចូល)', 'Settings (users, roles, login history)'],

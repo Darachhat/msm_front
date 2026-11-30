@@ -2,7 +2,7 @@
 
 @theme {
   --font-sans: 'Kantumruy Pro', 'Khmer OS Siemreap', 'Khmer OS Battambang', system-ui, sans-serif;
-  --font-moul: 'Moul', 'Khmer OS Muol Light', serif;
+  --font-moul: 'Khmer OS Muol Light', 'Moul', serif;
 
   /* Balanced Khmer + Latin typography scale inspired by cdcService */
   --text-xs: 0.78rem; /* ~12.5px */
@@ -155,9 +155,14 @@ body {
   font-family: var(--font-moul);
   font-weight: normal;
 }
+.report-title {
+  font-family: 'Khmer OS Siemreap', var(--font-sans);
+  font-size: 12px;
+}
 .report-table {
   width: 100%;
   border-collapse: collapse;
+  border: 1px solid #333;
 }
 .report-table th,
 .report-table td {
@@ -165,17 +170,23 @@ body {
   padding: 3px 5px;
 }
 .report-table th {
-  font-weight: 600;
+  font-family: 'Khmer OS Siemreap', var(--font-sans);
+  font-weight: 700;
   text-align: center;
   background: #f1f5f9;
 }
 .report-table td.num {
   text-align: center;
 }
+.report-table th:has(.vertical) {
+  vertical-align: bottom;
+  text-align: left;
+}
 .report-table .vertical {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   white-space: nowrap;
+  text-align: left;
   padding: 6px 2px;
   font-weight: 500;
 }
@@ -208,7 +219,7 @@ body {
     overflow: visible !important;
   }
   .report-sheet {
-    padding: 0;
+    padding: 2px;
     font-size: 11px;
   }
   .report-table th {
