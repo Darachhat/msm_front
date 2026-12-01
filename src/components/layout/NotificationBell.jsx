@@ -1,5 +1,6 @@
-import { Bell, CheckCheck, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCheck, ChevronRight, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { notifications as notificationsApi } from '@/lib/backend';
 import { fmtDateTime } from '@/lib/dates';
 import { useLang } from '@/app/LangContext';
@@ -9,10 +10,12 @@ const ACTION_META = {
   UPDATE: { icon: Pencil, bg: 'bg-blue-50 text-blue-700', label: ['កែប្រែ', 'Update'] },
   DELETE: { icon: Trash2, bg: 'bg-rose-50 text-rose-700', label: ['លុប', 'Delete'] },
   AUTO_ASSIGN: { icon: Sparkles, bg: 'bg-violet-50 text-violet-700', label: ['ស្វ័យប្រវត្តិ', 'Auto'] },
+  OUT_OF_STOCK: { icon: AlertTriangle, bg: 'bg-amber-50 text-amber-700', label: ['អស់ស្តុក', 'Out of stock'] },
 };
 
 export default function NotificationBell() {
   const { tr } = useLang();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const [items, setItems] = useState([]);
@@ -53,10 +56,29 @@ export default function NotificationBell() {
   }, [open]);
 
   const markRead = async (n) => {
-    if (n.is_read) return;
-    setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
-    setUnread((u) => Math.max(0, u - 1));
-    await notificationsApi.markRead(n.id).catch(() => {});
+    if (!n.is_read) {
+      setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
+      setUnread((u) => Math.max(0, u - 1));
+      await notificationsApi.markRead(n.id).catch(() => {});
+    }
+    const target =
+      n.action === 'OUT_OF_STOCK'
+        ? '/medicines?status=OUT'
+        : n.entity_type === 'DISPENSING'
+          ? '/usage'
+        : n.entity_type === 'PATIENT'
+          ? n.action !== 'DELETE' && n.entity_id
+            ? `/patients/${n.entity_id}`
+            : '/patients'
+          : n.entity_type === 'STOCK'
+            ? n.entity_id
+              ? `/medicines?medicine=${n.entity_id}`
+              : '/medicines'
+            : null;
+    if (target) {
+      setOpen(false);
+      navigate(target);
+    }
   };
 
   const markAllRead = async () => {
@@ -108,6 +130,7 @@ export default function NotificationBell() {
               { value: 'UPDATE', label: tr('កែប្រែ', 'Update') },
               { value: 'DELETE', label: tr('លុប', 'Delete') },
               { value: 'AUTO_ASSIGN', label: tr('ស្វ័យប្រវត្តិ', 'Auto') },
+              { value: 'OUT_OF_STOCK', label: tr('អស់ស្តុក', 'Out of stock') },
             ].map((t) => (
               <button
                 key={t.value}
@@ -155,6 +178,7 @@ export default function NotificationBell() {
                         <span className="tabular-nums">{fmtDateTime(n.createdAt)}</span>
                       </div>
                     </div>
+                    <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-300" />
                   </button>
                 );
               })

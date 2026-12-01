@@ -13,11 +13,13 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { LANGS } from '@/components/brand/Flags';
+import { notifyActivity, usage as usageApi } from '@/lib/backend';
+import { todayStr } from '@/lib/dates';
 import NotificationBell from './NotificationBell';
 import Logo, { APP_NAME } from '@/components/brand/Logo';
 import { Loading } from '@/components/ui';
@@ -170,11 +172,41 @@ export default function Layout() {
   const { user, can } = useAuth();
   const { tr } = useLang();
   const [open, setOpen] = useState(false);
+  const [pendingAutoCount, setPendingAutoCount] = useState(0);
+  const autoRanRef = useRef('');
+
+  const refreshAutoCount = useCallback(() => {
+    if (!can('usage')) return;
+    usageApi
+      .autoAssignStatus(todayStr())
+      .then((s) => setPendingAutoCount(s?.pending_review_count || 0))
+      .catch(() => {});
+  }, [can]);
+
+  useEffect(() => {
+    const today = todayStr();
+    if (!can('usage')) return;
+    if (can('usage', 'create') && autoRanRef.current !== today) {
+      autoRanRef.current = today;
+      usageApi
+        .autoAssign(today)
+        .then((res) => {
+          setPendingAutoCount(res?.pending_review_count || 0);
+          if (res?.created_count > 0) notifyActivity();
+        })
+        .catch(() => refreshAutoCount());
+    } else {
+      refreshAutoCount();
+    }
+    const onEvent = () => refreshAutoCount();
+    window.addEventListener('msm:notifications', onEvent);
+    return () => window.removeEventListener('msm:notifications', onEvent);
+  }, [can, refreshAutoCount]);
 
   const nav = [
     { to: '/', icon: LayoutDashboard, label: tr('ផ្ទាំងគ្រប់គ្រង', 'Dashboard'), show: can('dashboard') },
     { to: '/patients', icon: Users, label: tr('អ្នកជំងឺ', 'Patients'), show: can('patients') },
-    { to: '/usage', icon: ClipboardList, label: tr('ការប្រើប្រាស់', 'Usage'), show: can('usage') },
+    { to: '/usage', icon: ClipboardList, label: tr('ការប្រើប្រាស់', 'Usage'), show: can('usage'), badge: pendingAutoCount },
     { to: '/medicines', icon: Pill, label: tr('ឱសថ', 'Medicines'), show: can('medicines') },
     { to: '/reports', icon: FileText, label: tr('របាយការណ៍', 'Reports'), show: can('reports') },
     { to: '/settings', icon: Settings, label: tr('ការកំណត់', 'Settings'), show: true },
@@ -187,7 +219,7 @@ export default function Layout() {
         <Logo className="h-12 w-12 rounded-2xl shadow-md shadow-black/25 ring-2 ring-white/15" />
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-2 pb-3">
-        {nav.map(({ to, icon: Icon, label }) => (
+        {nav.map(({ to, icon: Icon, label, badge }) => (
           <NavLink
             key={to}
             to={to}
@@ -202,6 +234,11 @@ export default function Layout() {
           >
             <Icon className="h-5.5 w-5.5 shrink-0" />
             <span className="line-clamp-2">{label}</span>
+            {badge > 0 && (
+              <span className="absolute top-1.5 right-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-900">
+                {badge}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -222,7 +259,7 @@ export default function Layout() {
         </button>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
-        {nav.map(({ to, icon: Icon, label }) => (
+        {nav.map(({ to, icon: Icon, label, badge }) => (
           <NavLink
             key={to}
             to={to}
@@ -237,7 +274,12 @@ export default function Layout() {
             }
           >
             <Icon className="h-5 w-5 shrink-0" />
-            <span>{label}</span>
+            <span className="flex-1">{label}</span>
+            {badge > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-slate-900">
+                {badge}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

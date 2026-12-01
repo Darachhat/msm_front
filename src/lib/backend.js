@@ -514,7 +514,19 @@ export const usage = {
       note: blankToNull(note) ?? null,
       items: items.map((i) => ({ medicine_id: i.medicine, quantity: i.quantity })),
     }),
-  updateItem: async (lineId, { quantity, note }) => mapLine(data(await api.put(`/dispensing/items/${lineId}`, { quantity, note }))),
+  updateItem: async (lineId, { medicine, quantity, shift, payment, doctor, note }) =>
+    mapLine(
+      data(
+        await api.put(`/dispensing/items/${lineId}`, {
+          ...(medicine ? { medicine_id: medicine } : {}),
+          quantity,
+          ...(shift !== undefined ? { shift_code: shift } : {}),
+          ...(payment !== undefined ? { payment_code: payment } : {}),
+          ...(doctor !== undefined ? { doctor_name: doctor } : {}),
+          note,
+        }),
+      ),
+    ),
   autoAssignStatus: async (targetDate) => data(await api.get('/dispensing/auto-assign/status', { params: clean({ target_date: targetDate }) })),
   autoAssign: async (targetDate) => data(await api.post('/dispensing/auto-assign', null, { params: clean({ target_date: targetDate }) })),
   confirmAutoAssigned: async ({ dispensingIds, confirmAll, targetDate } = {}) =>

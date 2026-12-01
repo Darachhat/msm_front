@@ -1,10 +1,10 @@
-import { CheckCircle2, FileSpreadsheet, Pencil, Plus, Printer, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileSpreadsheet, Layers, List, Pencil, Plus, Printer, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryColor, categoryLabelPair, medicineCategories, notifyActivity, reportTypeConfig, shiftLabelPair, shifts, usage as usageApi } from '@/lib/backend';
 import { medLabel, PeriodPicker } from '@/components/pickers';
-import { Badge, Empty, Field, Loading, Modal, PageHeader, Pagination } from '@/components/ui';
+import { Badge, Empty, Loading, PageHeader, Pagination } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import Select from '@/components/ui/Select';
 import { useConfirm } from '@/app/ConfirmContext';
@@ -13,6 +13,7 @@ import { useToast } from '@/app/ToastContext';
 import { fmtDate, fmtDateTime, periodRange, todayStr } from '@/lib/dates';
 import { exportTableToExcel } from '@/lib/exportExcel';
 import { ReportHeader, Signatures } from '@/features/reports/ReportParts';
+import EditUsageItemModal from './EditUsageItemModal';
 import UsageForm from './UsageForm';
 
 export const CAT_BADGE = { INJECTION: 'blue', TABLET: 'amber', NARCOTIC: 'violet' };
@@ -23,15 +24,19 @@ export default function Usage() {
   const toast = useToast();
   const confirm = useConfirm();
   const [pp, setPp] = useState({ period: 'daily', date: todayStr() });
+  const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [shift, setShift] = useState('');
   const [payment, setPayment] = useState('');
+  const [viewMode, setViewMode] = useState('grouped'); // 'grouped' | 'table'
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ items: [], total: 0, limit: 50 });
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
+  const [formPatient, setFormPatient] = useState(null);
   const [editingItem, setEditingItem] = useState(null);
   const [autoStatus, setAutoStatus] = useState({ pending_review_count: 0, unconfirmed: [] });
+  const [skippedAuto, setSkippedAuto] = useState([]);
   const [confirmingAuto, setConfirmingAuto] = useState(false);
   const [exportRows, setExportRows] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -85,6 +90,8 @@ export default function Usage() {
           pending_review_count: res.pending_review_count || 0,
           unconfirmed: res.unconfirmed || [],
         });
+        setSkippedAuto(res.skipped || []);
+        if (res.skipped?.length > 0) notifyActivity();
         if (res.created_count > 0) {
           toast(
             tr(
@@ -104,6 +111,21 @@ export default function Usage() {
     try {
       await usageApi.confirmAutoAssigned({ confirmAll: true, targetDate: todayStr() });
       toast(tr('បានបញ្ជាក់ការប្រើប្រាស់ស្វ័យប្រវត្តិ', 'Confirmed auto-assigned usage'));
+      notifyActivity();
+      refreshAutoStatus();
+      load();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setConfirmingAuto(false);
+    }
+  };
+
+  const handleConfirmOneAuto = async (dispensingId) => {
+    setConfirmingAuto(true);
+    try {
+      await usageApi.confirmAutoAssigned({ dispensingIds: [dispensingId] });
+      toast(tr('បានបញ្ជាក់', 'Confirmed'));
       notifyActivity();
       refreshAutoStatus();
       load();
@@ -201,18 +223,54 @@ export default function Usage() {
   };
 
   const resetFilters = () => {
+    setSearch('');
     setCategory('');
     setShift('');
     setPayment('');
     setPage(1);
   };
 
-  const hasFilters = !!(category || shift || payment);
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return data.items;
+    return data.items.filter(
+      (u) =>
+        (u.patient?.name || '').toLowerCase().includes(q) ||
+        (u.medicine?.name || '').toLowerCase().includes(q) ||
+        (u.doctor || '').toLowerCase().includes(q),
+    );
+  }, [data.items, search]);
+
+  const groupedVisits = useMemo(() => {
+    const map = new Map();
+    for (const u of filteredItems) {
+      const key = u.dispensingId || u._id;
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          dispensingId: u.dispensingId,
+          patient: u.patient,
+          date: u.date,
+          shift: u.shift,
+          payment: u.payment,
+          doctor: u.doctor,
+          isAutoAssigned: u.isAutoAssigned,
+          autoConfirmed: u.autoConfirmed,
+          createdBy: u.createdBy,
+          items: [],
+        });
+      }
+      map.get(key).items.push(u);
+    }
+    return [...map.values()];
+  }, [filteredItems]);
+
+  const hasFilters = !!(search || category || shift || payment);
   const usageReportCfg = reportTypeConfig('USAGE_LIST');
   const allowPrint = usageReportCfg?.allow_print !== false;
   const allowExcel = usageReportCfg?.allow_excel !== false;
-  const shownQty = useMemo(() => data.items.reduce((sum, u) => sum + Number(u.quantity || 0), 0), [data.items]);
-  const printRows = exportRows ?? data.items;
+  const shownQty = useMemo(() => filteredItems.reduce((sum, u) => sum + Number(u.quantity || 0), 0), [filteredItems]);
+  const printRows = exportRows ?? filteredItems;
   const printTotalQty = useMemo(() => printRows.reduce((sum, u) => sum + Number(u.quantity || 0), 0), [printRows]);
 
   const periodLabel = range.from === range.to ? fmtDate(range.from) : `${fmtDate(range.from)} — ${fmtDate(range.to)}`;
@@ -244,7 +302,13 @@ export default function Usage() {
                 </button>
               )}
               {can('usage', 'create') && (
-                <button className="btn-primary" onClick={() => setFormOpen(true)}>
+                <button
+                  className="btn-primary"
+                  onClick={() => {
+                    setFormPatient(null);
+                    setFormOpen(true);
+                  }}
+                >
                   <Plus className="h-4 w-4" /> {tr('កត់ត្រាការប្រើប្រាស់', 'Record usage')}
                 </button>
               )}
@@ -252,30 +316,86 @@ export default function Usage() {
           }
         />
 
-        {/* Auto-assigned review prompt */}
-        {autoStatus.pending_review_count > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50/70 px-4 py-3 text-sm">
+        {/* Out-of-stock skipped warning */}
+        {skippedAuto.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm">
             <div className="flex items-start gap-2.5">
-              <Sparkles className="mt-0.5 h-4.5 w-4.5 shrink-0 text-violet-600" />
+              <AlertTriangle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-amber-600" />
               <div>
-                <div className="font-semibold text-violet-950">
+                <div className="font-semibold text-amber-950">
                   {tr(
-                    `មានការកត់ត្រាស្វ័យប្រវត្តិពីថ្ងៃម្សិលមិញ (${autoStatus.pending_review_count} កំណត់ត្រា) — តើអ្នកជំងឺមានការផ្លាស់ប្តូរឱសថឬទេ?`,
-                    `Auto-assigned from yesterday (${autoStatus.pending_review_count} record(s)) — Did any patient change medicine usage?`,
+                    `រំលងការកត់ត្រាស្វ័យប្រវត្តិ ${skippedAuto.length} មុខ ដោយសារឱសថអស់ស្តុក / មិនគ្រប់គ្រាន់`,
+                    `Auto-assign skipped ${skippedAuto.length} item(s) due to insufficient/out-of-stock medicine`,
                   )}
                 </div>
-                <div className="text-xs text-violet-700">
-                  {tr(
-                    'អ្នកអាចចុចកែប្រែ ឬលុបនៅលើជួរនីមួយៗ ប្រសិនបើមានការផ្លាស់ប្តូរ ឬចុចបញ្ជាក់ប្រសិនបើដូចម្សិលមិញ។',
-                    'You can edit or delete individual rows if usage changed, or confirm all if unchanged.',
-                  )}
+                <div className="mt-0.5 text-xs text-amber-800">
+                  {skippedAuto
+                    .slice(0, 5)
+                    .map((s) => `${s.patient_name}: ${s.medicine_name}`)
+                    .join(' · ')}
+                  {skippedAuto.length > 5 ? ` (+${skippedAuto.length - 5})` : ''}
                 </div>
               </div>
             </div>
-            {can('usage', 'update') && (
-              <button type="button" className="btn-primary shrink-0" disabled={confirmingAuto} onClick={handleConfirmAllAuto}>
-                <CheckCircle2 className="h-4 w-4" /> {tr('បញ្ជាក់ថាត្រឹមត្រូវទាំងអស់', 'Confirm all unchanged')}
-              </button>
+            <Link to="/medicines?status=OUT" className="btn-secondary shrink-0">
+              {tr('ពិនិត្យស្តុកឱសថ', 'Check medicine stock')}
+            </Link>
+          </div>
+        )}
+
+        {/* Auto-assigned review prompt */}
+        {autoStatus.pending_review_count > 0 && (
+          <div className="space-y-2.5 rounded-xl border border-violet-200 bg-violet-50/70 px-4 py-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Sparkles className="mt-0.5 h-4.5 w-4.5 shrink-0 text-violet-600" />
+                <div>
+                  <div className="font-semibold text-violet-950">
+                    {tr(
+                      `មានការកត់ត្រាស្វ័យប្រវត្តិពីថ្ងៃម្សិលមិញ (${autoStatus.pending_review_count} កំណត់ត្រា) — តើអ្នកជំងឺមានការផ្លាស់ប្តូរឱសថឬទេ?`,
+                      `Auto-assigned from yesterday (${autoStatus.pending_review_count} record(s)) — Did any patient change medicine usage?`,
+                    )}
+                  </div>
+                  <div className="text-xs text-violet-700">
+                    {tr(
+                      'ចុចលើឈ្មោះអ្នកជំងឺដើម្បីស្វែងរក និងពិនិត្យឱសថ ឬចុច ✓ ដើម្បីបញ្ជាក់។',
+                      'Click a patient name to filter and review, or click ✓ to confirm unchanged.',
+                    )}
+                  </div>
+                </div>
+              </div>
+              {can('usage', 'update') && (
+                <button type="button" className="btn-primary shrink-0" disabled={confirmingAuto} onClick={handleConfirmAllAuto}>
+                  <CheckCircle2 className="h-4 w-4" /> {tr('បញ្ជាក់ថាត្រឹមត្រូវទាំងអស់', 'Confirm all unchanged')}
+                </button>
+              )}
+            </div>
+            {autoStatus.unconfirmed?.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pl-7">
+                {autoStatus.unconfirmed.map((u) => (
+                  <div key={u.dispensing_id} className="inline-flex items-center overflow-hidden rounded-full border border-violet-200 bg-white text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setSearch(u.patient_name)}
+                      className="px-2.5 py-1 font-medium text-violet-900 hover:bg-violet-50"
+                      title={tr('ស្វែងរកអ្នកជំងឺនេះ', 'Filter to this patient')}
+                    >
+                      {u.patient_name}
+                    </button>
+                    {can('usage', 'update') && (
+                      <button
+                        type="button"
+                        disabled={confirmingAuto}
+                        onClick={() => handleConfirmOneAuto(u.dispensing_id)}
+                        className="border-l border-violet-200 px-2 py-1 text-emerald-600 hover:bg-emerald-50"
+                        title={tr('បញ្ជាក់', 'Confirm')}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         )}
@@ -284,6 +404,15 @@ export default function Usage() {
           {/* Filters */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4">
             <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative min-w-[200px]">
+                <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  className="input pl-9"
+                  placeholder={tr('ស្វែងរកអ្នកជំងឺ ឬឱសថ...', 'Search patient or medicine...')}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
               <PeriodPicker
                 period={pp.period}
                 date={pp.date}
@@ -338,20 +467,116 @@ export default function Usage() {
               )}
             </div>
 
-            <div className="flex items-center gap-4 text-xs text-slate-500">
+            <div className="flex items-center gap-3 text-xs text-slate-500">
               <span>
-                {tr('កំណត់ត្រា', 'Records')}: <strong className="text-slate-800 tabular-nums">{data.total}</strong>
+                {tr('កំណត់ត្រា', 'Records')}: <strong className="text-slate-800 tabular-nums">{filteredItems.length}</strong>
               </span>
               <span>
                 {tr('ចំនួនសរុប', 'Total qty')}: <strong className="text-slate-800 tabular-nums">{shownQty}</strong>
               </span>
+              <div className="inline-flex overflow-hidden rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grouped')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition ${
+                    viewMode === 'grouped' ? 'bg-white text-[#102D71] shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" /> {tr('តាមអ្នកជំងឺ', 'Grouped')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition ${
+                    viewMode === 'table' ? 'bg-white text-[#102D71] shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" /> {tr('តារាង', 'Table')}
+                </button>
+              </div>
             </div>
           </div>
 
           {loading ? (
             <Loading />
-          ) : !data.items.length ? (
+          ) : !filteredItems.length ? (
             <Empty />
+          ) : viewMode === 'grouped' ? (
+            <div className="divide-y divide-slate-200">
+              {groupedVisits.map((v) => (
+                <div key={v.key} className={`p-4 ${v.isAutoAssigned && !v.autoConfirmed ? 'bg-violet-50/30' : ''}`}>
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {v.patient?._id ? (
+                        <Link className="font-semibold text-brand-700 hover:underline" to={`/patients/${v.patient._id}`}>
+                          {v.patient.name}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-slate-800">{v.patient?.name || '—'}</span>
+                      )}
+                      <span className="text-xs text-slate-500 tabular-nums">{fmtDateTime(v.date)}</span>
+                      {v.shift && <Badge color="slate">{shiftText(v.shift)}</Badge>}
+                      {PAYMENT_LABELS[v.payment] && <Badge color={PAYMENT_LABELS[v.payment].badge}>{tr(...PAYMENT_LABELS[v.payment].short)}</Badge>}
+                      {v.doctor && <span className="text-xs text-slate-500">· {v.doctor}</span>}
+                      {v.isAutoAssigned && (
+                        <Badge color={v.autoConfirmed ? 'green' : 'violet'}>
+                          {v.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {v.isAutoAssigned && !v.autoConfirmed && can('usage', 'update') && (
+                        <button
+                          type="button"
+                          disabled={confirmingAuto}
+                          onClick={() => handleConfirmOneAuto(v.dispensingId)}
+                          className="btn-secondary text-xs text-emerald-700"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" /> {tr('បញ្ជាក់', 'Confirm')}
+                        </button>
+                      )}
+                      {can('usage', 'create') && v.patient?._id && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormPatient(v.patient);
+                            setFormOpen(true);
+                          }}
+                          className="btn-secondary text-xs"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> {tr('បន្ថែមឱសថ', 'Add medicine')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="divide-y divide-slate-100 rounded-lg border border-slate-200/80 bg-white">
+                    {v.items.map((u) => (
+                      <div key={u._id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Badge color={CAT_BADGE[u.medicine?.category] || 'slate'}>{tr(...categoryLabelPair(u.medicine?.category))}</Badge>
+                          <span className="font-medium text-slate-800">{medLabel(u.medicine)}</span>
+                          {u.medicine?.form && <span className="text-xs text-slate-500">{u.medicine.form}</span>}
+                          {u.note && <span className="truncate text-xs text-slate-400">· {u.note}</span>}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-900 tabular-nums">× {u.quantity}</span>
+                          {can('usage', 'update') && (
+                            <button className="btn-icon h-7 w-7" onClick={() => setEditingItem(u)} title={tr('កែប្រែ', 'Edit')}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {can('usage', 'delete') && (
+                            <button className="btn-icon h-7 w-7 hover:text-rose-600" onClick={() => remove(u)} title={tr('លុប', 'Delete')}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="table">
@@ -370,7 +595,7 @@ export default function Usage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.items.map((u) => (
+                  {filteredItems.map((u) => (
                     <tr key={u._id} className={u.isAutoAssigned && !u.autoConfirmed ? 'bg-violet-50/35' : ''}>
                       <td className="whitespace-nowrap tabular-nums text-xs text-slate-600">{fmtDateTime(u.date)}</td>
                       <td>
@@ -400,7 +625,11 @@ export default function Usage() {
                             </Badge>
                           </div>
                         )}
-                        {u.note && <div className="truncate text-slate-500" title={u.note}>{u.note}</div>}
+                        {u.note && (
+                          <div className="truncate text-slate-500" title={u.note}>
+                            {u.note}
+                          </div>
+                        )}
                       </td>
                       <td className="text-xs text-slate-500">
                         {u.createdBy?.fullName}
@@ -429,7 +658,11 @@ export default function Usage() {
 
         <UsageForm
           open={formOpen}
-          onClose={() => setFormOpen(false)}
+          patient={formPatient}
+          onClose={() => {
+            setFormOpen(false);
+            setFormPatient(null);
+          }}
           defaultDate={pp.period === 'daily' ? pp.date : undefined}
           onSaved={() => {
             notifyActivity();
@@ -438,7 +671,12 @@ export default function Usage() {
         />
         <EditUsageItemModal
           item={editingItem}
+          canDelete={can('usage', 'delete')}
           onClose={() => setEditingItem(null)}
+          onRemove={async (u) => {
+            setEditingItem(null);
+            await remove(u);
+          }}
           onSaved={() => {
             notifyActivity();
             refreshAutoStatus();
@@ -496,80 +734,5 @@ export default function Usage() {
         </div>
       </div>
     </div>
-  );
-}
-
-function EditUsageItemModal({ item, onClose, onSaved }) {
-  const { tr } = useLang();
-  const toast = useToast();
-  const [quantity, setQuantity] = useState(1);
-  const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (item) {
-      setQuantity(item.quantity || 1);
-      setNote(item.note || '');
-    }
-  }, [item]);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    const qty = Number(quantity);
-    if (!qty || qty <= 0) return toast.error(tr('ចំនួនត្រូវតែធំជាង 0', 'Quantity must be greater than 0'));
-    setSaving(true);
-    try {
-      await usageApi.updateItem(item._id, { quantity: qty, note });
-      toast(tr('បានកែប្រែ', 'Updated'));
-      onSaved();
-      onClose();
-    } catch (err) {
-      toast.error(errMsg(err));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Modal
-      open={!!item}
-      onClose={onClose}
-      title={tr('កែប្រែការប្រើប្រាស់ឱសថ', 'Edit medicine usage')}
-      footer={
-        <>
-          <button type="button" className="btn-secondary" onClick={onClose}>
-            {tr('បោះបង់', 'Cancel')}
-          </button>
-          <button type="submit" form="edit-usage-item-form" className="btn-primary" disabled={saving}>
-            {tr('រក្សាទុក', 'Save')}
-          </button>
-        </>
-      }
-    >
-      {item && (
-        <form id="edit-usage-item-form" onSubmit={submit} className="space-y-4">
-          <div className="rounded-lg bg-slate-50 p-3 text-sm">
-            <div className="font-semibold text-slate-800">{item.patient?.name}</div>
-            <div className="text-xs text-slate-500">
-              {medLabel(item.medicine)} {item.medicine?.form ? `(${item.medicine.form})` : ''}
-            </div>
-          </div>
-          <Field label={tr('ចំនួន *', 'Quantity *')}>
-            <input
-              type="number"
-              min="0.01"
-              step="any"
-              className="input tabular-nums"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              required
-            />
-          </Field>
-          <Field label={tr('កំណត់សម្គាល់', 'Note')}>
-            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Optional note...')} />
-          </Field>
-        </form>
-      )}
-    </Modal>
   );
 }

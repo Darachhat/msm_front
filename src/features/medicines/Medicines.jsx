@@ -47,10 +47,22 @@ export default function Medicines() {
     load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // keep the open detail in sync after reloads
+  // keep the open detail in sync after reloads, and support ?medicine=<id> deep-link
+  const medicineParam = searchParams.get('medicine');
   useEffect(() => {
-    if (detail) setDetail(items.find((m) => m._id === detail._id) || null);
-  }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (detail) {
+      setDetail(items.find((m) => m._id === detail._id) || null);
+    } else if (medicineParam && items.length) {
+      const found = items.find((m) => m._id === medicineParam);
+      if (found) {
+        if (found.category && found.category !== category) {
+          navigate(`/medicines/${found.category.toLowerCase()}?medicine=${medicineParam}`, { replace: true });
+        } else {
+          setDetail(found);
+        }
+      }
+    }
+  }, [items, medicineParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(() => Object.fromEntries(catCodes.map((c) => [c, items.filter((m) => m.category === c && m.isActive).length])), [items, catCodes]);
 

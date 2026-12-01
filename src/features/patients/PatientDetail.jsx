@@ -12,6 +12,7 @@ import { useToast } from '@/app/ToastContext';
 import { fmtDate, fmtDateTime, toDayStr } from '@/lib/dates';
 import PatientForm from './PatientForm';
 import { CAT_BADGE } from '@/features/usage/Usage';
+import EditUsageItemModal from '@/features/usage/EditUsageItemModal';
 import UsageForm from '@/features/usage/UsageForm';
 
 export default function PatientDetail() {
@@ -25,6 +26,7 @@ export default function PatientDetail() {
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
+  const [editingUsageItem, setEditingUsageItem] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -167,6 +169,11 @@ export default function PatientDetail() {
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="font-semibold tabular-nums">× {u.quantity}</span>
+                          {can('usage', 'update') && (
+                            <button className="btn-icon h-7 w-7" onClick={() => setEditingUsageItem(u)} aria-label="Edit">
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                           {can('usage', 'delete') && (
                             <button className="btn-icon h-7 w-7 hover:text-rose-600" onClick={() => remove(u)} aria-label="Delete">
                               <Trash2 className="h-3.5 w-3.5" />
@@ -190,6 +197,19 @@ export default function PatientDetail() {
         open={usageOpen}
         patient={patient}
         onClose={() => setUsageOpen(false)}
+        onSaved={() => {
+          notifyActivity();
+          load();
+        }}
+      />
+      <EditUsageItemModal
+        item={editingUsageItem}
+        canDelete={can('usage', 'delete')}
+        onClose={() => setEditingUsageItem(null)}
+        onRemove={async (u) => {
+          setEditingUsageItem(null);
+          await remove(u);
+        }}
         onSaved={() => {
           notifyActivity();
           load();

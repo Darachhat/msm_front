@@ -165,12 +165,18 @@ export default function UsageForm({ open, onClose, patient, defaultDate, onSaved
           </div>
           {lines.map((l, idx) => {
             const m = medMap.get(l.medicine);
+            const otherUsed = lines.reduce(
+              (sum, x) => (x.key !== l.key && x.medicine && x.medicine === l.medicine ? sum + (Number(x.quantity) || 0) : sum),
+              0,
+            );
+            const duplicate = !!(l.medicine && lines.some((x) => x.key !== l.key && x.medicine === l.medicine));
+            const remainingAvail = m ? Math.max(0, (m.usable ?? 0) - otherUsed) : null;
             // errors are reported per sent item (lines with a medicine)
             const itemIdx = lines.filter((x) => x.medicine).findIndex((x) => x.key === l.key);
             const qtyError = itemIdx >= 0 ? errors[`items.${itemIdx}.quantity`] : undefined;
-            const over = (m && Number(l.quantity) > (m.usable ?? 0)) || !!qtyError;
+            const over = (m && Number(l.quantity) > remainingAvail) || !!qtyError;
             return (
-              <div key={l.key} className={`space-y-2.5 rounded-xl border bg-slate-50/60 p-3 ${over ? 'border-rose-300' : 'border-slate-200'}`}>
+              <div key={l.key} className={`space-y-2.5 rounded-xl border bg-slate-50/60 p-3 ${over || duplicate ? 'border-rose-300' : 'border-slate-200'}`}>
                 <div className="flex items-center gap-2">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-slate-500 ring-1 ring-slate-200 tabular-nums">
                     {idx + 1}
@@ -187,8 +193,9 @@ export default function UsageForm({ open, onClose, patient, defaultDate, onSaved
                     {m && <span className="rounded-md bg-white px-2 py-0.5 font-medium text-slate-700 ring-1 ring-slate-200">{tr(...categoryLabelPair(m.category))}</span>}
                     <span>
                       {tr('ស្តុកសល់', 'In stock')}:{' '}
-                      <b className={`tabular-nums ${over ? 'text-rose-600' : 'text-slate-800'}`}>{m ? m.usable : '—'}</b>
+                      <b className={`tabular-nums ${over ? 'text-rose-600' : 'text-slate-800'}`}>{m ? remainingAvail : '—'}</b>
                     </span>
+                    {duplicate && <span className="font-medium text-amber-700">{tr('ឱសថដូចគ្នានៅជួរផ្សេង', 'Duplicate medicine line')}</span>}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium text-slate-600">{tr('ចំនួន', 'Qty')}</span>
