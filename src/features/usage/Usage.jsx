@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, Layers, List, Pencil, Plus, Printer, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileSpreadsheet, Layers, List, Pencil, Plus, Printer, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
@@ -345,21 +345,28 @@ export default function Usage() {
 
         {/* Auto-assigned review prompt */}
         {autoStatus.pending_review_count > 0 && (
-          <div className="space-y-2.5 rounded-xl border border-violet-200 bg-violet-50/70 px-4 py-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <Sparkles className="mt-0.5 h-4.5 w-4.5 shrink-0 text-violet-600" />
+          <div className="card overflow-hidden border-l-4 border-l-[#102D71]">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-[#102D71]">
+                  <ClipboardCheck className="h-4.5 w-4.5" />
+                </div>
                 <div>
-                  <div className="font-semibold text-violet-950">
-                    {tr(
-                      `មានការកត់ត្រាស្វ័យប្រវត្តិពីថ្ងៃម្សិលមិញ (${autoStatus.pending_review_count} កំណត់ត្រា) — តើអ្នកជំងឺមានការផ្លាស់ប្តូរឱសថឬទេ?`,
-                      `Auto-assigned from yesterday (${autoStatus.pending_review_count} record(s)) — Did any patient change medicine usage?`,
-                    )}
+                  <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+                    <span>
+                      {tr(
+                        'មានការកត់ត្រាស្វ័យប្រវត្តិពីថ្ងៃម្សិលមិញ',
+                        'Auto-assigned from yesterday',
+                      )}
+                    </span>
+                    <span className="inline-flex items-center rounded-md border border-brand-200/80 bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-[#102D71] tabular-nums">
+                      {tr(`${autoStatus.pending_review_count} កំណត់ត្រា`, `${autoStatus.pending_review_count} record(s)`)}
+                    </span>
                   </div>
-                  <div className="text-xs text-violet-700">
+                  <div className="mt-0.5 text-xs text-slate-500">
                     {tr(
-                      'ចុចលើឈ្មោះអ្នកជំងឺដើម្បីស្វែងរក និងពិនិត្យឱសថ ឬចុច ✓ ដើម្បីបញ្ជាក់។',
-                      'Click a patient name to filter and review, or click ✓ to confirm unchanged.',
+                      'តើអ្នកជំងឺមានការផ្លាស់ប្តូរឱសថឬទេ? ចុចលើឈ្មោះអ្នកជំងឺដើម្បីពិនិត្យ ឬចុច ✓ ដើម្បីបញ្ជាក់។',
+                      'Did any patient change medicine? Click a patient name to review, or ✓ to confirm unchanged.',
                     )}
                   </div>
                 </div>
@@ -371,13 +378,14 @@ export default function Usage() {
               )}
             </div>
             {autoStatus.unconfirmed?.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pl-7">
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-2.5">
+                <span className="text-xs font-medium text-slate-500">{tr('រង់ចាំពិនិត្យ៖', 'Pending review:')}</span>
                 {autoStatus.unconfirmed.map((u) => (
-                  <div key={u.dispensing_id} className="inline-flex items-center overflow-hidden rounded-full border border-violet-200 bg-white text-xs">
+                  <div key={u.dispensing_id} className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white text-xs shadow-2xs">
                     <button
                       type="button"
                       onClick={() => setSearch(u.patient_name)}
-                      className="px-2.5 py-1 font-medium text-violet-900 hover:bg-violet-50"
+                      className="px-2.5 py-1 font-medium text-slate-700 transition hover:bg-slate-50 hover:text-[#102D71]"
                       title={tr('ស្វែងរកអ្នកជំងឺនេះ', 'Filter to this patient')}
                     >
                       {u.patient_name}
@@ -387,7 +395,7 @@ export default function Usage() {
                         type="button"
                         disabled={confirmingAuto}
                         onClick={() => handleConfirmOneAuto(u.dispensing_id)}
-                        className="border-l border-violet-200 px-2 py-1 text-emerald-600 hover:bg-emerald-50"
+                        className="border-l border-slate-200 px-2 py-1 text-emerald-600 transition hover:bg-emerald-50"
                         title={tr('បញ្ជាក់', 'Confirm')}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
