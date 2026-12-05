@@ -178,7 +178,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, onSaved
             return (
               <div key={l.key} className={`space-y-2.5 rounded-xl border bg-slate-50/60 p-3 ${over || duplicate ? 'border-rose-300' : 'border-slate-200'}`}>
                 <div className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-slate-500 ring-1 ring-slate-200 tabular-nums">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-xs font-semibold text-slate-500 ring-1 ring-slate-200 tabular-nums">
                     {idx + 1}
                   </span>
                   <div className="min-w-0 flex-1">

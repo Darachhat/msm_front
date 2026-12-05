@@ -19,7 +19,7 @@
   --text-2xl: 1.5rem; /* 24px */
   --text-2xl--line-height: 2.1rem;
 
-  /* CDC Navy & Royal Blue primary palette (#102D71 / #1E40AF / #2563EB) + Gold accent (#DDAD01) */
+  /* CDC Navy & Royal Blue primary palette (#1D2971 / #1E40AF / #2563EB) + Gold accent (#DDAD01) */
   --color-brand-50: #eff6ff;
   --color-brand-100: #dbeafe;
   --color-brand-200: #bfdbfe;
@@ -29,7 +29,7 @@
   --color-brand-600: #2563eb;
   --color-brand-700: #1e40af;
   --color-brand-800: #1e3a8a;
-  --color-brand-900: #102d71;
+  --color-brand-900: #1D2971;
   --color-brand-950: #0c2154;
 
   --color-accent-50: #fefce8;
@@ -87,9 +87,9 @@
 
 :root {
   --app-bg: #e9eff6;
-  --app-primary: #102d71;
+  --app-primary: #1D2971;
   --app-primary-hover: #1e40af;
-  --app-sidebar: #102d71;
+  --app-sidebar: #1D2971;
   --app-accent: #ddad01;
   --app-tint: #eff6ff;
 }
@@ -97,7 +97,7 @@
 :root[data-style='navy-glass'] {
   --app-bg: radial-gradient(circle at 80% 18%, rgba(147, 197, 253, 0.55), transparent 55%),
     radial-gradient(circle at 20% 85%, rgba(253, 230, 138, 0.35), transparent 55%), #e9eff6;
-  --app-primary: #102d71;
+  --app-primary: #1D2971;
   --app-primary-hover: #1e40af;
   --app-sidebar: rgba(16, 45, 113, 0.8);
   --app-accent: #ddad01;
@@ -294,7 +294,7 @@ html.dark .border-slate-100 {
     @apply inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900;
   }
   .input {
-    @apply w-full rounded-[0.6rem] border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#102D71] focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100;
+    @apply w-full rounded-[0.6rem] border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#1D2971] focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100;
   }
   .label {
     @apply mb-1 block text-sm font-medium text-slate-700;
@@ -323,10 +323,10 @@ html.dark .border-slate-100 {
   }
   .tab-active {
     @apply font-semibold text-white shadow-xs before:absolute before:inset-x-3 before:bottom-0 before:h-0.5 before:rounded-t-full;
-    background-color: var(--app-primary, #102d71);
+    background-color: var(--app-primary, #1D2971);
   }
   .tab-active:hover {
-    background-color: var(--app-primary, #102d71);
+    background-color: var(--app-primary, #1D2971);
     color: #fff;
   }
   .tab-active::before {
@@ -367,7 +367,7 @@ html.dark .border-slate-100 {
   background-color: #dbeafe;
 }
 .report-table tbody tr.row-active td:first-child {
-  box-shadow: inset 3px 0 0 #102d71;
+  box-shadow: inset 3px 0 0 #1D2971;
 }
 .report-table th {
   font-family: 'Khmer OS Siemreap', var(--font-sans);

@@ -24,7 +24,7 @@ export function ReportHeader({ kingdom = false, title, subtitle, refNo, left = '
       <div className="inline-block text-left">
         {showLogo && (
           <div className="mb-2 flex justify-center">
-            <img src="/logo.jpg" alt={ORG.hospital} className="h-14 w-14 object-contain" />
+            <img src="/logo.png" alt={ORG.hospital} className="h-14 w-14 object-contain" />
           </div>
         )}
         <div className="moul leading-6 text-[13px]">

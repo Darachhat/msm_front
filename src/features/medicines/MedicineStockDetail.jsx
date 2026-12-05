@@ -96,8 +96,8 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
       <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: categoryColor(medicine.category) }} />
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
+              <span className="h-2 w-2 rounded-xs" style={{ backgroundColor: categoryColor(medicine.category) }} />
               {tr(...categoryLabelPair(medicine.category))}
             </span>
             {statusBadge}
@@ -122,8 +122,8 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
             <div className="text-lg font-semibold text-slate-700 tabular-nums">{medicine.minStock}</div>
           </div>
         </div>
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
-          <div className={`h-full rounded-full transition-all ${barColor}`} style={{ width: `${pct}%` }} />
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-xs bg-slate-200/80">
+          <div className={`h-full rounded-xs transition-all ${barColor}`} style={{ width: `${pct}%` }} />
         </div>
       </div>
 
@@ -178,8 +178,8 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
                           <span className="font-semibold text-slate-900">{b.remaining}</span>
                           <span className="text-xs text-slate-400"> / {b.quantity}</span>
                         </div>
-                        <div className="mt-1 ml-auto h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
-                          <div className={`h-full rounded-full ${b.remaining === 0 ? 'bg-slate-300' : 'bg-[#102D71]'}`} style={{ width: `${bpct}%` }} />
+                        <div className="mt-1 ml-auto h-1.5 w-20 overflow-hidden rounded-xs bg-slate-100">
+                          <div className={`h-full rounded-xs ${b.remaining === 0 ? 'bg-slate-300' : 'bg-[#1D2971]'}`} style={{ width: `${bpct}%` }} />
                         </div>
                       </td>
                       <td className="text-xs">

@@ -18,7 +18,7 @@ const TONES = {
   info: {
     icon: Info,
     iconBg: 'bg-blue-100 text-blue-700',
-    btn: 'bg-[#102D71] text-white hover:bg-[#1E40AF]',
+    btn: 'bg-[#1D2971] text-white hover:bg-[#1E40AF]',
   },
   primary: {
     icon: HelpCircle,
@@ -90,7 +90,7 @@ export function ConfirmProvider({ children }) {
             </button>
 
             <div className="flex flex-col items-center p-6 pb-5 sm:flex-row sm:items-start sm:gap-4">
-              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${tone.iconBg}`}>
+              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone.iconBg}`}>
                 <Icon className="h-5 w-5" />
               </div>
               <div className="mt-3 flex flex-col items-center text-center sm:mt-0 sm:items-start sm:pr-6 sm:text-left">

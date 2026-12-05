@@ -114,7 +114,7 @@ export default function ProfileDrawer({ open, onClose, onOpenPreferences, suspen
             className="relative h-44 w-full overflow-hidden rounded-2xl bg-cover bg-center"
             style={{
               backgroundImage:
-                'linear-gradient(to bottom, rgba(10, 22, 56, 0.2), rgba(10, 22, 56, 0.4)), url(/profile-cover.svg), linear-gradient(135deg, #0b1c48 0%, #102d71 55%, #1e3a8a 100%)',
+                'linear-gradient(to bottom, rgba(10, 22, 56, 0.2), rgba(10, 22, 56, 0.4)), url(/profile-cover.svg), linear-gradient(135deg, #0b1c48 0%, #1D2971 55%, #1e3a8a 100%)',
             }}
           >
             {/* Mobile close button */}
@@ -122,7 +122,7 @@ export default function ProfileDrawer({ open, onClose, onOpenPreferences, suspen
               type="button"
               onClick={onClose}
               aria-label={tr('បិទ', 'Close')}
-              className="absolute top-3 left-3 flex h-9 w-9 items-center justify-center rounded-full bg-slate-900/50 text-white backdrop-blur-sm transition hover:bg-slate-900/70 sm:hidden"
+              className="absolute top-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/50 text-white backdrop-blur-sm transition hover:bg-slate-900/70 sm:hidden"
             >
               <X className="h-4.5 w-4.5" />
             </button>
@@ -134,7 +134,7 @@ export default function ProfileDrawer({ open, onClose, onOpenPreferences, suspen
                 onClick={() => go('/settings/account')}
                 title={tr('គណនីរបស់ខ្ញុំ', 'My account')}
                 aria-label={tr('គណនីរបស់ខ្ញុំ', 'My account')}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900/50 text-white backdrop-blur-sm transition hover:bg-slate-900/75"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/50 text-white backdrop-blur-sm transition hover:bg-slate-900/75"
               >
                 <User className="h-4.5 w-4.5" />
               </button>
@@ -144,7 +144,7 @@ export default function ProfileDrawer({ open, onClose, onOpenPreferences, suspen
                 title={tr('ជម្រើសបន្ថែម', 'More options')}
                 aria-label={tr('ជម្រើសបន្ថែម', 'More options')}
                 aria-expanded={menuOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900/50 text-white backdrop-blur-sm transition hover:bg-slate-900/75"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/50 text-white backdrop-blur-sm transition hover:bg-slate-900/75"
               >
                 <MoreVertical className="h-4.5 w-4.5" />
               </button>
@@ -187,11 +187,11 @@ export default function ProfileDrawer({ open, onClose, onOpenPreferences, suspen
           <div className="px-2">
             <div className="flex items-start gap-3.5">
               <div className="relative -mt-10 ml-2 shrink-0">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--app-primary)] text-xl font-bold text-white shadow-md ring-4 ring-white dark:ring-slate-900">
+                <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-[var(--app-primary)] text-xl font-bold text-white shadow-md ring-4 ring-white dark:ring-slate-900">
                   {initials(user?.fullName || user?.username)}
                 </div>
                 {user?.role?.isSystem && (
-                  <span className="absolute right-0 bottom-0 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                  <span className="absolute right-0 bottom-0 flex h-6 w-6 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
                     <Crown className="h-3.5 w-3.5 text-[#DDAD01]" fill="#DDAD01" />
                   </span>
                 )}
@@ -226,7 +226,7 @@ export default function ProfileDrawer({ open, onClose, onOpenPreferences, suspen
                     onClick={onOpenPreferences}
                     title={tr('ការកំណត់', 'Settings')}
                     aria-label={tr('ការកំណត់', 'Settings')}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-[var(--app-primary)] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-[var(--app-primary)] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     <Settings className="h-4.5 w-4.5" />
                   </button>

@@ -16,7 +16,7 @@ function OutlinedField({ label, icon: Icon, children, trailing }) {
         {label}
         <span className="text-rose-500">*</span>
       </span>
-      <div className="flex items-center rounded-xl border border-slate-300 bg-slate-50/50 transition focus-within:border-[#102D71] focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-100">
+      <div className="flex items-center rounded-xl border border-slate-300 bg-slate-50/50 transition focus-within:border-[#1D2971] focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-100">
         <Icon className="ml-3.5 h-4.5 w-4.5 shrink-0 text-slate-500" strokeWidth={2} />
         {children}
         {trailing}
@@ -103,12 +103,12 @@ export default function Login() {
       {/* Centered Split-Card (mirrors cdcService's 2-column rounded-3xl auth card) */}
       <div className="mx-auto my-6 flex w-full max-w-[900px] overflow-hidden rounded-3xl border border-white/80 bg-white/95 p-2.5 shadow-[0_14px_40px_rgba(16,45,113,0.12)] backdrop-blur-xl sm:p-3.5">
         {/* Left Navy Brand Banner */}
-        <div className="relative hidden w-[46%] shrink-0 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#102D71] via-[#173B8F] to-[#0C2154] p-7 text-white md:flex">
+        <div className="relative hidden w-[46%] shrink-0 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#1D2971] via-[#173B8F] to-[#0C2154] p-7 text-white md:flex">
           <svg className="pointer-events-none absolute -right-16 -bottom-16 h-64 w-64 text-white/6" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true">
             <circle cx="100" cy="100" r="95" />
           </svg>
           <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-blue-100 ring-1 ring-white/15">
+            <div className="inline-flex items-center gap-2 rounded-lg bg-white/12 px-3 py-1 text-xs font-medium text-blue-100 ring-1 ring-white/15">
               <ShieldCheck className="h-3.5 w-3.5 text-[#DDAD01]" />
               {ORG.ministry}
             </div>
@@ -144,7 +144,7 @@ export default function Login() {
 
           <div className="mb-6">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-              {tr('ចូលប្រព័ន្ធ', 'Sign in')} <span className="text-[#102D71]">{APP_NAME}</span>
+              {tr('ចូលប្រព័ន្ធ', 'Sign in')} <span className="text-[#1D2971]">{APP_NAME}</span>
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               {tr('សូមបញ្ចូលឈ្មោះអ្នកប្រើ និងពាក្យសម្ងាត់របស់អ្នក', 'Enter your credentials to access the system')}
@@ -195,13 +195,13 @@ export default function Login() {
             </OutlinedField>
 
             <div className="flex items-center justify-end">
-              <button type="button" onClick={() => toggle('forgot')} className="text-xs font-medium text-slate-600 underline underline-offset-4 hover:text-[#102D71]">
+              <button type="button" onClick={() => toggle('forgot')} className="text-xs font-medium text-slate-600 underline underline-offset-4 hover:text-[#1D2971]">
                 {tr('ភ្លេចពាក្យសម្ងាត់?', 'Forgot password?')}
               </button>
             </div>
 
             <button
-              className="w-full rounded-xl bg-[#102D71] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-xl bg-[#1D2971] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60"
               disabled={busy}
             >
               {busy ? tr('កំពុងចូល...', 'Signing in...') : tr('ចូលប្រព័ន្ធ', 'Sign in')}
@@ -220,7 +220,7 @@ export default function Login() {
                 key={key}
                 type="button"
                 onClick={() => toggle(key)}
-                className={`inline-flex items-center gap-1.5 transition hover:text-[#102D71] ${panel === key ? 'font-semibold text-[#102D71]' : ''}`}
+                className={`inline-flex items-center gap-1.5 transition hover:text-[#1D2971] ${panel === key ? 'font-semibold text-[#1D2971]' : ''}`}
               >
                 <Icon className="h-3.5 w-3.5" /> {label}
               </button>
@@ -231,7 +231,7 @@ export default function Login() {
 
       {/* Footer location (mirrors cdcService auth footer) */}
       <div className="mx-auto flex w-full max-w-6xl items-center justify-center gap-1.5 text-xs text-slate-500">
-        <MapPin className="h-3.5 w-3.5 text-[#102D71]" />
+        <MapPin className="h-3.5 w-3.5 text-[#1D2971]" />
         <span>
           {ORG.hospital} · {ORG.city}
         </span>

@@ -345,10 +345,10 @@ export default function Usage() {
 
         {/* Auto-assigned review prompt */}
         {autoStatus.pending_review_count > 0 && (
-          <div className="card overflow-hidden border-l-4 border-l-[#102D71]">
+          <div className="card overflow-hidden border-l-4 border-l-[#1D2971]">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
               <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-[#102D71]">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-[#1D2971]">
                   <ClipboardCheck className="h-4.5 w-4.5" />
                 </div>
                 <div>
@@ -359,7 +359,7 @@ export default function Usage() {
                         'Auto-assigned from yesterday',
                       )}
                     </span>
-                    <span className="inline-flex items-center rounded-md border border-brand-200/80 bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-[#102D71] tabular-nums">
+                    <span className="inline-flex items-center rounded-md border border-brand-200/80 bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-[#1D2971] tabular-nums">
                       {tr(`${autoStatus.pending_review_count} កំណត់ត្រា`, `${autoStatus.pending_review_count} record(s)`)}
                     </span>
                   </div>
@@ -385,7 +385,7 @@ export default function Usage() {
                     <button
                       type="button"
                       onClick={() => setSearch(u.patient_name)}
-                      className="px-2.5 py-1 font-medium text-slate-700 transition hover:bg-slate-50 hover:text-[#102D71]"
+                      className="px-2.5 py-1 font-medium text-slate-700 transition hover:bg-slate-50 hover:text-[#1D2971]"
                       title={tr('ស្វែងរកអ្នកជំងឺនេះ', 'Filter to this patient')}
                     >
                       {u.patient_name}
@@ -487,7 +487,7 @@ export default function Usage() {
                   type="button"
                   onClick={() => setViewMode('grouped')}
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition ${
-                    viewMode === 'grouped' ? 'bg-white text-[#102D71] shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                    viewMode === 'grouped' ? 'bg-white text-[#1D2971] shadow-xs' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   <Layers className="h-3.5 w-3.5" /> {tr('តាមអ្នកជំងឺ', 'Grouped')}
@@ -496,7 +496,7 @@ export default function Usage() {
                   type="button"
                   onClick={() => setViewMode('table')}
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition ${
-                    viewMode === 'table' ? 'bg-white text-[#102D71] shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                    viewMode === 'table' ? 'bg-white text-[#1D2971] shadow-xs' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   <List className="h-3.5 w-3.5" /> {tr('តារាង', 'Table')}

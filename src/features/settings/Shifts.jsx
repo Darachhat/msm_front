@@ -58,7 +58,7 @@ export default function Shifts() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-            <Clock className="h-4 w-4 text-[#102D71]" />
+            <Clock className="h-4 w-4 text-[#1D2971]" />
             {tr('គ្រប់គ្រងវេនធ្វើការ', 'Shift management')}
           </h2>
           <p className="text-sm text-slate-500">

@@ -102,7 +102,7 @@ export default function NotificationBell() {
       >
         <Bell className="h-4.5 w-4.5" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+          <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-md bg-rose-600 px-1 text-[10px] font-bold text-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -116,7 +116,7 @@ export default function NotificationBell() {
               <button
                 type="button"
                 onClick={markAllRead}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#102D71] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#1D2971] hover:underline"
               >
                 <CheckCheck className="h-3.5 w-3.5" /> {tr('អានទាំងអស់', 'Mark all read')}
               </button>
@@ -137,7 +137,7 @@ export default function NotificationBell() {
                 type="button"
                 onClick={() => setFilter(t.value)}
                 className={`rounded-md px-2 py-1 text-xs font-medium transition ${
-                  filter === t.value ? 'bg-[#102D71] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  filter === t.value ? 'bg-[#1D2971] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
                 {t.label}
@@ -167,7 +167,7 @@ export default function NotificationBell() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-xs font-semibold text-slate-800">{tr(n.title_kh, n.title)}</span>
-                        {!n.is_read && <span className="h-2 w-2 shrink-0 rounded-full bg-blue-600" />}
+                        {!n.is_read && <span className="h-2 w-2 shrink-0 rounded-xs bg-blue-600" />}
                       </div>
                       {(n.message_kh || n.message) && (
                         <div className="mt-0.5 text-xs text-slate-600">{tr(n.message_kh || n.message, n.message || n.message_kh)}</div>

@@ -136,7 +136,7 @@ export default function MedicineTypes() {
                   <td className="text-slate-400 tabular-nums">{c.record_order}</td>
                   <td className="font-mono text-xs text-slate-600">
                     <span className="inline-flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.color || '#64748b' }} />
+                      <span className="h-2.5 w-2.5 rounded-xs" style={{ backgroundColor: c.color || '#64748b' }} />
                       {c.code}
                     </span>
                   </td>

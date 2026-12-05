@@ -53,7 +53,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
           type="button"
           onClick={onClose}
           aria-label={nested ? 'Back' : 'Close'}
-          className="group absolute top-4 right-full hidden h-10 w-10 items-center justify-center rounded-l-full bg-white text-slate-500 shadow-[-4px_2px_12px_rgba(15,23,42,0.16)] transition hover:text-[#102D71] sm:flex"
+          className="group absolute top-4 right-full hidden h-10 w-10 items-center justify-center rounded-l-full bg-white text-slate-500 shadow-[-4px_2px_12px_rgba(15,23,42,0.16)] transition hover:text-[#1D2971] sm:flex"
         >
           <CloseIcon className="h-5 w-5 transition-transform duration-150 group-hover:scale-110" />
         </button>
@@ -106,19 +106,19 @@ export function PageHeader({ title, subtitle, actions }) {
 }
 
 const BADGE = {
-  green: 'bg-white text-emerald-700 ring-emerald-300',
-  amber: 'bg-white text-amber-700 ring-amber-300',
-  red: 'bg-white text-rose-700 ring-rose-300',
-  blue: 'bg-white text-sky-700 ring-sky-300',
-  slate: 'bg-white text-slate-600 ring-slate-300',
-  violet: 'bg-white text-indigo-700 ring-indigo-300',
+  green: 'text-emerald-700',
+  amber: 'text-amber-700',
+  red: 'text-rose-700',
+  blue: 'text-sky-700',
+  slate: 'text-slate-600',
+  violet: 'text-indigo-700',
 };
 export function Badge({ color = 'slate', children }) {
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${BADGE[color]}`}>{children}</span>;
+  return <span className={`inline-flex items-center py-0.5 text-xs font-medium whitespace-nowrap ${BADGE[color]}`}>{children}</span>;
 }
 
 export function Spinner({ className = '' }) {
-  return <Loader2 className={`h-5 w-5 animate-spin text-[#102D71] ${className}`} />;
+  return <Loader2 className={`h-5 w-5 animate-spin text-[#1D2971] ${className}`} />;
 }
 
 export function Loading() {
@@ -192,7 +192,7 @@ export function Pagination({ page, limit, total, onChange }) {
               onClick={() => onChange(p)}
               aria-current={p === page ? 'page' : undefined}
               className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 font-medium transition ${
-                p === page ? 'bg-[#102D71] text-white shadow-xs' : 'text-slate-700 hover:bg-slate-100'
+                p === page ? 'bg-[#1D2971] text-white shadow-xs' : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
               {p}
@@ -216,7 +216,7 @@ export function Tabs({ tabs, value, onChange }) {
           <button key={t.value} type="button" className={`tab ${active ? 'tab-active' : ''}`} onClick={() => onChange(t.value)}>
             {t.label}
             {t.count !== undefined && (
-              <span className={`ml-1.5 rounded-full px-1.5 text-xs ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
+              <span className={`ml-1.5 rounded-md px-1.5 text-xs ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
                 {t.count}
               </span>
             )}
@@ -229,7 +229,7 @@ export function Tabs({ tabs, value, onChange }) {
 
 export function StatCard({ icon: Icon, label, value, sub, tone = 'brand', onClick }) {
   const tones = {
-    brand: 'border border-slate-200 bg-white text-[#102D71]',
+    brand: 'border border-slate-200 bg-white text-[#1D2971]',
     amber: 'border border-slate-200 bg-white text-amber-700',
     red: 'border border-slate-200 bg-white text-rose-700',
     blue: 'border border-slate-200 bg-white text-sky-700',

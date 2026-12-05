@@ -58,40 +58,40 @@ function StylePreviewCard({ item, active, label, onSelect }) {
         <div className="flex h-full w-full">
           {/* Miniature sidebar */}
           <div className="flex h-full w-[21%] shrink-0 flex-col gap-1.5 px-1 py-2" style={{ background: item.sidebarBg }}>
-            <span className="mx-auto h-2 w-2 rounded-full bg-white/90" />
-            <span className="mt-1 h-0.5 w-full rounded-full bg-white/55" />
-            <span className="h-0.5 w-4/5 rounded-full bg-white/40" />
-            <span className="h-0.5 w-full rounded-full bg-white/40" />
+            <span className="mx-auto h-2 w-2 rounded-xs bg-white/90" />
+            <span className="mt-1 h-0.5 w-full rounded-xs bg-white/55" />
+            <span className="h-0.5 w-4/5 rounded-xs bg-white/40" />
+            <span className="h-0.5 w-full rounded-xs bg-white/40" />
           </div>
 
           {/* Miniature workspace */}
           <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-2">
             {/* Top bar pill */}
-            <div className="h-1.5 w-10 rounded-full bg-slate-300/80" />
+            <div className="h-1.5 w-10 rounded-xs bg-slate-300/80" />
 
             {/* Two stat cards */}
             <div className="grid grid-cols-2 gap-1.5">
               <div className={`rounded-md p-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.05)] ${cardSurface}`}>
                 <span className="block h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: item.primary, opacity: 0.85 }} />
-                <span className="mt-1 block h-1 w-4/5 rounded-full bg-slate-300/80" />
+                <span className="mt-1 block h-1 w-4/5 rounded-xs bg-slate-300/80" />
               </div>
               <div className={`rounded-md p-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.05)] ${cardSurface}`}>
                 <span className="block h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: item.accent, opacity: 0.9 }} />
-                <span className="mt-1 block h-1 w-4/5 rounded-full bg-slate-300/80" />
+                <span className="mt-1 block h-1 w-4/5 rounded-xs bg-slate-300/80" />
               </div>
             </div>
 
             {/* Wide content card */}
             <div className={`flex flex-1 flex-col justify-center gap-1 rounded-md p-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.05)] ${cardSurface}`}>
-              <span className="h-1.5 w-3/4 rounded-full" style={{ backgroundColor: item.primary, opacity: 0.75 }} />
-              <span className="h-1 w-full rounded-full bg-slate-200/90" />
+              <span className="h-1.5 w-3/4 rounded-xs" style={{ backgroundColor: item.primary, opacity: 0.75 }} />
+              <span className="h-1 w-full rounded-xs bg-slate-200/90" />
             </div>
 
             {/* Bottom bar */}
             <div className={`flex items-center justify-around rounded-md px-2 py-1 shadow-[0_1px_2px_rgba(0,0,0,0.05)] ${cardSurface}`}>
-              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: item.primary }} />
-              <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
-              <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+              <span className="h-1.5 w-1.5 rounded-xs" style={{ backgroundColor: item.primary }} />
+              <span className="h-1.5 w-1.5 rounded-xs bg-slate-300" />
+              <span className="h-1.5 w-1.5 rounded-xs bg-slate-300" />
             </div>
           </div>
         </div>
@@ -99,7 +99,7 @@ function StylePreviewCard({ item, active, label, onSelect }) {
         {/* Active check badge */}
         {active && (
           <span
-            className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-white shadow-xs"
+            className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-md text-white shadow-xs"
             style={{ backgroundColor: item.primary }}
           >
             <Check className="h-3 w-3 stroke-[3]" />
@@ -282,7 +282,7 @@ export default function PreferencesDrawer({ open, onClose }) {
               <div
                 role="radiogroup"
                 aria-label={tr('ពន្លឺ', 'Theme')}
-                className="flex items-center gap-0.5 rounded-full bg-slate-100 p-1 dark:bg-slate-800"
+                className="flex items-center gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
               >
                 {themeOptions.map(({ id, Icon, label }) => {
                   const active = theme === id;
@@ -295,7 +295,7 @@ export default function PreferencesDrawer({ open, onClose }) {
                       aria-label={label}
                       title={label}
                       onClick={() => setTheme(id)}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
                         active
                           ? 'bg-white text-[var(--app-primary)] shadow-xs dark:bg-slate-700 dark:text-white'
                           : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
@@ -354,7 +354,7 @@ export default function PreferencesDrawer({ open, onClose }) {
               <div
                 role="radiogroup"
                 aria-label={tr('ទំហំអក្សរ', 'Font size')}
-                className="flex items-center gap-0.5 rounded-full bg-slate-100 p-1 dark:bg-slate-800"
+                className="flex items-center gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
               >
                 {FONT_SIZES.map((fs) => {
                   const active = fontSize === fs.id;
@@ -376,7 +376,7 @@ export default function PreferencesDrawer({ open, onClose }) {
                         onFocus={() => setHoveredFont(fs.id)}
                         onBlur={() => setHoveredFont(null)}
                         onClick={() => setFontSize(fs.id)}
-                        className={`flex h-8 w-8 items-center justify-center rounded-full leading-none transition ${fs.cls} ${
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg leading-none transition ${fs.cls} ${
                           active
                             ? 'bg-white text-[var(--app-primary)] shadow-xs dark:bg-slate-700 dark:text-white'
                             : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
@@ -399,7 +399,7 @@ export default function PreferencesDrawer({ open, onClose }) {
               <div
                 role="radiogroup"
                 aria-label={tr('ប្រភេទម៉ឺនុយ', 'Menu type')}
-                className="flex items-center gap-0.5 rounded-full bg-slate-100 p-1 dark:bg-slate-800"
+                className="flex items-center gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
               >
                 {menuOptions.map(({ id, Icon, label }) => {
                   const active = menuType === id;
@@ -412,7 +412,7 @@ export default function PreferencesDrawer({ open, onClose }) {
                       aria-label={label}
                       title={label}
                       onClick={() => setMenuType(id)}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
                         active
                           ? 'bg-white text-[var(--app-primary)] shadow-xs dark:bg-slate-700 dark:text-white'
                           : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'

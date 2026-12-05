@@ -1,4 +1,4 @@
-import { Filter, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
@@ -31,6 +31,7 @@ export default function Medicines() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showInactive, setShowInactive] = useState(false);
+  const [sort, setSort] = useState({ key: 'order', dir: 'asc' });
   const [editing, setEditing] = useState(null);
   const [detail, setDetail] = useState(null);
   const [stockIn, setStockIn] = useState(null); // { medicineId?, category? }
@@ -66,20 +67,52 @@ export default function Medicines() {
 
   const counts = useMemo(() => Object.fromEntries(catCodes.map((c) => [c, items.filter((m) => m.category === c && m.isActive).length])), [items, catCodes]);
 
+  const categoryRows = useMemo(
+    () => items.filter((m) => m.category === category && (showInactive || m.isActive)),
+    [items, category, showInactive],
+  );
+
+  const statusCounts = useMemo(
+    () => ({
+      '': categoryRows.length,
+      IN: categoryRows.filter((m) => m.balance > 0).length,
+      LOW: categoryRows.filter((m) => m.status === 'LOW').length,
+      OUT: categoryRows.filter((m) => m.status === 'OUT').length,
+      EXPIRING: categoryRows.filter((m) => m.expiringQty > 0 || m.expiredQty > 0).length,
+    }),
+    [categoryRows],
+  );
+
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return items.filter((m) => {
-      if (m.category !== category) return false;
-      if (!showInactive && !m.isActive) return false;
-      if (q && !`${m.name} ${m.strength} ${m.form}`.toLowerCase().includes(q)) return false;
+    const filtered = categoryRows.filter((m) => {
+      if (q && !`${m.name} ${m.code || ''} ${m.strength} ${m.form} ${m.note || ''}`.toLowerCase().includes(q)) return false;
       if (status === 'LOW') return m.status === 'LOW';
       if (status === 'OUT') return m.status === 'OUT';
       if (status === 'EXPIRING') return m.expiringQty > 0 || m.expiredQty > 0;
       if (status === 'IN') return m.balance > 0;
       return true;
     });
-  }, [items, category, search, status, showInactive]);
-  const { pageRows, pager } = usePaged(rows, 10, [category, search, status, showInactive]);
+    const statusRank = (m) => (!m.isActive ? 3 : m.status === 'OUT' ? 0 : m.status === 'LOW' ? 1 : 2);
+    const dir = sort.dir === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      if (sort.key === 'name') return a.name.localeCompare(b.name) * dir;
+      if (sort.key === 'usable') return ((a.usable ?? a.balance ?? 0) - (b.usable ?? b.balance ?? 0)) * dir;
+      if (sort.key === 'nearestExpiry') {
+        if (!a.nearestExpiry && !b.nearestExpiry) return 0;
+        if (!a.nearestExpiry) return 1;
+        if (!b.nearestExpiry) return -1;
+        return a.nearestExpiry.localeCompare(b.nearestExpiry) * dir;
+      }
+      if (sort.key === 'status') return (statusRank(a) - statusRank(b)) * dir;
+      return ((a.order ?? 0) - (b.order ?? 0)) * dir;
+    });
+  }, [categoryRows, search, status, sort]);
+  const { pageRows, pager } = usePaged(rows, 10, [category, search, status, showInactive, sort.key, sort.dir]);
+
+  const toggleSort = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
+  const SortIcon = ({ col }) =>
+    sort.key !== col ? <ArrowUpDown className="h-3 w-3 opacity-40" /> : sort.dir === 'asc' ? <ArrowUp className="h-3 w-3 text-[var(--app-primary,#1D2971)]" /> : <ArrowDown className="h-3 w-3 text-[var(--app-primary,#1D2971)]" />;
 
   const statusBadge = (m) =>
     !m.isActive ? <Badge>{tr('បានបិទ', 'Inactive')}</Badge> : m.status === 'OUT' ? <Badge color="red">{tr('អស់ស្តុក', 'Out')}</Badge> : m.status === 'LOW' ? <Badge color="amber">{tr('ជិតអស់', 'Low')}</Badge> : <Badge color="green">{tr('គ្រប់គ្រាន់', 'OK')}</Badge>;
@@ -127,28 +160,49 @@ export default function Medicines() {
         tabs={cats.map((c) => ({ value: c.code, label: tr(c.name_kh, c.name), count: counts[c.code] || 0 }))}
       />
       <div className="card">
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4">
-          <div className="relative min-w-[220px] flex-1">
-            <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input className="input pl-9" placeholder={tr('ស្វែងរកឱសថ...', 'Search medicine...')} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="space-y-3 border-b border-slate-200 p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                className="input pl-9"
+                placeholder={tr('ស្វែងរកតាមឈ្មោះ កូដ ទម្រង់ ឬកម្រិត...', 'Search by name, code, form, or strength...')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+              <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
+              {tr('បង្ហាញឱសថដែលបានបិទ', 'Show inactive')}
+            </label>
           </div>
-          <Select
-            className="w-auto min-w-44"
-            icon={Filter}
-            value={status}
-            onChange={(v) => setSearchParams(v ? { status: v } : {})}
-            options={[
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
               { value: '', label: tr('ទាំងអស់', 'All') },
               { value: 'IN', label: tr('មានក្នុងស្តុក', 'In stock'), dot: '#0ca30c' },
               { value: 'LOW', label: tr('ជិតអស់', 'Low stock'), dot: '#fab219' },
               { value: 'OUT', label: tr('អស់ស្តុក', 'Out of stock'), dot: '#d03b3b' },
-              { value: 'EXPIRING', label: tr('ជិតផុតកំណត់ / ផុតកំណត់', 'Near expiry / expired'), dot: '#ec835a' },
-            ]}
-          />
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-            {tr('បង្ហាញឱសថដែលបានបិទ', 'Show inactive')}
-          </label>
+              { value: 'EXPIRING', label: tr('ជិតផុតកំណត់ / ផុតកំណត់', 'Expiring / expired'), dot: '#ec835a' },
+            ].map((opt) => {
+              const active = status === opt.value;
+              return (
+                <button
+                  key={opt.value || 'ALL'}
+                  type="button"
+                  onClick={() => setSearchParams(opt.value ? { status: opt.value } : {})}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition ${
+                    active ? 'bg-[var(--app-primary,#1D2971)] text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                  }`}
+                >
+                  {opt.dot && <span className="h-2 w-2 rounded-xs" style={{ backgroundColor: opt.dot }} />}
+                  <span>{opt.label}</span>
+                  <span className={`rounded-md px-1.5 py-0.2 text-[11px] tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-white text-slate-500'}`}>
+                    {statusCounts[opt.value] ?? 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
         {loading ? (
           <Loading />
@@ -159,24 +213,48 @@ export default function Medicines() {
             <table className="table">
               <thead>
                 <tr>
-                  <th className="w-12">{tr('ល.រ', 'No.')}</th>
-                  <th>{tr('ឱសថ', 'Medicine')}</th>
+                  <th className="w-14">
+                    <button type="button" onClick={() => toggleSort('order')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                      {tr('ល.រ', 'No.')} <SortIcon col="order" />
+                    </button>
+                  </th>
+                  <th>
+                    <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                      {tr('ឱសថ', 'Medicine')} <SortIcon col="name" />
+                    </button>
+                  </th>
                   <th>{tr('ទម្រង់ / កម្រិត', 'Form / Strength')}</th>
-                  <th className="w-44 text-right">{tr('ចំនួនសល់', 'Stock balance')}</th>
-                  <th>{tr('ផុតកំណត់ឆាប់បំផុត', 'Nearest expiry')}</th>
-                  <th>{tr('ស្ថានភាព', 'Status')}</th>
-                  <th className="w-36"></th>
+                  <th className="w-48 text-right">
+                    <button type="button" onClick={() => toggleSort('usable')} className="ml-auto inline-flex items-center gap-1 hover:text-slate-900">
+                      {tr('ស្តុកប្រើបាន', 'Usable stock')} <SortIcon col="usable" />
+                    </button>
+                  </th>
+                  <th>
+                    <button type="button" onClick={() => toggleSort('nearestExpiry')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                      {tr('ផុតកំណត់ឆាប់បំផុត', 'Nearest expiry')} <SortIcon col="nearestExpiry" />
+                    </button>
+                  </th>
+                  <th>
+                    <button type="button" onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                      {tr('ស្ថានភាព', 'Status')} <SortIcon col="status" />
+                    </button>
+                  </th>
+                  <th className="w-32"></th>
                 </tr>
               </thead>
               <tbody>
                 {pageRows.map((m) => {
-                  const pct = m.minStock > 0 ? Math.min(100, Math.round(((m.usable ?? m.balance) / (m.minStock * 2)) * 100)) : m.balance > 0 ? 100 : 0;
+                  const usable = m.usable ?? m.balance ?? 0;
+                  const pct = m.minStock > 0 ? Math.min(100, Math.round((usable / (m.minStock * 2)) * 100)) : usable > 0 ? 100 : 0;
                   const barColor = m.status === 'OUT' ? 'bg-rose-500' : m.status === 'LOW' ? 'bg-amber-400' : 'bg-emerald-500';
                   return (
                     <tr key={m._id} className={`cursor-pointer ${m.isActive ? '' : 'opacity-50'}`} onClick={() => setDetail(m)}>
                       <td className="text-slate-400 tabular-nums">{m.order}</td>
                       <td>
-                        <div className="font-medium text-slate-900">{m.name}</div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-slate-900">{m.name}</span>
+                          {m.code && <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-500">{m.code}</span>}
+                        </div>
                         {m.note && <div className="max-w-xs truncate text-xs text-slate-400">{m.note}</div>}
                       </td>
                       <td>
@@ -187,20 +265,25 @@ export default function Medicines() {
                       </td>
                       <td className="text-right tabular-nums">
                         <div className="flex items-baseline justify-end gap-1.5">
-                          <span className="text-sm font-semibold text-slate-900">{m.balance}</span>
+                          <span className="text-sm font-semibold text-slate-900">{usable}</span>
                           <span className="text-xs text-slate-400">/ {tr('អប្បបរមា', 'min')} {m.minStock}</span>
                         </div>
-                        <div className="mt-1 ml-auto h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
-                          <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
+                        <div className="mt-1 ml-auto h-1.5 w-24 overflow-hidden rounded-xs bg-slate-100">
+                          <div className={`h-full rounded-xs ${barColor}`} style={{ width: `${pct}%` }} />
                         </div>
-                        {m.expiredQty > 0 && <div className="mt-0.5 text-xs font-normal text-rose-600">{tr(`ផុតកំណត់ ${m.expiredQty}`, `${m.expiredQty} expired`)}</div>}
+                        {(m.expiringQty > 0 || m.expiredQty > 0) && (
+                          <div className="mt-1 flex flex-wrap justify-end gap-1.5 text-[11px] font-medium">
+                            {m.expiringQty > 0 && <span className="text-amber-600">{tr(`ជិតផុត ${m.expiringQty}`, `${m.expiringQty} expiring`)}</span>}
+                            {m.expiredQty > 0 && <span className="text-rose-600">{tr(`ផុតកំណត់ ${m.expiredQty}`, `${m.expiredQty} expired`)}</span>}
+                          </div>
+                        )}
                       </td>
                       <td>
                         {m.nearestExpiry ? (
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-sm tabular-nums">{fmtDate(m.nearestExpiry)}</span>
                             <ExpiryBadge date={m.nearestExpiry} />
-                            {m.batches > 0 && <span className="text-xs text-slate-400">({m.batches})</span>}
+                            {m.batches > 0 && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-500 tabular-nums">{m.batches}</span>}
                           </div>
                         ) : (
                           <span className="text-slate-400">—</span>
@@ -210,7 +293,7 @@ export default function Medicines() {
                       <td className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         {can('stock', 'create') && m.isActive && (
                           <button
-                            className="btn-icon text-[#102D71] hover:bg-blue-50"
+                            className="btn-icon text-[var(--app-primary,#1D2971)] hover:bg-slate-100"
                             onClick={() => setStockIn({ medicineId: m._id, category: m.category })}
                             title={tr('បញ្ចូលស្តុក', 'Add stock')}
                           >

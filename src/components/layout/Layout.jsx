@@ -77,11 +77,11 @@ function LanguageMenu() {
                 setLang(code);
                 setOpen(false);
               }}
-              className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-slate-50 ${lang === code ? 'font-semibold text-[#102D71]' : 'text-slate-700'}`}
+              className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-slate-50 ${lang === code ? 'font-semibold text-[#1D2971]' : 'text-slate-700'}`}
             >
               <Flag className="h-4.5 w-6.5 rounded-[2px] ring-1 ring-slate-200" />
               <span className="flex-1">{label}</span>
-              {lang === code && <Check className="h-4 w-4 text-[#102D71]" />}
+              {lang === code && <Check className="h-4 w-4 text-[#1D2971]" />}
             </button>
           ))}
         </div>
@@ -98,15 +98,15 @@ function UserMenu({ open, onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      className="relative rounded-full p-0.5 ring-2 ring-[var(--app-primary)]/70 transition hover:ring-[var(--app-primary-hover)] focus:outline-none focus-visible:ring-4"
+      className="relative rounded-xl p-0.5 ring-2 ring-[var(--app-primary)]/70 transition hover:ring-[var(--app-primary-hover)] focus:outline-none focus-visible:ring-4"
       aria-label={tr('គណនី', 'Account')}
       aria-expanded={open}
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--app-primary)] text-xs font-semibold text-white">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--app-primary)] text-xs font-semibold text-white">
         {initials(user?.fullName || user?.username)}
       </span>
       {user?.role?.isSystem && (
-        <span className="absolute -right-1 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white shadow-xs">
+        <span className="absolute -right-1 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-md bg-white shadow-xs">
           <Crown className="h-3 w-3 text-[#DDAD01]" fill="#DDAD01" />
         </span>
       )}
@@ -184,7 +184,7 @@ export default function Layout() {
             <Icon className="h-5.5 w-5.5 shrink-0" />
             <span className="line-clamp-2">{label}</span>
             {badge > 0 && (
-              <span className="absolute top-1.5 right-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
+              <span className="absolute top-1.5 right-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-md bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
                 {badge}
               </span>
             )}
@@ -219,7 +219,7 @@ export default function Layout() {
             <Icon className="h-5 w-5 shrink-0" />
             <span className="flex-1 truncate">{label}</span>
             {badge > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[0.6875rem] font-bold text-slate-900">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-amber-400 px-1.5 text-[0.6875rem] font-bold text-slate-900">
                 {badge}
               </span>
             )}
@@ -260,7 +260,7 @@ export default function Layout() {
             <Icon className="h-5 w-5 shrink-0" />
             <span className="flex-1">{label}</span>
             {badge > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[0.6875rem] font-bold text-slate-900">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-amber-400 px-1.5 text-[0.6875rem] font-bold text-slate-900">
                 {badge}
               </span>
             )}
@@ -290,7 +290,7 @@ export default function Layout() {
               <Menu className="h-5 w-5" />
             </button>
             {menuType === 'top' && <Logo className="hidden h-8 w-8 rounded-lg lg:block" />}
-            <span className="truncate text-sm font-medium text-slate-700">{ORG.hospital}</span>
+            <span className="truncate text-sm font-medium text-slate-700">{ORG.hospital} - {ORG.department}</span>
           </div>
           <div className="flex items-center gap-2">
             <NotificationBell />
@@ -309,7 +309,7 @@ export default function Layout() {
                 className={({ isActive }) =>
                   `relative flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium transition ${
                     isActive
-                      ? 'bg-white/15 text-white after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--app-accent)]'
+                      ? 'bg-white/15 text-white after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-t-sm after:bg-[var(--app-accent)]'
                       : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
                   }`
                 }
@@ -317,7 +317,7 @@ export default function Layout() {
                 <Icon className="h-4 w-4 shrink-0" />
                 <span>{label}</span>
                 {badge > 0 && (
-                  <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
+                  <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-md bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
                     {badge}
                   </span>
                 )}

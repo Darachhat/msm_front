@@ -66,7 +66,7 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
               key={p}
               type="button"
               onClick={() => onChange({ period: p, date })}
-              className={`rounded-md px-3 py-1.5 text-sm ${period === p ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+              className={`rounded-md px-3 py-1.5 text-sm ${period === p ? 'bg-[var(--app-primary,#1D2971)] font-medium text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
             >
               {labels[p]}
             </button>

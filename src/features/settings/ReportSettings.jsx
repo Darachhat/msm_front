@@ -82,7 +82,7 @@ export default function ReportSettings() {
       <form onSubmit={applyAll} className="card flex flex-wrap items-end justify-between gap-4 p-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 font-semibold text-slate-800">
-            <Clock className="h-4 w-4 text-[#102D71]" />
+            <Clock className="h-4 w-4 text-[#1D2971]" />
             {tr('ម៉ោងចាប់ផ្តើមថ្ងៃ និងការនាំចេញរបាយការណ៍ (UTC+7)', 'Report day start time & export options (UTC+7)')}
           </div>
           <p className="text-sm text-slate-500">

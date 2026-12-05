@@ -82,7 +82,7 @@ export function MenuList({ style, listRef, items, activeIndex, selectedValue, on
               o.disabled ? 'cursor-not-allowed opacity-40' : i === activeIndex ? 'bg-brand-50 text-brand-800' : 'text-slate-700'
             } ${selected ? 'font-semibold' : ''}`}
           >
-            {o.dot && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: o.dot }} />}
+            {o.dot && <span className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ background: o.dot }} />}
             <span className="min-w-0 flex-1">
               <span className="block truncate">{o.label}</span>
               {o.hint && <span className="block truncate text-xs font-normal text-slate-500">{o.hint}</span>}
@@ -176,7 +176,7 @@ export default function Select({ value, onChange, options, placeholder, disabled
         {...rest}
       >
         {Icon && <Icon className="h-4 w-4 shrink-0 text-slate-400" />}
-        {selected?.dot && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: selected.dot }} />}
+        {selected?.dot && <span className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ background: selected.dot }} />}
         <span className={`min-w-0 flex-1 truncate ${selected ? '' : 'text-slate-400'}`}>{selected ? selected.label : placeholder || tr('ជ្រើសរើស...', 'Select...')}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
