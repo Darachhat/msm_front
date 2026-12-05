@@ -5,22 +5,22 @@ import {
   Crown,
   FileText,
   LayoutDashboard,
-  LogOut,
   Menu,
   Pill,
   Settings,
-  UserCog,
   Users,
   X,
 } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
-import { useConfirm } from '@/app/ConfirmContext';
+import { NavLink, Outlet } from 'react-router-dom';
 import { useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { LANGS } from '@/components/brand/Flags';
 import { notifyActivity, usage as usageApi } from '@/lib/backend';
 import { todayStr } from '@/lib/dates';
 import NotificationBell from './NotificationBell';
+import PreferencesDrawer from './PreferencesDrawer';
+import ProfileDrawer from './ProfileDrawer';
 import Logo, { APP_NAME } from '@/components/brand/Logo';
 import { Loading } from '@/components/ui';
 import { ORG } from '@/config/org';
@@ -90,88 +90,37 @@ function LanguageMenu() {
   );
 }
 
-function UserMenu() {
-  const { user, logout } = useAuth();
+function UserMenu({ open, onOpen }) {
+  const { user } = useAuth();
   const { tr } = useLang();
-  const confirm = useConfirm();
-  const { open, setOpen, ref } = useDropdown();
-
-  const handleLogout = async () => {
-    setOpen(false);
-    const ok = await confirm({
-      title: tr('ចាកចេញពីប្រព័ន្ធ', 'Sign out'),
-      message: tr('តើអ្នកពិតជាចង់ចាកចេញពីគណនីរបស់អ្នកមែនទេ?', 'Are you sure you want to sign out of your account?'),
-      confirmLabel: tr('ចាកចេញ', 'Sign out'),
-      tone: 'warning',
-    });
-    if (ok) logout();
-  };
 
   return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="relative rounded-full p-0.5 ring-2 ring-[#102D71]/70 transition hover:ring-[#1E40AF] focus:outline-none focus-visible:ring-4"
-        aria-label={tr('គណនី', 'Account')}
-        aria-expanded={open}
-      >
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#102D71] text-xs font-semibold text-white">
-          {initials(user?.fullName || user?.username)}
+    <button
+      type="button"
+      onClick={onOpen}
+      className="relative rounded-full p-0.5 ring-2 ring-[var(--app-primary)]/70 transition hover:ring-[var(--app-primary-hover)] focus:outline-none focus-visible:ring-4"
+      aria-label={tr('គណនី', 'Account')}
+      aria-expanded={open}
+    >
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--app-primary)] text-xs font-semibold text-white">
+        {initials(user?.fullName || user?.username)}
+      </span>
+      {user?.role?.isSystem && (
+        <span className="absolute -right-1 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white shadow-xs">
+          <Crown className="h-3 w-3 text-[#DDAD01]" fill="#DDAD01" />
         </span>
-        {user?.role?.isSystem && (
-          <span className="absolute -right-1 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white shadow-xs">
-            <Crown className="h-3 w-3 text-[#DDAD01]" fill="#DDAD01" />
-          </span>
-        )}
-      </button>
-      {open && (
-        <div className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
-          <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#102D71] text-sm font-semibold text-white">
-              {initials(user?.fullName || user?.username)}
-            </span>
-            <div className="min-w-0">
-              <div className="truncate font-semibold text-slate-900">{user?.fullName}</div>
-              <div className="truncate text-xs text-slate-500">
-                @{user?.username} · {user?.role?.name}
-              </div>
-            </div>
-          </div>
-          <div className="py-1">
-            <Link
-              to="/settings/account"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
-            >
-              <UserCog className="h-4 w-4 text-slate-500" /> {tr('គណនីរបស់ខ្ញុំ', 'My account')}
-            </Link>
-            <Link
-              to="/settings"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
-            >
-              <Settings className="h-4 w-4 text-slate-500" /> {tr('ការកំណត់', 'Settings')}
-            </Link>
-            <div className="my-1 border-t border-slate-100" />
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50"
-            >
-              <LogOut className="h-4 w-4" /> {tr('ចាកចេញ', 'Sign out')}
-            </button>
-          </div>
-        </div>
       )}
-    </div>
+    </button>
   );
 }
 
 export default function Layout() {
-  const { user, can } = useAuth();
+  const { can } = useAuth();
   const { tr } = useLang();
+  const { menuType } = usePreferences();
   const [open, setOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
   const [pendingAutoCount, setPendingAutoCount] = useState(0);
   const autoRanRef = useRef('');
 
@@ -212,9 +161,9 @@ export default function Layout() {
     { to: '/settings', icon: Settings, label: tr('ការកំណត់', 'Settings'), show: true },
   ].filter((n) => n.show);
 
-  // Compact icon-on-top left rail (mirrors cdcService's 125px #102D71 compact sidebar)
+  // Compact icon-on-top left rail (mirrors cdcService's 125px compact sidebar)
   const compactSidebar = (
-    <aside className="flex h-full w-[116px] shrink-0 flex-col bg-[#102D71] text-blue-100 shadow-lg">
+    <aside className="flex h-full w-[116px] shrink-0 flex-col text-blue-100 shadow-lg backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
       <div className="flex flex-col items-center justify-center px-2 py-4">
         <Logo className="h-12 w-12 rounded-2xl shadow-md shadow-black/25 ring-2 ring-white/15" />
       </div>
@@ -225,9 +174,9 @@ export default function Layout() {
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `relative flex flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-center text-[12.5px] leading-tight font-medium transition ${
+              `relative flex flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-center text-xs leading-tight font-medium transition ${
                 isActive
-                  ? 'bg-white/16 text-white shadow-xs before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[#DDAD01]'
+                  ? 'bg-white/16 text-white shadow-xs before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
                   : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
               }`
             }
@@ -235,20 +184,55 @@ export default function Layout() {
             <Icon className="h-5.5 w-5.5 shrink-0" />
             <span className="line-clamp-2">{label}</span>
             {badge > 0 && (
-              <span className="absolute top-1.5 right-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-900">
+              <span className="absolute top-1.5 right-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
                 {badge}
               </span>
             )}
           </NavLink>
         ))}
       </nav>
-      <div className="border-t border-white/10 py-2.5 text-center text-[11px] text-white/50">v1.0.0</div>
+      <div className="border-t border-white/10 py-2.5 text-center text-[0.6875rem] text-white/50">v1.0.0</div>
+    </aside>
+  );
+
+  // Expanded sidebar (icon + label side-by-side)
+  const expandedSidebar = (
+    <aside className="flex h-full w-60 shrink-0 flex-col text-blue-100 shadow-lg backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
+      <div className="flex items-center gap-3 border-b border-white/10 px-4 py-4">
+        <Logo className="h-10 w-10 rounded-xl shadow-md shadow-black/25 ring-2 ring-white/15" />
+        <span className="truncate text-base font-bold tracking-tight text-white">{APP_NAME}</span>
+      </div>
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
+        {nav.map(({ to, icon: Icon, label, badge }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className={({ isActive }) =>
+              `relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                isActive
+                  ? 'bg-white/16 text-white shadow-xs before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
+                  : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+              }`
+            }
+          >
+            <Icon className="h-5 w-5 shrink-0" />
+            <span className="flex-1 truncate">{label}</span>
+            {badge > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[0.6875rem] font-bold text-slate-900">
+                {badge}
+              </span>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="border-t border-white/10 px-4 py-2.5 text-xs text-white/50">v1.0.0</div>
     </aside>
   );
 
   // Full mobile slide-over drawer
   const mobileDrawer = (
-    <aside className="flex h-full w-68 flex-col bg-[#102D71] text-blue-100 shadow-2xl">
+    <aside className="flex h-full w-68 flex-col text-blue-100 shadow-2xl backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
         <div className="flex items-center gap-3">
           <Logo className="h-10 w-10 rounded-xl shadow-md" />
@@ -268,7 +252,7 @@ export default function Layout() {
             className={({ isActive }) =>
               `relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
                 isActive
-                  ? 'bg-white/16 text-white before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[#DDAD01]'
+                  ? 'bg-white/16 text-white before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
                   : 'text-blue-100/85 hover:bg-white/10 hover:text-white'
               }`
             }
@@ -276,7 +260,7 @@ export default function Layout() {
             <Icon className="h-5 w-5 shrink-0" />
             <span className="flex-1">{label}</span>
             {badge > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-slate-900">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[0.6875rem] font-bold text-slate-900">
                 {badge}
               </span>
             )}
@@ -289,7 +273,9 @@ export default function Layout() {
 
   return (
     <div className="flex h-full">
-      <div className="no-print hidden lg:block">{compactSidebar}</div>
+      {menuType !== 'top' && (
+        <div className="no-print hidden lg:block">{menuType === 'expanded' ? expandedSidebar : compactSidebar}</div>
+      )}
       {open && (
         <div className="no-print fixed inset-0 z-40 flex lg:hidden">
           <div className="relative">{mobileDrawer}</div>
@@ -297,36 +283,64 @@ export default function Layout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Clean 56px top bar (mirrors cdcService compact header) */}
-        <header className="no-print sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3 lg:px-5">
+        {/* Clean 56px top bar */}
+        <header className="app-shell-header no-print sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3 lg:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <button type="button" className="btn-icon lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-base font-semibold tracking-tight text-[#102D71]">{APP_NAME}</span>
-            <span className="hidden text-slate-300 sm:inline">|</span>
-            <span className="hidden truncate text-sm text-slate-600 sm:inline">{ORG.hospital}</span>
-            {user?.role?.name && (
-              <span className="hidden rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-[#102D71] md:inline">
-                {user.role.name}
-              </span>
-            )}
+            {menuType === 'top' && <Logo className="hidden h-8 w-8 rounded-lg lg:block" />}
+            <span className="truncate text-sm font-medium text-slate-700">{ORG.hospital}</span>
           </div>
           <div className="flex items-center gap-2">
             <NotificationBell />
             <LanguageMenu />
-            <UserMenu />
+            <UserMenu open={profileOpen} onOpen={() => setProfileOpen(true)} />
           </div>
         </header>
 
+        {menuType === 'top' && (
+          <nav className="no-print hidden border-b border-white/10 px-5 backdrop-blur-md lg:flex lg:items-center lg:gap-1" style={{ background: 'var(--app-sidebar)' }}>
+            {nav.map(({ to, icon: Icon, label, badge }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                className={({ isActive }) =>
+                  `relative flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium transition ${
+                    isActive
+                      ? 'bg-white/15 text-white after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--app-accent)]'
+                      : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                  }`
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{label}</span>
+                {badge > 0 && (
+                  <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
+                    {badge}
+                  </span>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+        )}
+
         <main className="print-area flex-1 overflow-y-auto p-3 lg:p-4">
-          <div className="mx-auto min-h-full rounded-xl bg-white p-4 lg:p-5 print:rounded-none print:p-0 print:shadow-none">
+          <div className="app-shell-surface mx-auto min-h-full rounded-xl bg-white p-4 lg:p-5 print:rounded-none print:p-0 print:shadow-none">
             <Suspense fallback={<Loading />}>
               <Outlet />
             </Suspense>
           </div>
         </main>
       </div>
+      <ProfileDrawer
+        open={profileOpen}
+        suspended={prefsOpen}
+        onClose={() => setProfileOpen(false)}
+        onOpenPreferences={() => setPrefsOpen(true)}
+      />
+      <PreferencesDrawer open={prefsOpen} onClose={() => setPrefsOpen(false)} />
     </div>
   );
 }

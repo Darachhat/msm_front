@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: 'Kantumruy Pro', 'Khmer OS Siemreap', 'Khmer OS Battambang', system-ui, sans-serif;
@@ -84,14 +85,188 @@
   }
 }
 
+:root {
+  --app-bg: #e9eff6;
+  --app-primary: #102d71;
+  --app-primary-hover: #1e40af;
+  --app-sidebar: #102d71;
+  --app-accent: #ddad01;
+  --app-tint: #eff6ff;
+}
+
+:root[data-style='navy-glass'] {
+  --app-bg: radial-gradient(circle at 80% 18%, rgba(147, 197, 253, 0.55), transparent 55%),
+    radial-gradient(circle at 20% 85%, rgba(253, 230, 138, 0.35), transparent 55%), #e9eff6;
+  --app-primary: #102d71;
+  --app-primary-hover: #1e40af;
+  --app-sidebar: rgba(16, 45, 113, 0.8);
+  --app-accent: #ddad01;
+  --app-tint: #eff6ff;
+}
+
+:root[data-style='ocean'] {
+  --app-bg: #e8f2f8;
+  --app-primary: #0f5e78;
+  --app-primary-hover: #0b4a5e;
+  --app-sidebar: #092242;
+  --app-accent: #38bdf8;
+  --app-tint: #edf7fa;
+}
+
+:root[data-style='sand'] {
+  --app-bg: #f5f1ea;
+  --app-primary: #7c5c3e;
+  --app-primary-hover: #644930;
+  --app-sidebar: #3d3025;
+  --app-accent: #d4a359;
+  --app-tint: #f7f3ec;
+}
+
+:root[data-style='sky'] {
+  --app-bg: radial-gradient(circle at 85% 20%, rgba(165, 180, 252, 0.5), transparent 55%),
+    radial-gradient(circle at 25% 85%, rgba(251, 207, 232, 0.45), transparent 55%), #eef2ff;
+  --app-primary: #4338ca;
+  --app-primary-hover: #3730a3;
+  --app-sidebar: #272953;
+  --app-accent: #818cf8;
+  --app-tint: #eef2ff;
+}
+
+:root[data-style='sky-glass'] {
+  --app-bg: radial-gradient(circle at 25% 20%, rgba(125, 211, 252, 0.5), transparent 50%),
+    radial-gradient(circle at 80% 75%, rgba(244, 114, 182, 0.35), transparent 55%), #eff6ff;
+  --app-primary: #3b4a8b;
+  --app-primary-hover: #2d3a70;
+  --app-sidebar: rgba(43, 49, 89, 0.74);
+  --app-accent: #60a5fa;
+  --app-tint: #eff6ff;
+}
+
+:root[data-style='aurora'] {
+  --app-bg: radial-gradient(circle at 75% 15%, rgba(253, 186, 116, 0.45), transparent 50%),
+    radial-gradient(circle at 25% 80%, rgba(103, 232, 249, 0.4), transparent 55%), #f5f3ff;
+  --app-primary: #83385a;
+  --app-primary-hover: #6b2b48;
+  --app-sidebar: linear-gradient(180deg, #7c3a58 0%, #3d4870 100%);
+  --app-accent: #f59e0b;
+  --app-tint: #fdf2f8;
+}
+
+:root[data-style='emerald'] {
+  --app-bg: #e9f3ee;
+  --app-primary: #166534;
+  --app-primary-hover: #14532d;
+  --app-sidebar: #14452f;
+  --app-accent: #34d399;
+  --app-tint: #ecfdf5;
+}
+
+:root[data-style='slate'] {
+  --app-bg: #eef2f6;
+  --app-primary: #334155;
+  --app-primary-hover: #1e293b;
+  --app-sidebar: #1e293b;
+  --app-accent: #94a3b8;
+  --app-tint: #f1f5f9;
+}
+
+:root[data-font-size='xs'] {
+  font-size: 13px;
+}
+
+:root[data-font-size='sm'] {
+  font-size: 16px;
+}
+
+:root[data-font-size='md'] {
+  font-size: 20px;
+}
+
+:root[data-font-size='lg'] {
+  font-size: 24px;
+}
+
 html,
 body,
 #root {
   height: 100%;
 }
 body {
-  background-color: #e9eff6;
+  background: var(--app-bg);
+  font-size: var(--text-base);
   @apply text-slate-800 antialiased;
+}
+
+html:not(.dark)[data-style$='-glass'] .app-shell-header,
+html:not(.dark)[data-style$='-glass'] .app-shell-surface,
+html:not(.dark)[data-style='aurora'] .app-shell-header,
+html:not(.dark)[data-style='aurora'] .app-shell-surface {
+  background-color: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px);
+}
+
+html.dark body {
+  background: #0b1120;
+  color: #e2e8f0;
+}
+
+html.dark .app-shell-header,
+html.dark .app-shell-surface,
+html.dark .card,
+html.dark .drawer-surface {
+  background-color: #111827 !important;
+  border-color: #1f2937 !important;
+  color: #e2e8f0;
+}
+
+html.dark .input {
+  background-color: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+html.dark .btn-secondary {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+html.dark .table th {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+html.dark .table td {
+  border-color: #1f2937;
+  color: #e2e8f0;
+}
+
+html.dark .table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1;
+}
+
+html.dark .text-slate-500 {
+  color: #94a3b8;
+}
+
+html.dark .bg-white {
+  background-color: #111827;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-100 {
+  border-color: #1f2937;
 }
 
 @utility btn {
@@ -100,7 +275,11 @@ body {
 
 @layer components {
   .btn-primary {
-    @apply btn bg-[#102D71] text-white shadow-xs hover:bg-[#1E40AF];
+    @apply btn text-white shadow-xs;
+    background-color: var(--app-primary);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--app-primary-hover);
   }
   .btn-secondary {
     @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
@@ -143,13 +322,15 @@ body {
     @apply border-rose-400 focus:border-rose-500 focus:ring-rose-100;
   }
   .tab-active {
-    @apply border-[#102D71] font-semibold text-[#102D71];
+    @apply font-semibold;
+    border-color: var(--app-primary);
+    color: var(--app-primary);
   }
 }
 
 /* ---------- Printable report sheets (match the paper templates) ---------- */
 .report-sheet {
-  @apply mx-auto bg-white p-6 text-[14px] text-black;
+  @apply mx-auto bg-white! p-6 text-[14px] text-black!;
 }
 .report-sheet .moul {
   font-family: var(--font-moul);
@@ -198,6 +379,9 @@ body {
   @page {
     size: A4 landscape;
     margin: 8mm;
+  }
+  html {
+    font-size: 16px !important;
   }
   html,
   body,

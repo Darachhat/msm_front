@@ -1,0 +1,179 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+
+const PreferencesContext = createContext(null);
+const STORAGE_KEY = 'medstock_prefs';
+
+export const STYLE_THEMES = [
+  {
+    id: 'navy',
+    km: 'លំនាំដើម',
+    en: 'Default',
+    sidebarBg: '#102D71',
+    pageBg: '#e9eff6',
+    primary: '#102D71',
+    accent: '#DDAD01',
+    glass: false,
+  },
+  {
+    id: 'navy-glass',
+    km: 'លំនាំដើម កញ្ចក់',
+    en: 'Default Glass',
+    sidebarBg: 'rgba(16, 45, 113, 0.78)',
+    pageBg: 'radial-gradient(circle at 80% 18%, rgba(147, 197, 253, 0.55), transparent 55%), radial-gradient(circle at 20% 85%, rgba(253, 230, 138, 0.35), transparent 55%), #e9eff6',
+    primary: '#102D71',
+    accent: '#DDAD01',
+    glass: true,
+  },
+  {
+    id: 'ocean',
+    km: 'សមុទ្រ',
+    en: 'Ocean',
+    sidebarBg: '#092242',
+    pageBg: '#e8f2f8',
+    primary: '#0F5E78',
+    accent: '#38BDF8',
+    glass: false,
+  },
+  {
+    id: 'sand',
+    km: 'ខ្សាច់',
+    en: 'Sand',
+    sidebarBg: '#3D3025',
+    pageBg: '#f5f1ea',
+    primary: '#7C5C3E',
+    accent: '#D4A359',
+    glass: false,
+  },
+  {
+    id: 'sky',
+    km: 'ពន្លឺមេឃ',
+    en: 'Sky Glow',
+    sidebarBg: '#272953',
+    pageBg: 'radial-gradient(circle at 85% 20%, rgba(165, 180, 252, 0.55), transparent 55%), radial-gradient(circle at 25% 85%, rgba(251, 207, 232, 0.55), transparent 55%), #eef2ff',
+    primary: '#4338CA',
+    accent: '#818CF8',
+    glass: false,
+  },
+  {
+    id: 'sky-glass',
+    km: 'ពន្លឺមេឃ កញ្ចក់',
+    en: 'Sky Glass',
+    sidebarBg: 'rgba(43, 49, 89, 0.72)',
+    pageBg: 'radial-gradient(circle at 25% 20%, rgba(125, 211, 252, 0.55), transparent 50%), radial-gradient(circle at 80% 75%, rgba(244, 114, 182, 0.35), transparent 55%), #eff6ff',
+    primary: '#3B4A8B',
+    accent: '#60A5FA',
+    glass: true,
+  },
+  {
+    id: 'aurora',
+    km: 'ឥន្ទធនូ',
+    en: 'Aurora',
+    sidebarBg: 'linear-gradient(180deg, #7c3a58 0%, #3d4870 100%)',
+    pageBg: 'radial-gradient(circle at 75% 15%, rgba(253, 186, 116, 0.5), transparent 50%), radial-gradient(circle at 25% 80%, rgba(103, 232, 249, 0.45), transparent 55%), #f5f3ff',
+    primary: '#83385A',
+    accent: '#F59E0B',
+    glass: true,
+  },
+  {
+    id: 'emerald',
+    km: 'ព្រៃឈើ',
+    en: 'Forest',
+    sidebarBg: '#14452F',
+    pageBg: '#e9f3ee',
+    primary: '#166534',
+    accent: '#34D399',
+    glass: false,
+  },
+  {
+    id: 'slate',
+    km: 'ថ្មរលោង',
+    en: 'Slate',
+    sidebarBg: '#1E293B',
+    pageBg: '#eef2f6',
+    primary: '#334155',
+    accent: '#94A3B8',
+    glass: false,
+  },
+];
+
+const DEFAULTS = {
+  theme: 'light', // 'light' | 'system' | 'dark'
+  style: 'navy',
+  fontSize: 'sm', // 'xs' (13px) | 'sm' (16px) | 'md' (20px) | 'lg' (24px)
+  menuType: 'compact', // 'compact' | 'expanded' | 'top'
+};
+
+const VALID_THEMES = new Set(['light', 'system', 'dark']);
+const VALID_STYLES = new Set(STYLE_THEMES.map((s) => s.id));
+const VALID_FONT_SIZES = new Set(['xs', 'sm', 'md', 'lg']);
+const VALID_MENU_TYPES = new Set(['compact', 'expanded', 'top']);
+
+function readPrefs() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULTS;
+    const parsed = JSON.parse(raw);
+    return {
+      theme: VALID_THEMES.has(parsed?.theme) ? parsed.theme : DEFAULTS.theme,
+      style: VALID_STYLES.has(parsed?.style) ? parsed.style : DEFAULTS.style,
+      fontSize: VALID_FONT_SIZES.has(parsed?.fontSize) ? parsed.fontSize : DEFAULTS.fontSize,
+      menuType: VALID_MENU_TYPES.has(parsed?.menuType) ? parsed.menuType : DEFAULTS.menuType,
+    };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+export function PreferencesProvider({ children }) {
+  const [prefs, setPrefs] = useState(readPrefs);
+
+  const updatePref = useCallback((key, value) => {
+    setPrefs((prev) => {
+      const next = { ...prev, [key]: value };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.style = prefs.style;
+    root.dataset.fontSize = prefs.fontSize;
+    root.dataset.menuType = prefs.menuType;
+
+    const applyTheme = () => {
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const resolved = prefs.theme === 'system' ? (prefersDark ? 'dark' : 'light') : prefs.theme;
+      root.dataset.theme = resolved;
+      root.classList.toggle('dark', resolved === 'dark');
+    };
+
+    applyTheme();
+
+    if (prefs.theme === 'system' && window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      mq.addEventListener('change', applyTheme);
+      return () => mq.removeEventListener('change', applyTheme);
+    }
+    return undefined;
+  }, [prefs]);
+
+  const value = useMemo(
+    () => ({
+      ...prefs,
+      setTheme: (v) => updatePref('theme', v),
+      setStyle: (v) => updatePref('style', v),
+      setFontSize: (v) => updatePref('fontSize', v),
+      setMenuType: (v) => updatePref('menuType', v),
+    }),
+    [prefs, updatePref],
+  );
+
+  return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
+}
+
+export const usePreferences = () => useContext(PreferencesContext);
