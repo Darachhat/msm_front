@@ -315,16 +315,22 @@ html.dark .border-slate-100 {
     @apply bg-brand-50/40;
   }
   .tab {
-    @apply border-b-2 border-transparent px-4 py-2.5 text-sm font-medium whitespace-nowrap text-slate-500 transition hover:text-slate-800;
+    @apply relative inline-flex items-center rounded-xl px-4 py-2 text-sm font-medium whitespace-nowrap text-slate-600 transition hover:bg-slate-100 hover:text-slate-900;
   }
   /* input inside a <Field error> */
   .field-invalid .input {
     @apply border-rose-400 focus:border-rose-500 focus:ring-rose-100;
   }
   .tab-active {
-    @apply font-semibold;
-    border-color: var(--app-primary);
-    color: var(--app-primary);
+    @apply font-semibold text-white shadow-xs before:absolute before:inset-x-3 before:bottom-0 before:h-0.5 before:rounded-t-full;
+    background-color: var(--app-primary, #102d71);
+  }
+  .tab-active:hover {
+    background-color: var(--app-primary, #102d71);
+    color: #fff;
+  }
+  .tab-active::before {
+    background-color: var(--app-accent, #ddad01);
   }
 }
 
@@ -349,6 +355,19 @@ html.dark .border-slate-100 {
 .report-table td {
   border: 1px solid #333;
   padding: 3px 5px;
+}
+.report-table tbody tr {
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.report-table tbody tr:hover {
+  background-color: #eff6ff;
+}
+.report-table tbody tr.row-active {
+  background-color: #dbeafe;
+}
+.report-table tbody tr.row-active td:first-child {
+  box-shadow: inset 3px 0 0 #102d71;
 }
 .report-table th {
   font-family: 'Khmer OS Siemreap', var(--font-sans);
@@ -413,6 +432,16 @@ html.dark .border-slate-100 {
   .report-table .highlight {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  .report-table tbody tr {
+    cursor: default;
+  }
+  .report-table tbody tr:hover,
+  .report-table tbody tr.row-active {
+    background-color: transparent !important;
+  }
+  .report-table tbody tr.row-active td:first-child {
+    box-shadow: none !important;
   }
   .page-break {
     break-before: page;

@@ -91,8 +91,17 @@ export function ReportActions({ reportCode, tableRef, filename, printTitle, chil
 
 /** White "paper" wrapper for a report; scrolls horizontally on small screens. */
 export function Sheet({ children }) {
+  const handleClick = (e) => {
+    if (e.target.closest('input, button, a, select, textarea, label')) return;
+    const row = e.target.closest('.report-table tbody tr');
+    if (!row) return;
+    const table = row.closest('.report-table');
+    const wasActive = row.classList.contains('row-active');
+    table?.querySelectorAll('tbody tr.row-active').forEach((r) => r.classList.remove('row-active'));
+    if (!wasActive) row.classList.add('row-active');
+  };
   return (
-    <div className="print-area overflow-x-auto bg-white">
+    <div className="print-area overflow-x-auto bg-white" onClick={handleClick}>
       <div className="report-sheet min-w-[900px]">{children}</div>
     </div>
   );

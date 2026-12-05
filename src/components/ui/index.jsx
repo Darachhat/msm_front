@@ -209,13 +209,20 @@ export function Pagination({ page, limit, total, onChange }) {
 
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div className="no-print mb-4 flex overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-slate-200)]">
-      {tabs.map((t) => (
-        <button key={t.value} type="button" className={`tab ${value === t.value ? 'tab-active' : ''}`} onClick={() => onChange(t.value)}>
-          {t.label}
-          {t.count !== undefined && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 text-xs text-slate-500">{t.count}</span>}
-        </button>
-      ))}
+    <div className="no-print mb-4 flex gap-1.5 overflow-x-auto overflow-y-hidden pb-2 shadow-[inset_0_-1px_0_var(--color-slate-200)]">
+      {tabs.map((t) => {
+        const active = value === t.value;
+        return (
+          <button key={t.value} type="button" className={`tab ${active ? 'tab-active' : ''}`} onClick={() => onChange(t.value)}>
+            {t.label}
+            {t.count !== undefined && (
+              <span className={`ml-1.5 rounded-full px-1.5 text-xs ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                {t.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
