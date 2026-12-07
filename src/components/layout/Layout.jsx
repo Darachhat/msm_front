@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Check,
   ChevronDown,
   ClipboardList,
@@ -158,6 +159,7 @@ export default function Layout() {
     { to: '/usage', icon: ClipboardList, label: tr('ការប្រើប្រាស់', 'Usage'), show: can('usage'), badge: pendingAutoCount },
     { to: '/medicines', icon: Pill, label: tr('ឱសថ', 'Medicines'), show: can('medicines') },
     { to: '/reports', icon: FileText, label: tr('របាយការណ៍', 'Reports'), show: can('reports') },
+    { to: '/guide', icon: BookOpen, label: tr('មគ្គុទ្ទេសក៍', 'Guide'), show: true },
     { to: '/settings', icon: Settings, label: tr('ការកំណត់', 'Settings'), show: true },
   ].filter((n) => n.show);
 

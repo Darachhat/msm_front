@@ -16,6 +16,7 @@ const Patients = lazy(() => import('@/features/patients/Patients'));
 const Reports = lazy(() => import('@/features/reports/Reports'));
 const Settings = lazy(() => import('@/features/settings/Settings'));
 const Usage = lazy(() => import('@/features/usage/Usage'));
+const UserGuide = lazy(() => import('@/features/guide/UserGuide'));
 
 function Guard({ module, children }) {
   const { can } = useAuth();
@@ -80,6 +81,7 @@ export default function App() {
         <Route path="reports/:tab" element={<Guard module="reports"><Reports /></Guard>} />
         <Route path="settings" element={<Settings />} />
         <Route path="settings/:tab" element={<Settings />} />
+        <Route path="guide" element={<UserGuide />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
