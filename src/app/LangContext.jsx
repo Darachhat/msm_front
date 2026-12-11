@@ -51,6 +51,7 @@ export const MODULE_LABELS = {
 
 // Built-in roles of the backend
 export const ROLE_LABELS = {
+  SUPER_ADMIN: ['អ្នកគ្រប់គ្រងជាន់ខ្ពស់', 'Super Administrator'],
   ADMIN: ['អ្នកគ្រប់គ្រង', 'Administrator'],
   PHARMACIST: ['ឱសថការី', 'Pharmacist'],
   NURSE: ['គិលានុបដ្ឋាក', 'Nurse'],

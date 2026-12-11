@@ -599,7 +599,7 @@ export default function Usage() {
                     <th>{tr('គ្រូពេទ្យ', 'Doctor')}</th>
                     <th>{tr('កំណត់សម្គាល់', 'Note')}</th>
                     <th>{tr('អ្នកកត់ត្រា', 'Recorded by')}</th>
-                    <th className="w-20"></th>
+                    <th className="w-28"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -639,11 +639,21 @@ export default function Usage() {
                           </div>
                         )}
                       </td>
-                      <td className="text-xs text-slate-500">
-                        {u.createdBy?.fullName}
-                        <div>{fmtDateTime(u.createdAt)}</div>
+                      <td className="text-xs text-slate-500" title={u.createdAt ? fmtDateTime(u.createdAt) : undefined}>
+                        {u.createdBy?.fullName || '—'}
                       </td>
                       <td className="text-right whitespace-nowrap">
+                        {u.isAutoAssigned && !u.autoConfirmed && can('usage', 'update') && u.dispensingId && (
+                          <button
+                            type="button"
+                            className="btn-icon text-emerald-700 hover:bg-emerald-50"
+                            disabled={confirmingAuto}
+                            onClick={() => handleConfirmOneAuto(u.dispensingId)}
+                            title={tr('បញ្ជាក់', 'Confirm')}
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                          </button>
+                        )}
                         {can('usage', 'update') && (
                           <button className="btn-icon" onClick={() => setEditingItem(u)} title={tr('កែប្រែ', 'Edit')}>
                             <Pencil className="h-4 w-4" />

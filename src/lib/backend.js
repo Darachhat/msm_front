@@ -94,6 +94,9 @@ const categoryList = (categories) =>
 
 // ------------------------------------------------------------------ permissions
 
+const SYSTEM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
+const isSystemRole = (code) => SYSTEM_ROLES.has(code);
+
 /** Screen permission modules -> backend RBAC services. */
 const MODULE_SERVICE = {
   dashboard: 'DASHBOARD',
@@ -135,7 +138,7 @@ const mapUser = (u, roleNames = {}) => ({
   role: {
     id: u.role_code,
     name: roleNames[u.role_code] || u.role_code,
-    isSystem: u.role_code === 'ADMIN',
+    isSystem: isSystemRole(u.role_code),
     permissions: Object.entries(u.permissions || {}).map(([service, actions]) => ({ module: service, actions: actions.map((a) => ACTION_FROM_API[a]) })),
   },
 });
@@ -238,7 +241,7 @@ const mapRole = (r) => ({
   code: r.code,
   name: r.name,
   description: text(r.description),
-  isSystem: r.code === 'ADMIN',
+  isSystem: isSystemRole(r.code),
   permissions: (r.permissions || [])
     .map((p) => ({
       module: p.service_code,
