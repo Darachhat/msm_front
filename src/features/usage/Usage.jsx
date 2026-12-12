@@ -2,7 +2,7 @@ import { AlertTriangle, CheckCircle2, ClipboardCheck, FileSpreadsheet, Layers, L
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
-import { categoryColor, categoryLabelPair, medicineCategories, notifyActivity, reportTypeConfig, shiftLabelPair, shifts, usage as usageApi } from '@/lib/backend';
+import { categoryColor, categoryLabelPair, medicineCategories, notifyActivity, paymentMethod, paymentMethods, reportTypeConfig, shiftLabelPair, shifts, usage as usageApi } from '@/lib/backend';
 import { medLabel, PeriodPicker } from '@/components/pickers';
 import { Badge, Empty, Loading, PageHeader, Pagination } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -273,12 +273,22 @@ export default function Usage() {
   const printRows = exportRows ?? filteredItems;
   const printTotalQty = useMemo(() => printRows.reduce((sum, u) => sum + Number(u.quantity || 0), 0), [printRows]);
 
+  const paymentBadgeInfo = (code) => {
+    const pm = paymentMethod(code);
+    if (pm) return { label: tr(pm.name_kh, pm.name), badge: pm.badge_color || 'slate' };
+    if (PAYMENT_LABELS[code]) return { label: tr(...PAYMENT_LABELS[code].short), badge: PAYMENT_LABELS[code].badge };
+    return code ? { label: code, badge: 'slate' } : null;
+  };
+  const paymentOptionList = paymentMethods().length
+    ? paymentMethods().map((p) => ({ value: p.code, label: tr(p.name_kh, p.name) }))
+    : Object.entries(PAYMENT_LABELS).map(([p, l]) => ({ value: p, label: tr(...l.label) }));
+
   const periodLabel = range.from === range.to ? fmtDate(range.from) : `${fmtDate(range.from)} — ${fmtDate(range.to)}`;
   const filterSubtitle = [
     `${tr('កាលបរិច្ឆេទ', 'Date')}: ${periodLabel}`,
     category && `${tr('ប្រភេទ', 'Category')}: ${tr(...categoryLabelPair(category))}`,
     shift && `${tr('វេន', 'Shift')}: ${shiftText(shift)}`,
-    payment && PAYMENT_LABELS[payment] && `${tr('ការបង់ប្រាក់', 'Payment')}: ${tr(...PAYMENT_LABELS[payment].label)}`,
+    payment && paymentBadgeInfo(payment) && `${tr('ការបង់ប្រាក់', 'Payment')}: ${paymentBadgeInfo(payment).label}`,
   ]
     .filter(Boolean)
     .join('   •   ');
@@ -465,7 +475,7 @@ export default function Usage() {
                 menuWidth={300}
                 options={[
                   { value: '', label: tr('គ្រប់ការបង់ប្រាក់', 'All payments') },
-                  ...Object.entries(PAYMENT_LABELS).map(([p, l]) => ({ value: p, label: tr(...l.label) })),
+                  ...paymentOptionList,
                 ]}
               />
               {hasFilters && (
@@ -524,7 +534,7 @@ export default function Usage() {
                       )}
                       <span className="text-xs text-slate-500 tabular-nums">{fmtDateTime(v.date)}</span>
                       {v.shift && <Badge color="slate">{shiftText(v.shift)}</Badge>}
-                      {PAYMENT_LABELS[v.payment] && <Badge color={PAYMENT_LABELS[v.payment].badge}>{tr(...PAYMENT_LABELS[v.payment].short)}</Badge>}
+                      {paymentBadgeInfo(v.payment) && <Badge color={paymentBadgeInfo(v.payment).badge}>{paymentBadgeInfo(v.payment).label}</Badge>}
                       {v.doctor && <span className="text-xs text-slate-500">· {v.doctor}</span>}
                       {v.isAutoAssigned && (
                         <Badge color={v.autoConfirmed ? 'green' : 'violet'}>
@@ -621,7 +631,7 @@ export default function Usage() {
                       </td>
                       <td className="text-right font-semibold tabular-nums">{u.quantity}</td>
                       <td>{u.shift ? <Badge color="slate">{shiftText(u.shift)}</Badge> : ''}</td>
-                      <td>{PAYMENT_LABELS[u.payment] && <Badge color={PAYMENT_LABELS[u.payment].badge}>{tr(...PAYMENT_LABELS[u.payment].short)}</Badge>}</td>
+                      <td>{paymentBadgeInfo(u.payment) && <Badge color={paymentBadgeInfo(u.payment).badge}>{paymentBadgeInfo(u.payment).label}</Badge>}</td>
                       <td>{u.doctor || ''}</td>
                       <td className="max-w-44 text-xs">
                         {u.isAutoAssigned && (
@@ -732,7 +742,7 @@ export default function Usage() {
                   <td>{tr(...categoryLabelPair(u.medicine?.category))}</td>
                   <td className="num font-semibold">{u.quantity}</td>
                   <td>{shiftText(u.shift)}</td>
-                  <td>{PAYMENT_LABELS[u.payment] ? tr(...PAYMENT_LABELS[u.payment].short) : u.payment || ''}</td>
+                  <td>{paymentBadgeInfo(u.payment)?.label || ''}</td>
                   <td>{u.doctor || ''}</td>
                   <td>{u.createdBy?.fullName || ''}</td>
                 </tr>

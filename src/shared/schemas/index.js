@@ -245,7 +245,7 @@ export const usageSchema = z
     patient: recordId('Patient'),
     date: optionalText('Date', 40),
     shift: optionalText('Shift', 20),
-    payment: z.enum(PAYMENT_TYPES, { errorMap: () => ({ message: 'Select how the patient pays' }) }),
+    payment: z.string({ required_error: 'Select how the patient pays' }).trim().min(1, 'Select how the patient pays').max(20),
     doctor: optionalText('Doctor', MAX.label),
     note: optionalText('Note', MAX.text),
     items: z
@@ -269,7 +269,7 @@ export const usageListQuery = z.object({
   patient: recordId('Patient').optional(),
   medicine: recordId('Medicine').optional(),
   categories: categoriesQuery,
-  payment: z.enum(PAYMENT_TYPES).optional(),
+  payment: z.string().max(20).optional(),
   type: z.enum(['USAGE', ...WRITE_OFF_TYPES]).optional(),
 });
 

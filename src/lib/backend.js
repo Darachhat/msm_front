@@ -21,7 +21,7 @@ const clean = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => 
 // ------------------------------------------------------------------ reference data & session
 
 /** Filled after login: medicine forms, medicine types (categories), and the user's department. */
-const ref = { forms: [], formNames: {}, categories: [], categoryMap: {}, dischargeTypes: [], dischargeTypeMap: {}, shifts: [], shiftMap: {}, reportTypes: [], reportTypeMap: {}, departmentCode: 'SURGICAL_ICU', isAdmin: false };
+const ref = { forms: [], formNames: {}, categories: [], categoryMap: {}, dischargeTypes: [], dischargeTypeMap: {}, shifts: [], shiftMap: {}, paymentMethods: [], paymentMethodMap: {}, reportTypes: [], reportTypeMap: {}, departmentCode: 'SURGICAL_ICU', isAdmin: false };
 
 const DEFAULT_CAT_COLORS = { INJECTION: '#2a78d6', TABLET: '#eb6834', NARCOTIC: '#1baf7a' };
 const FALLBACK_CAT_LABELS = {
@@ -31,11 +31,12 @@ const FALLBACK_CAT_LABELS = {
 };
 
 export async function loadReference() {
-  const [formsRes, catsRes, dtRes, shiftsRes, reportTypesRes] = await Promise.all([
+  const [formsRes, catsRes, dtRes, shiftsRes, paymentRes, reportTypesRes] = await Promise.all([
     api.get('/medicines/forms'),
     api.get('/medicines/categories'),
     api.get('/patients/discharge-types').catch(() => ({ data: { data: [] } })),
     api.get('/dispensing/shifts').catch(() => ({ data: { data: [] } })),
+    api.get('/dispensing/payment-methods').catch(() => ({ data: { data: [] } })),
     api.get('/reports/types').catch(() => ({ data: { data: [] } })),
   ]);
   ref.forms = data(formsRes);
@@ -46,6 +47,8 @@ export async function loadReference() {
   ref.dischargeTypeMap = Object.fromEntries(ref.dischargeTypes.map((d) => [d.code, d]));
   ref.shifts = data(shiftsRes);
   ref.shiftMap = Object.fromEntries(ref.shifts.map((s) => [s.code, s]));
+  ref.paymentMethods = data(paymentRes);
+  ref.paymentMethodMap = Object.fromEntries(ref.paymentMethods.map((p) => [p.code, p]));
   ref.reportTypes = data(reportTypesRes);
   ref.reportTypeMap = Object.fromEntries(ref.reportTypes.map((r) => [r.code, r]));
   return ref;
@@ -53,6 +56,8 @@ export async function loadReference() {
 export const reportTypeConfig = (code) => ref.reportTypeMap[code] || null;
 export const dischargeTypes = () => ref.dischargeTypes;
 export const shifts = () => ref.shifts;
+export const paymentMethods = () => ref.paymentMethods;
+export const paymentMethod = (code) => ref.paymentMethodMap[code] || null;
 export const shiftLabelPair = (code) => {
   const s = ref.shiftMap[code];
   return s ? [s.name_kh, s.name] : [code || '', code || ''];
@@ -111,6 +116,7 @@ const MODULE_SERVICE = {
   medicineTypes: 'SETTING',
   reportSettings: 'SETTING',
   shifts: 'SETTING',
+  paymentMethods: 'SETTING',
 };
 export const SERVICES = ['DASHBOARD', 'PATIENT', 'DISPENSING', 'STOCK', 'REPORT', 'SETTING'];
 const ACTION_FROM_API = { READ: 'read', WRITE: 'create', UPDATE: 'update', DELETE: 'delete' };
@@ -765,6 +771,13 @@ export const shiftSettings = {
   create: async (body) => data(await api.post('/settings/shifts', body)),
   update: async (id, body) => data(await api.put(`/settings/shifts/${id}`, body)),
   remove: async (id) => data(await api.delete(`/settings/shifts/${id}`)),
+};
+
+export const paymentMethodSettings = {
+  list: async (includeInactive = true) => data(await api.get('/settings/payment-methods', { params: { include_inactive: includeInactive } })),
+  create: async (body) => data(await api.post('/settings/payment-methods', body)),
+  update: async (id, body) => data(await api.put(`/settings/payment-methods/${id}`, body)),
+  remove: async (id) => data(await api.delete(`/settings/payment-methods/${id}`)),
 };
 
 /** Backend field names -> form field names, for showing 422 errors under the right input. */

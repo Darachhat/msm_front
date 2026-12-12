@@ -1,7 +1,7 @@
 import { Plus, Trash2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { errMsg } from '@/lib/api';
-import { categoryLabelPair, categoryRequiresDoctor, currentShiftCode, shifts, usage as usageApi } from '@/lib/backend';
+import { categoryLabelPair, categoryRequiresDoctor, currentShiftCode, paymentMethods, shifts, usage as usageApi } from '@/lib/backend';
 import { MedicineSelect, PatientSelect, useMedicines } from '@/components/pickers';
 import Select from '@/components/ui/Select';
 import { Field, Modal } from '@/components/ui';
@@ -238,7 +238,15 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
               icon={Wallet}
               placeholder={tr('ជ្រើសរើសការបង់ប្រាក់...', 'Select payment...')}
               menuWidth={320}
-              options={PAYMENT_TYPES.map((p) => ({ value: p, label: tr(...PAYMENT_LABELS[p].label), hint: tr(...PAYMENT_LABELS[p].hint) }))}
+              options={
+                paymentMethods().length
+                  ? paymentMethods().map((p) => ({
+                      value: p.code,
+                      label: tr(p.name_kh, p.name),
+                      hint: p.hint_kh || p.hint ? tr(p.hint_kh || p.hint, p.hint || p.hint_kh) : undefined,
+                    }))
+                  : PAYMENT_TYPES.map((p) => ({ value: p, label: tr(...PAYMENT_LABELS[p].label), hint: tr(...PAYMENT_LABELS[p].hint) }))
+              }
             />
           </Field>
           <Field label={tr('ឈ្មោះគ្រូពេទ្យ', 'Doctor')} required={needsDoctor} error={errors.doctor} hint={needsDoctor ? tr('ចាំបាច់សម្រាប់ឱសថមានសារធាតុញៀន', 'Required for narcotics') : undefined}>

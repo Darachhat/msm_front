@@ -2,7 +2,7 @@ import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
-import { categoryLabelPair, notifyActivity, patients, shiftLabelPair, usage as usageApi } from '@/lib/backend';
+import { categoryLabelPair, notifyActivity, patients, paymentMethod, shiftLabelPair, usage as usageApi } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
 import { Badge, Empty, Loading } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -165,7 +165,11 @@ export default function PatientDetail() {
                           {u.shift && <Badge color="slate">{u.shift === 'DAY' ? tr('ថ្ងៃ', 'Day') : tr(...shiftLabelPair(u.shift))}</Badge>}
                           {u.isAutoAssigned && <Badge color={u.autoConfirmed ? 'green' : 'violet'}>{tr('ស្វ័យប្រវត្តិ', 'Auto')}</Badge>}
                           {u.doctor && <span className="truncate text-xs text-slate-500">· {u.doctor}</span>}
-                          {PAYMENT_LABELS[u.payment] && <span className="truncate text-xs text-slate-500">· {tr(...PAYMENT_LABELS[u.payment].short)}</span>}
+                          {(paymentMethod(u.payment) || PAYMENT_LABELS[u.payment]) && (
+                            <span className="truncate text-xs text-slate-500">
+                              · {paymentMethod(u.payment) ? tr(paymentMethod(u.payment).name_kh, paymentMethod(u.payment).name) : tr(...PAYMENT_LABELS[u.payment].short)}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="font-semibold tabular-nums">× {u.quantity}</span>

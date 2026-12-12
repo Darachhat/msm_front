@@ -1,7 +1,7 @@
 import { Trash2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { errMsg } from '@/lib/api';
-import { categoryRequiresDoctor, shifts, usage as usageApi } from '@/lib/backend';
+import { categoryRequiresDoctor, paymentMethods, shifts, usage as usageApi } from '@/lib/backend';
 import { medLabel, MedicineSelect, useMedicines } from '@/components/pickers';
 import { Field, Modal } from '@/components/ui';
 import Select from '@/components/ui/Select';
@@ -139,7 +139,13 @@ export default function EditUsageItemModal({ item, canDelete, onClose, onRemove,
                 menuWidth={300}
                 options={[
                   { value: '', label: '—' },
-                  ...PAYMENT_TYPES.map((p) => ({ value: p, label: tr(...PAYMENT_LABELS[p].label), hint: tr(...PAYMENT_LABELS[p].hint) })),
+                  ...(paymentMethods().length
+                    ? paymentMethods().map((p) => ({
+                        value: p.code,
+                        label: tr(p.name_kh, p.name),
+                        hint: p.hint_kh || p.hint ? tr(p.hint_kh || p.hint, p.hint || p.hint_kh) : undefined,
+                      }))
+                    : PAYMENT_TYPES.map((p) => ({ value: p, label: tr(...PAYMENT_LABELS[p].label), hint: tr(...PAYMENT_LABELS[p].hint) }))),
                 ]}
               />
             </Field>
