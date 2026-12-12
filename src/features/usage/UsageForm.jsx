@@ -16,7 +16,7 @@ import { MAX, PAYMENT_TYPES, usageSchema } from '@shared/schemas/index.js';
 const newLine = () => ({ key: Math.random().toString(36).slice(2), medicine: '', quantity: 1 });
 
 /** Record the medicines given to one patient on one day. */
-export default function UsageForm({ open, onClose, patient, defaultDate, onSaved }) {
+export default function UsageForm({ open, onClose, patient, defaultDate, defaultMedicine, onSaved }) {
   const { tr } = useLang();
   const { can } = useAuth();
   const toast = useToast();
@@ -45,7 +45,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, onSaved
     setPayment('');
     setDoctor('');
     setNote('');
-    setLines([newLine()]);
+    setLines([{ ...newLine(), medicine: defaultMedicine || '' }]);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pre-select the payment type used for this patient last time (it can still be changed)

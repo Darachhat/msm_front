@@ -1,9 +1,10 @@
-import { Eye, Filter, LogOut, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Calendar, Eye, Filter, LogOut, Pencil, Pill, Plus, Search, Trash2, X } from 'lucide-react';
 import Select from '@/components/ui/Select';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { dischargeTypes, notifyActivity, patients } from '@/lib/backend';
+import { useMedicines } from '@/components/pickers';
 import { Badge, Empty, Loading, PageHeader, Pagination } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
@@ -11,6 +12,7 @@ import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDateTime } from '@/lib/dates';
 import PatientForm from './PatientForm';
+import UsageForm from '@/features/usage/UsageForm';
 
 export default function Patients() {
   const { tr } = useLang();
@@ -20,11 +22,28 @@ export default function Patients() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
+  const [sex, setSex] = useState('');
+  const [dischargeType, setDischargeType] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ items: [], total: 0, limit: 10 });
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null); // null | {} | patient
+  const [quickUsage, setQuickUsage] = useState(null); // null | { patient, medicineId }
   const [savingId, setSavingId] = useState('');
+  const canCreateUsage = can('usage', 'create');
+  const { items: allMedicines, reload: reloadMedicines } = useMedicines({ withStock: true });
+  const narcoticOptions = useMemo(
+    () =>
+      allMedicines
+        .filter((m) => m.isActive !== false && m.category === 'NARCOTIC')
+        .map((m) => ({
+          value: m._id,
+          label: [m.name, m.strength, m.form].filter(Boolean).join(' '),
+          hint: `${tr('ស្តុក', 'Stock')}: ${m.usable ?? 0}`,
+        })),
+    [allMedicines, tr],
+  );
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -37,11 +56,19 @@ export default function Patients() {
   const load = useCallback(() => {
     setLoading(true);
     patients
-      .list({ search: query || undefined, status: status || undefined, page, limit: 10 })
+      .list({
+        search: query || undefined,
+        status: status || undefined,
+        sex: sex || undefined,
+        dischargeType: dischargeType || undefined,
+        date: dateFilter || undefined,
+        page,
+        limit: 10,
+      })
       .then(setData)
       .catch((e) => toast.error(errMsg(e)))
       .finally(() => setLoading(false));
-  }, [query, status, page, toast]);
+  }, [query, status, sex, dischargeType, dateFilter, page, toast]);
 
   useEffect(load, [load]);
 
@@ -127,6 +154,59 @@ export default function Patients() {
               { value: 'DISCHARGED', label: tr('បានចេញ', 'Discharged') },
             ]}
           />
+          <Select
+            className="w-auto min-w-36"
+            icon={Filter}
+            value={sex}
+            onChange={(v) => {
+              setSex(v);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: tr('ភេទទាំងអស់', 'All sexes') },
+              { value: 'M', label: tr('ប្រុស', 'Male') },
+              { value: 'F', label: tr('ស្រី', 'Female') },
+            ]}
+          />
+          <Select
+            className="w-auto min-w-44"
+            icon={Filter}
+            value={dischargeType}
+            onChange={(v) => {
+              setDischargeType(v);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: tr('ប្រភេទចេញទាំងអស់', 'All discharge types') },
+              ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
+            ]}
+          />
+          <div className="relative flex items-center">
+            <Calendar className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+            <input
+              type="date"
+              className="input w-auto pl-9 pr-7"
+              value={dateFilter}
+              onChange={(e) => {
+                setDateFilter(e.target.value);
+                setPage(1);
+              }}
+              title={tr('ច្រោះតាមថ្ងៃចូល', 'Filter by admission date')}
+            />
+            {dateFilter && (
+              <button
+                type="button"
+                className="absolute right-2 text-slate-400 hover:text-slate-600"
+                onClick={() => {
+                  setDateFilter('');
+                  setPage(1);
+                }}
+                title={tr('សម្អាតកាលបរិច្ឆេទ', 'Clear date')}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
         {loading ? (
@@ -145,6 +225,7 @@ export default function Patients() {
                   <th>{tr('ខេត្ត', 'Province')}</th>
                   <th>{tr('ថ្ងៃចូល', 'Date in')}</th>
                   <th>{tr('ស្ថានភាព', 'Status')}</th>
+                  {canCreateUsage && <th>{tr('ប្រើឱសថញៀន', 'Use narcotic')}</th>}
                   <th className="w-28"></th>
                 </tr>
               </thead>
@@ -188,6 +269,21 @@ export default function Patients() {
                         )}
                       </div>
                     </td>
+                    {canCreateUsage && (
+                      <td>
+                        <Select
+                          className="w-auto min-w-44"
+                          icon={Pill}
+                          value=""
+                          onChange={(medicineId) => {
+                            if (medicineId) setQuickUsage({ patient: p, medicineId });
+                          }}
+                          placeholder={tr('ជ្រើសរើសឱសថញៀន...', 'Select narcotic...')}
+                          menuWidth={280}
+                          options={narcoticOptions}
+                        />
+                      </td>
+                    )}
                     <td className="text-right whitespace-nowrap">
                       <Link to={`/patients/${p._id}`} className="btn-icon" title={tr('មើល', 'View')}>
                         <Eye className="h-4 w-4" />
@@ -213,6 +309,16 @@ export default function Patients() {
       </div>
 
       <PatientForm open={!!editing} patient={editing?._id ? editing : null} onClose={() => setEditing(null)} onSaved={load} />
+      <UsageForm
+        open={!!quickUsage}
+        patient={quickUsage?.patient}
+        defaultMedicine={quickUsage?.medicineId}
+        onClose={() => setQuickUsage(null)}
+        onSaved={() => {
+          reloadMedicines();
+          notifyActivity();
+        }}
+      />
     </div>
   );
 }

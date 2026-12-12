@@ -371,9 +371,18 @@ const patientBody = (f) =>
   });
 
 export const patients = {
-  async list({ search, status, from, to, page = 1, limit = 20 } = {}) {
+  async list({ search, status, date, from, to, sex, dischargeType, page = 1, limit = 20 } = {}) {
     const res = await api.get('/patients', {
-      params: clean({ search, admission_status: status, start_date: from, end_date: to, ...pageParams({ page, limit }) }),
+      params: clean({
+        search,
+        admission_status: status,
+        date_in: date,
+        start_date: from,
+        end_date: to,
+        sex,
+        discharge_type: dischargeType,
+        ...pageParams({ page, limit }),
+      }),
     });
     return paged(res, { page, limit }, mapPatient);
   },
