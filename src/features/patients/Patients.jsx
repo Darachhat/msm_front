@@ -218,89 +218,104 @@ export default function Patients() {
             <table className="table">
               <thead>
                 <tr>
-                  <th>{tr('ឈ្មោះ', 'Name')}</th>
-                  <th>{tr('ភេទ', 'Sex')}</th>
-                  <th>{tr('អាយុ', 'Age')}</th>
-                  <th>{tr('រោគវិនិច្ឆ័យ', 'Diagnosis')}</th>
-                  <th>{tr('ខេត្ត', 'Province')}</th>
-                  <th>{tr('ថ្ងៃចូល', 'Date in')}</th>
+                  <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
+                  <th>{tr('ភេទ / អាយុ', 'Sex / Age')}</th>
+                  <th>{tr('រោគវិនិច្ឆ័យ / ខេត្ត', 'Diagnosis / Province')}</th>
+                  <th>{tr('ថ្ងៃចូល / ចេញ', 'Dates')}</th>
                   <th>{tr('ស្ថានភាព', 'Status')}</th>
                   {canCreateUsage && <th>{tr('ប្រើឱសថញៀន', 'Use narcotic')}</th>}
-                  <th className="w-28"></th>
+                  <th className="w-24"></th>
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((p) => (
-                  <tr key={p._id}>
-                    <td>
-                      <Link to={`/patients/${p._id}`} className="font-medium text-brand-700 hover:underline">
-                        {p.name}
-                      </Link>
-                      {p.code && <div className="text-xs text-slate-500">{p.code}</div>}
-                    </td>
-                    <td>{p.sex === 'M' ? tr('ប្រុស', 'M') : tr('ស្រី', 'F')}</td>
-                    <td className="tabular-nums">{p.age ?? ''}</td>
-                    <td className="max-w-xs truncate">{p.diagnosis}</td>
-                    <td>{p.province}</td>
-                    <td className="tabular-nums">{fmtDateTime(p.dateIn)}</td>
-                    <td>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {p.status === 'ADMITTED' ? (
-                          <Badge color="green">{tr('កំពុងព្យាបាល', 'Admitted')}</Badge>
-                        ) : (
-                          <Badge>
-                            {p.dischargeType ? tr(p.dischargeTypeNameKh || p.dischargeType, p.dischargeTypeName || p.dischargeType) : tr('ចេញ', 'Out')} · {fmtDateTime(p.dateOut)}
-                          </Badge>
+                {data.items.map((p) => {
+                  const sexLabel = p.sex === 'M' ? tr('ប្រុស', 'M') : tr('ស្រី', 'F');
+                  const statusLabel =
+                    p.status === 'ADMITTED'
+                      ? tr('កំពុងព្យាបាល', 'Admitted')
+                      : p.dischargeType
+                        ? tr(p.dischargeTypeNameKh || p.dischargeType, p.dischargeTypeName || p.dischargeType)
+                        : tr('ចេញ', 'Discharged');
+                  return (
+                    <tr key={p._id}>
+                      <td className="whitespace-nowrap">
+                        <Link to={`/patients/${p._id}`} className="font-medium text-brand-700 hover:underline">
+                          {p.name}
+                        </Link>
+                        {p.code && <div className="text-xs text-slate-500 tabular-nums">{p.code}</div>}
+                      </td>
+                      <td className="whitespace-nowrap tabular-nums text-slate-700">
+                        {[sexLabel, p.age ?? null].filter((v) => v !== null && v !== '').join(' · ')}
+                      </td>
+                      <td className="max-w-52">
+                        {p.diagnosis && (
+                          <div className="truncate font-medium text-slate-800" title={p.diagnosis}>
+                            {p.diagnosis}
+                          </div>
                         )}
-                        {can('patients', 'update') && (
+                        {p.province && <div className="truncate text-xs text-slate-500">{p.province}</div>}
+                      </td>
+                      <td className="whitespace-nowrap text-xs tabular-nums">
+                        <div className="text-slate-700">{fmtDateTime(p.dateIn)}</div>
+                        {p.status !== 'ADMITTED' && p.dateOut && (
+                          <div className="text-slate-500">
+                            {tr('ចេញ', 'Out')}: {fmtDateTime(p.dateOut)}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        {can('patients', 'update') ? (
                           <Select
-                            className="w-auto min-w-36"
+                            className="w-44"
                             icon={LogOut}
                             disabled={savingId === p._id}
                             value={p.dischargeType || ''}
                             onChange={(v) => updateDischarge(p, v)}
-                            placeholder={tr('ប្រភេទចេញ...', 'Discharge...')}
                             menuWidth={220}
                             options={[
-                              { value: '', label: tr('— កំពុងសម្រាកព្យាបាល —', '— Still admitted —') },
+                              { value: '', label: tr('កំពុងសម្រាកព្យាបាល', 'Admitted') },
                               ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
                             ]}
                           />
+                        ) : (
+                          <Badge color={p.status === 'ADMITTED' ? 'green' : 'slate'}>{statusLabel}</Badge>
                         )}
-                      </div>
-                    </td>
-                    {canCreateUsage && (
-                      <td>
-                        <Select
-                          className="w-auto min-w-44"
-                          icon={Pill}
-                          value=""
-                          onChange={(medicineId) => {
-                            if (medicineId) setQuickUsage({ patient: p, medicineId });
-                          }}
-                          placeholder={tr('ជ្រើសរើសឱសថញៀន...', 'Select narcotic...')}
-                          menuWidth={280}
-                          options={narcoticOptions}
-                        />
                       </td>
-                    )}
-                    <td className="text-right whitespace-nowrap">
-                      <Link to={`/patients/${p._id}`} className="btn-icon" title={tr('មើល', 'View')}>
-                        <Eye className="h-4 w-4" />
-                      </Link>
-                      {can('patients', 'update') && (
-                        <button className="btn-icon" onClick={() => setEditing(p)} title={tr('កែប្រែ', 'Edit')}>
-                          <Pencil className="h-4 w-4" />
-                        </button>
+                      {canCreateUsage && (
+                        <td>
+                          {p.status === 'ADMITTED' && (
+                            <Select
+                              className="w-44"
+                              icon={Pill}
+                              value=""
+                              onChange={(medicineId) => {
+                                if (medicineId) setQuickUsage({ patient: p, medicineId });
+                              }}
+                              placeholder={tr('ជ្រើសរើសឱសថញៀន...', 'Select narcotic...')}
+                              menuWidth={280}
+                              options={narcoticOptions}
+                            />
+                          )}
+                        </td>
                       )}
-                      {can('patients', 'delete') && (
-                        <button className="btn-icon hover:text-rose-600" onClick={() => remove(p)} title={tr('លុប', 'Delete')}>
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                      <td className="text-right whitespace-nowrap">
+                        <Link to={`/patients/${p._id}`} className="btn-icon" title={tr('មើល', 'View')}>
+                          <Eye className="h-4 w-4" />
+                        </Link>
+                        {can('patients', 'update') && (
+                          <button className="btn-icon" onClick={() => setEditing(p)} title={tr('កែប្រែ', 'Edit')}>
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                        )}
+                        {can('patients', 'delete') && (
+                          <button className="btn-icon hover:text-rose-600" onClick={() => remove(p)} title={tr('លុប', 'Delete')}>
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
