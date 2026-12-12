@@ -1,4 +1,4 @@
-import { Calendar, Eye, Filter, LogOut, Pencil, Pill, Plus, Search, Trash2, X } from 'lucide-react';
+import { Calendar, Eye, Filter, LogOut, Pencil, Pill, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import Select from '@/components/ui/Select';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -12,6 +12,7 @@ import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDateTimePeriod } from '@/lib/dates';
 import PatientForm from './PatientForm';
+import ReadmitModal from './ReadmitModal';
 import UsageForm from '@/features/usage/UsageForm';
 
 export default function Patients() {
@@ -28,6 +29,7 @@ export default function Patients() {
   const [data, setData] = useState({ items: [], total: 0, limit: 10 });
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null); // null | {} | patient
+  const [readmitting, setReadmitting] = useState(null); // null | patient
   const [quickUsage, setQuickUsage] = useState(null); // null | { patient, medicineId }
   const [savingId, setSavingId] = useState('');
   const canCreateUsage = can('usage', 'create');
@@ -228,9 +230,14 @@ export default function Patients() {
                   return (
                     <tr key={p._id}>
                       <td className="whitespace-nowrap">
-                        <Link to={`/patients/${p._id}`} className="font-medium text-brand-700 hover:underline">
-                          {p.name}
-                        </Link>
+                        <div className="flex items-center gap-1.5">
+                          <Link to={`/patients/${p._id}`} className="font-medium text-brand-700 hover:underline">
+                            {p.name}
+                          </Link>
+                          {p.admissionCount > 1 && (
+                            <Badge color="blue">{tr(`លើកទី ${p.admissionCount}`, `Visit #${p.admissionCount}`)}</Badge>
+                          )}
+                        </div>
                         {p.code && <div className="text-xs text-slate-500 tabular-nums">{p.code}</div>}
                       </td>
                       <td className="whitespace-nowrap tabular-nums text-slate-700">
@@ -290,6 +297,11 @@ export default function Patients() {
                         </td>
                       )}
                       <td className="text-right whitespace-nowrap">
+                        {p.status !== 'ADMITTED' && can('patients', 'update') && (
+                          <button className="btn-icon text-brand-700" onClick={() => setReadmitting(p)} title={tr('ចូលសម្រាកម្តងទៀត', 'Re-admit')}>
+                            <RotateCcw className="h-4 w-4" />
+                          </button>
+                        )}
                         <Link to={`/patients/${p._id}`} className="btn-icon" title={tr('មើល', 'View')}>
                           <Eye className="h-4 w-4" />
                         </Link>
@@ -315,6 +327,7 @@ export default function Patients() {
       </div>
 
       <PatientForm open={!!editing} patient={editing?._id ? editing : null} onClose={() => setEditing(null)} onSaved={load} />
+      <ReadmitModal open={!!readmitting} patient={readmitting} onClose={() => setReadmitting(null)} onSaved={load} />
       <UsageForm
         open={!!quickUsage}
         patient={quickUsage?.patient}

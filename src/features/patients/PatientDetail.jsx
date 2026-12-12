@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
@@ -9,8 +9,9 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { PAYMENT_LABELS, useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
-import { fmtDate, fmtDateTime, toDayStr } from '@/lib/dates';
+import { fmtDate, fmtDateTime, fmtDateTimePeriod, toDayStr } from '@/lib/dates';
 import PatientForm from './PatientForm';
+import ReadmitModal from './ReadmitModal';
 import { CAT_BADGE } from '@/features/usage/Usage';
 import EditUsageItemModal from '@/features/usage/EditUsageItemModal';
 import UsageForm from '@/features/usage/UsageForm';
@@ -22,19 +23,23 @@ export default function PatientDetail() {
   const toast = useToast();
   const confirm = useConfirm();
   const [patient, setPatient] = useState(null);
+  const [admissions, setAdmissions] = useState([]);
   const [usage, setUsage] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
+  const [readmitOpen, setReadmitOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
   const [editingUsageItem, setEditingUsageItem] = useState(null);
 
   const load = useCallback(async () => {
     try {
-      const [p, u] = await Promise.all([
+      const [p, adm, u] = await Promise.all([
         patients.get(id),
+        patients.admissions(id).catch(() => []),
         can('usage') ? usageApi.list({ patient: id, limit: 1000 }) : Promise.resolve({ items: [] }),
       ]);
       setPatient(p);
+      setAdmissions(adm);
       setUsage(u.items);
     } catch (e) {
       toast.error(errMsg(e));
@@ -106,6 +111,11 @@ export default function PatientDetail() {
           {patient.code && <div className="text-sm text-slate-500">{patient.code}</div>}
         </div>
         <div className="flex gap-2">
+          {patient.status !== 'ADMITTED' && can('patients', 'update') && (
+            <button className="btn-secondary" onClick={() => setReadmitOpen(true)}>
+              <RotateCcw className="h-4 w-4" /> {tr('ចូលសម្រាកម្តងទៀត', 'Re-admit')}
+            </button>
+          )}
           {can('patients', 'update') && (
             <button className="btn-secondary" onClick={() => setEditOpen(true)}>
               <Pencil className="h-4 w-4" /> {tr('កែប្រែ', 'Edit')}
@@ -127,6 +137,50 @@ export default function PatientDetail() {
           </div>
         ))}
       </div>
+
+      {admissions.length > 0 && (
+        <div className="card">
+          <div className="border-b border-slate-200 px-4 py-3 font-semibold">
+            {tr('ប្រវត្តិចូលសម្រាកព្យាបាល', 'Admission history')} ({admissions.length})
+          </div>
+          <div className="overflow-x-auto">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th className="w-16">{tr('លើកទី', 'Visit')}</th>
+                  <th>{tr('ថ្ងៃចូល', 'Date in')}</th>
+                  <th>{tr('ថ្ងៃចេញ', 'Date out')}</th>
+                  <th>{tr('ស្ថានភាព', 'Status')}</th>
+                  <th>{tr('រោគវិនិច្ឆ័យ', 'Diagnosis')}</th>
+                  <th>{tr('កំណត់សម្គាល់', 'Note')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {admissions.map((a) => (
+                  <tr key={a._id}>
+                    <td className="font-semibold tabular-nums">#{a.admissionNo}</td>
+                    <td className="whitespace-nowrap text-xs tabular-nums">
+                      {fmtDateTimePeriod(a.dateIn, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM'))}
+                    </td>
+                    <td className="whitespace-nowrap text-xs tabular-nums">
+                      {a.dateOut ? fmtDateTimePeriod(a.dateOut, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM')) : ''}
+                    </td>
+                    <td>
+                      {a.status === 'ADMITTED' ? (
+                        <Badge color="green">{tr('កំពុងព្យាបាល', 'Admitted')}</Badge>
+                      ) : (
+                        <Badge>{a.dischargeType ? tr(a.dischargeTypeNameKh || a.dischargeType, a.dischargeTypeName || a.dischargeType) : tr('បានចេញ', 'Discharged')}</Badge>
+                      )}
+                    </td>
+                    <td>{a.diagnosis}</td>
+                    <td className="text-xs text-slate-500">{a.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="card">
@@ -197,6 +251,7 @@ export default function PatientDetail() {
       </div>
 
       <PatientForm open={editOpen} patient={patient} onClose={() => setEditOpen(false)} onSaved={load} />
+      <ReadmitModal open={readmitOpen} patient={patient} onClose={() => setReadmitOpen(false)} onSaved={load} />
       <UsageForm
         open={usageOpen}
         patient={patient}

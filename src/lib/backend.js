@@ -204,6 +204,7 @@ const mapPatient = (p) => ({
   dischargeTypeName: text(p.discharge_type_name),
   dischargeTypeNameKh: text(p.discharge_type_name_kh),
   status: p.admission_status,
+  admissionCount: p.admission_count ?? 1,
   note: text(p.note),
   createdAt: utc(p.created_datetime),
   updatedAt: utc(p.updated_datetime),
@@ -395,6 +396,31 @@ export const patients = {
   get: async (id) => mapPatient(data(await api.get(`/patients/${id}`))),
   create: async (form) => mapPatient(data(await api.post('/patients', patientBody(form)))),
   update: async (id, form) => mapPatient(data(await api.put(`/patients/${id}`, patientBody(form)))),
+  admissions: async (id) =>
+    data(await api.get(`/patients/${id}/admissions`)).map((a) => ({
+      _id: a.id,
+      admissionNo: a.admission_no,
+      diagnosis: text(a.diagnostic),
+      age: ageOf(a.age),
+      dateIn: utc(a.date_in),
+      dateOut: utc(a.date_out),
+      dischargeType: a.discharge_type_code || '',
+      dischargeTypeName: text(a.discharge_type_name),
+      dischargeTypeNameKh: text(a.discharge_type_name_kh),
+      status: a.admission_status,
+      note: text(a.note),
+    })),
+  readmit: async (id, { dateIn, diagnosis, age, note } = {}) =>
+    mapPatient(
+      data(
+        await api.post(`/patients/${id}/readmit`, clean({
+          date_in: dateIn || undefined,
+          diagnostic: diagnosis ?? null,
+          age: age ?? null,
+          note: note ?? null,
+        })),
+      ),
+    ),
   remove: (id) => api.delete(`/patients/${id}`),
 };
 
