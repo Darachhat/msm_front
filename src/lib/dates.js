@@ -48,6 +48,14 @@ export function fmtDateTime(value) {
   return `${fmtDate(value)} ${timeFmt.format(new Date(value))}`;
 }
 
+export function fmtDateTimePeriod(value, amLabel = 'AM', pmLabel = 'PM') {
+  if (!value) return '';
+  const [hh, mm] = timeFmt.format(new Date(value)).split(':');
+  const h = Number(hh);
+  const h12 = String(h % 12 || 12).padStart(2, '0');
+  return `${fmtDate(value)} ${h12}:${mm} ${h < 12 ? amLabel : pmLabel}`;
+}
+
 export function daysUntil(value) {
   const diff = parse(toDayStr(value)) - parse(todayStr());
   return Math.round(diff / 86400000);

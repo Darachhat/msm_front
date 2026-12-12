@@ -10,7 +10,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
-import { fmtDateTime } from '@/lib/dates';
+import { fmtDateTimePeriod } from '@/lib/dates';
 import PatientForm from './PatientForm';
 import UsageForm from '@/features/usage/UsageForm';
 
@@ -245,10 +245,12 @@ export default function Patients() {
                         {p.province && <div className="truncate text-xs text-slate-500">{p.province}</div>}
                       </td>
                       <td className="whitespace-nowrap text-xs tabular-nums">
-                        <div className="text-slate-700">{fmtDateTime(p.dateIn)}</div>
+                        <div className="text-slate-700">
+                          {tr('ចូល', 'In')} {fmtDateTimePeriod(p.dateIn, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM'))}
+                        </div>
                         {p.status !== 'ADMITTED' && p.dateOut && (
                           <div className="text-slate-500">
-                            {tr('ចេញ', 'Out')}: {fmtDateTime(p.dateOut)}
+                            {tr('ចេញ', 'Out')}: {fmtDateTimePeriod(p.dateOut, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM'))}
                           </div>
                         )}
                       </td>

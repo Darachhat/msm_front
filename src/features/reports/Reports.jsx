@@ -32,12 +32,12 @@ export default function Reports() {
     }
   };
   const tabs = [
-    { value: 'weekly', label: tr('សំណើប្រចាំសប្តាហ៍', 'Weekly request'), el: <WeeklyReport /> },
-    { value: 'stock', label: tr('ស្តុកប្រចាំថ្ងៃ', 'Daily stock'), el: <DailyStock /> },
-    { value: 'daily-sheet', label: tr('ឱសថប្រចាំថ្ងៃ (តាមអ្នកជំងឺ)', 'Daily sheet (per patient)'), el: <DailySheet /> },
-    { value: 'narcotic', label: tr('ឱសថមានសារធាតុញៀន', 'Narcotics'), el: <NarcoticReport /> },
-    { value: 'medicine', label: tr('តាមឱសថ', 'By medicine'), el: <MedicineReport /> },
-    { value: 'patient', label: tr('តាមអ្នកជំងឺ', 'By patient'), el: <PatientReport /> },
+    { value: 'weekly', label: tr('ចំណូលចំណាយ និងសំណើឱសថ', 'Weekly request'), el: <WeeklyReport /> },
+    { value: 'stock', label: tr('ចំណូល-ចំណាយ សម្ភារៈបរិក្ខាពេទ្យ-ឱសថប្រចាំថ្ងៃ', 'Daily stock'), el: <DailyStock /> },
+    { value: 'daily-sheet', label: tr('ឱសថ បរិក្ខាពេទ្យ សំរាប់ឱសថយាម/ផ្នែកបច្ចេកទេស', 'Daily sheet (per patient)'), el: <DailySheet /> },
+    { value: 'narcotic', label: tr('ប្រើប្រាស់ឱសថមានសារធាតុញៀន', 'Narcotics'), el: <NarcoticReport /> },
+    { value: 'medicine', label: tr('ប្រើប្រាស់ឱសថ', 'By medicine'), el: <MedicineReport /> },
+    { value: 'patient', label: tr('ប្រើប្រាស់ឱសថតាមអ្នកជំងឺ', 'By patient'), el: <PatientReport /> },
   ];
   const current = tabs.find((t) => t.value === tab) || tabs[0];
   return (

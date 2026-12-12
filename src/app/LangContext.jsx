@@ -67,13 +67,20 @@ export const ACTION_LABELS = {
 
 // Payment types: short = table/badge, label + hint = the choice in the usage form
 export const PAYMENT_LABELS = {
-  CASH: { short: ['សាច់ប្រាក់', 'Cash'], label: ['សាច់ប្រាក់', 'Cash'], hint: ['ប្រាក់រៀល និងដុល្លារ', 'Riel and dollar'], badge: 'green' },
-  NSSF: { short: ['ប.ស.ស', 'NSSF'], label: ['បណ្ណ ប.ស.ស', 'NSSF card'], hint: ['NSSF', 'National Social Security Fund'], badge: 'blue' },
+  CASH: { short: ['បង់ប្រាក់', 'Cash'], label: ['បង់ប្រាក់', 'Cash'], hint: ['ប្រាក់រៀល និងដុល្លារ', 'Riel and dollar'], badge: 'green' },
+  NSSF: { short: ['ប.ស.ស', 'NSSF'], label: ['ប.ស.ស', 'NSSF'], hint: ['មូលនិធិជាតិជំនួយសង្គម', 'National Social Security Fund'], badge: 'blue' },
   HEF: {
-    short: ['បណ្ណក្រីក្រ', 'HEF'],
-    label: ['បណ្ណមូលនិធិសមធម៌សុខាភិបាល', 'Health Equity Fund card'],
-    hint: ['បណ្ណក្រីក្រ / IDPoor', 'IDPoor card'],
+    short: ['សមធម៍', 'HEF'],
+    label: ['សមធម៍', 'HEF'],
+    hint: ['មូលនិធិសមធម៌សុខាភិបាល', 'Health Equity Fund'],
     badge: 'amber',
+  },
+  CREDIT: { short: ['បង់ជំពាក់', 'Credit'], label: ['បង់ជំពាក់', 'Credit'], hint: ['ជំពាក់ / បង់ពេលក្រោយ', 'Pay later'], badge: 'red' },
+  VULNERABLE: {
+    short: ['គ្រួសារងាយរងគ្រោះ', 'Vulnerable'],
+    label: ['គ្រួសារងាយរងគ្រោះ', 'Vulnerable family'],
+    hint: ['គ្រួសារងាយរងគ្រោះ', 'Vulnerable household'],
+    badge: 'violet',
   },
 };
 

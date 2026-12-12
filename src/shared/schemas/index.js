@@ -21,8 +21,8 @@ import {
 export * from './common.js';
 
 export const WRITE_OFF_TYPES = ['EXPIRED', 'DAMAGED', 'ADJUSTMENT'];
-// How the patient pays: cash (riel or dollar), NSSF card, Health Equity Fund card (IDPoor)
-export const PAYMENT_TYPES = ['CASH', 'NSSF', 'HEF'];
+// How the patient pays: cash, NSSF, HEF, credit, or vulnerable family
+export const PAYMENT_TYPES = ['CASH', 'NSSF', 'HEF', 'CREDIT', 'VULNERABLE'];
 
 // ---- auth -----------------------------------------------------------------
 

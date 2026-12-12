@@ -175,9 +175,13 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
             // errors are reported per sent item (lines with a medicine)
             const itemIdx = lines.filter((x) => x.medicine).findIndex((x) => x.key === l.key);
             const qtyError = itemIdx >= 0 ? errors[`items.${itemIdx}.quantity`] : undefined;
-            const over = (m && Number(l.quantity) > remainingAvail) || !!qtyError;
+            const borrowed = !!(m && Number(l.quantity) > remainingAvail);
+            const hasError = !!qtyError;
             return (
-              <div key={l.key} className={`space-y-2.5 rounded-xl border bg-slate-50/60 p-3 ${over || duplicate ? 'border-rose-300' : 'border-slate-200'}`}>
+              <div
+                key={l.key}
+                className={`space-y-2.5 rounded-xl border bg-slate-50/60 p-3 ${hasError || duplicate ? 'border-rose-300' : borrowed ? 'border-amber-300' : 'border-slate-200'}`}
+              >
                 <div className="flex items-center gap-2">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-xs font-semibold text-slate-500 ring-1 ring-slate-200 tabular-nums">
                     {idx + 1}
@@ -194,8 +198,13 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
                     {m && <span className="rounded-md bg-white px-2 py-0.5 font-medium text-slate-700 ring-1 ring-slate-200">{tr(...categoryLabelPair(m.category))}</span>}
                     <span>
                       {tr('ស្តុកសល់', 'In stock')}:{' '}
-                      <b className={`tabular-nums ${over ? 'text-rose-600' : 'text-slate-800'}`}>{m ? remainingAvail : '—'}</b>
+                      <b className={`tabular-nums ${borrowed ? 'text-amber-700' : 'text-slate-800'}`}>{m ? remainingAvail : '—'}</b>
                     </span>
+                    {borrowed && (
+                      <span className="rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-800 ring-1 ring-amber-200">
+                        {remainingAvail > 0 ? tr('លើសស្តុក · ខ្ចីពីខាងក្រៅ', 'Exceeds stock · borrowed') : tr('គ្មានស្តុក · ខ្ចីពីខាងក្រៅ', 'Out of stock · borrowed')}
+                      </span>
+                    )}
                     {duplicate && <span className="font-medium text-amber-700">{tr('ឱសថដូចគ្នានៅជួរផ្សេង', 'Duplicate medicine line')}</span>}
                   </div>
                   <div className="flex items-center gap-2">
@@ -204,7 +213,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
                       type="number"
                       min="1"
                       step="1"
-                      className={`input w-24 ${over ? 'border-rose-400' : ''}`}
+                      className={`input w-24 ${hasError ? 'border-rose-400' : borrowed ? 'border-amber-400' : ''}`}
                       value={l.quantity}
                       onChange={(e) => update(l.key, { quantity: e.target.value })}
                       placeholder="1"
