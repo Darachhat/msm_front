@@ -165,7 +165,7 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
                     <tr key={b._id} className={b.remaining === 0 ? 'text-slate-400' : ''}>
                       <td>
                         <div className="font-medium tabular-nums">{fmtDate(b.receivedDate)}</div>
-                        <div className="text-xs text-slate-500">{b.batchNo || '—'}</div>
+                        <div className="text-xs text-slate-500">{b.batchNo || ''}</div>
                       </td>
                       <td>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -183,7 +183,7 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
                         </div>
                       </td>
                       <td className="text-xs">
-                        <div>{b.source || '—'}</div>
+                        <div>{b.source || ''}</div>
                         <div className="text-slate-400">{b.createdBy?.fullName}</div>
                       </td>
                       <td className="text-right whitespace-nowrap">

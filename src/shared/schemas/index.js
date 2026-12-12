@@ -253,7 +253,15 @@ export const usageSchema = z
       .min(1, 'Add at least one medicine')
       .max(100, 'Too many lines (max 100)'),
   })
-  .refine((u) => !u.date || u.date <= cambodiaToday(), { message: 'Usage date cannot be in the future', path: ['date'] });
+  .refine(
+    (u) => {
+      if (!u.date) return true;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(u.date)) return u.date <= cambodiaToday();
+      const d = new Date(u.date);
+      return !Number.isNaN(d.getTime()) && cambodiaToday(d) <= cambodiaToday();
+    },
+    { message: 'Usage date cannot be in the future', path: ['date'] },
+  );
 
 export const usageListQuery = z.object({
   ...pagingQuery,

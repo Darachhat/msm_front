@@ -34,7 +34,7 @@ export default function WeeklyReport() {
 
   useEffect(() => {
     if (!data) return;
-    setReq(Object.fromEntries(data.rows.map((r) => [r.medicine._id, { requested: r.requested ?? '', provided: r.provided ?? '' }])));
+    setReq(Object.fromEntries(data.rows.map((r) => [r.medicine._id, { requested: r.requested || '', provided: r.provided || '' }])));
     setDirty(false);
   }, [data]);
 
@@ -172,12 +172,12 @@ export default function WeeklyReport() {
                               value={v[f]}
                               onChange={(e) => setCell(id, f, e.target.value)}
                             />
-                            <span className="hidden print:inline">{v[f] === '' ? '' : pad2(v[f])}</span>
+                            <span className="hidden print:inline">{v[f] ? pad2(v[f]) : ''}</span>
                           </>
-                        ) : v[f] === '' ? (
-                          ''
-                        ) : (
+                        ) : v[f] ? (
                           pad2(v[f])
+                        ) : (
+                          ''
                         )}
                       </td>
                     ))}

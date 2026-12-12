@@ -84,11 +84,11 @@ export default function PatientDetail() {
 
   const info = [
     [tr('ភេទ', 'Sex'), patient.sex === 'M' ? tr('ប្រុស', 'Male') : tr('ស្រី', 'Female')],
-    [tr('អាយុ', 'Age'), patient.age ?? '—'],
-    [tr('រោគវិនិច្ឆ័យ', 'Diagnosis'), patient.diagnosis || '—'],
-    [tr('អាសយដ្ឋាន', 'Province'), patient.province || '—'],
+    [tr('អាយុ', 'Age'), patient.age ?? ''],
+    [tr('រោគវិនិច្ឆ័យ', 'Diagnosis'), patient.diagnosis || ''],
+    [tr('អាសយដ្ឋាន', 'Province'), patient.province || ''],
     [tr('ថ្ងៃចូល', 'Date in'), fmtDateTime(patient.dateIn)],
-    [tr('ថ្ងៃចេញ', 'Date out'), patient.dateOut ? fmtDateTime(patient.dateOut) : '—'],
+    [tr('ថ្ងៃចេញ', 'Date out'), patient.dateOut ? fmtDateTime(patient.dateOut) : ''],
     ...(patient.dischargeType ? [[tr('ប្រភេទនៃការចេញ', 'Discharge type'), tr(patient.dischargeTypeNameKh || patient.dischargeType, patient.dischargeTypeName || patient.dischargeType)]] : []),
   ];
 

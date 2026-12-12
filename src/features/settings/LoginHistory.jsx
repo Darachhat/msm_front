@@ -102,7 +102,7 @@ export default function LoginHistory() {
                   <td className="text-sm" title={h.userAgent}>
                     {device(h.userAgent)}
                   </td>
-                  <td className="text-sm text-slate-500 tabular-nums">{fmtDateTime(h.logoutAt) || '—'}</td>
+                  <td className="text-sm text-slate-500 tabular-nums">{fmtDateTime(h.logoutAt) || ''}</td>
                 </tr>
               ))}
             </tbody>

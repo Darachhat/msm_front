@@ -9,7 +9,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import PatientForm from '@/features/patients/PatientForm';
 import { PAYMENT_LABELS, useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
-import { fmtDate, localDateTimeToIso, nowDateTimeLocalStr, toDateTimeLocalStr } from '@/lib/dates';
+import { fmtDate, localDateTimeToIso, nowDateTimeLocalStr, todayStr } from '@/lib/dates';
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
 import { MAX, PAYMENT_TYPES, usageSchema } from '@shared/schemas/index.js';
 
@@ -39,7 +39,8 @@ export default function UsageForm({ open, onClose, patient, defaultDate, onSaved
     reload();
     setPatientId(patient?._id || '');
     setPatientObj(patient || null);
-    setDate(defaultDate ? toDateTimeLocalStr(`${defaultDate}T00:00:00+07:00`) : nowDateTimeLocalStr());
+    const now = nowDateTimeLocalStr();
+    setDate(defaultDate && defaultDate !== todayStr() ? `${defaultDate}T${now.slice(11)}` : now);
     setShift(currentShiftCode());
     setPayment('');
     setDoctor('');
@@ -74,7 +75,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, onSaved
     const items = lines.filter((l) => l.medicine).map((l) => ({ medicine: l.medicine, quantity: Number(l.quantity) }));
     if (!patientId) return toast.error(tr('សូមជ្រើសរើសអ្នកជំងឺ', 'Please select a patient'));
     if (!items.length) return toast.error(tr('សូមបន្ថែមឱសថយ៉ាងហោចណាស់មួយ', 'Add at least one medicine'));
-    const effectiveDate = defaultDate ? date : nowDateTimeLocalStr();
+    const effectiveDate = defaultDate && defaultDate !== todayStr() ? date : nowDateTimeLocalStr();
     const body = { patient: patientId, date: localDateTimeToIso(effectiveDate), shift, payment, doctor, note, items };
     const check = checkForm(usageSchema, body);
     setErrors(check.errors);

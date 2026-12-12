@@ -110,8 +110,8 @@ export default function Shifts() {
                 <td className="font-mono text-xs text-slate-600">{s.code}</td>
                 <td className="font-medium">{s.name_kh}</td>
                 <td>{s.name}</td>
-                <td className="font-mono text-xs tabular-nums">{s.start_time || '—'}</td>
-                <td className="font-mono text-xs tabular-nums">{s.end_time || '—'}</td>
+                <td className="font-mono text-xs tabular-nums">{s.start_time || ''}</td>
+                <td className="font-mono text-xs tabular-nums">{s.end_time || ''}</td>
                 <td className="text-right tabular-nums">{s.usage_count ?? 0}</td>
                 <td>
                   {s.status_code === 'ACTIVE' ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge>{tr('បានបិទ', 'Inactive')}</Badge>}

@@ -96,7 +96,7 @@ export default function Users() {
                       {u.isActive ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge color="red">{tr('បានបិទ', 'Disabled')}</Badge>}
                     </div>
                   </td>
-                  <td className="text-sm text-slate-500">{fmtDateTime(u.lastLoginAt) || '—'}</td>
+                  <td className="text-sm text-slate-500">{fmtDateTime(u.lastLoginAt) || ''}</td>
                   <td className="text-right whitespace-nowrap">
                     {can('users', 'update') && (
                       <button className="btn-icon" onClick={() => setEditing(u)} title={tr('កែប្រែ', 'Edit')}>

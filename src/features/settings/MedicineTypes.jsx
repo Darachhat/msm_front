@@ -217,8 +217,8 @@ export default function MedicineTypes() {
                   <td className="text-slate-400 tabular-nums">{f.record_order}</td>
                   <td className="font-mono text-xs text-slate-600">{f.code}</td>
                   <td className="font-medium">{f.name}</td>
-                  <td>{f.name_kh || '—'}</td>
-                  <td>{f.unit_label || '—'}</td>
+                  <td>{f.name_kh || ''}</td>
+                  <td>{f.unit_label || ''}</td>
                   <td className="text-right tabular-nums">{f.medicine_count}</td>
                   <td>
                     {f.status_code === 'ACTIVE' ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge>{tr('បានបិទ', 'Inactive')}</Badge>}

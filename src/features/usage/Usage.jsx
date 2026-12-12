@@ -137,7 +137,7 @@ export default function Usage() {
   };
 
   const shiftText = (code) => {
-    if (!code) return '—';
+    if (!code) return '';
     if (code === 'DAY') return tr('ថ្ងៃ', 'Day');
     return tr(...shiftLabelPair(code));
   };
@@ -520,7 +520,7 @@ export default function Usage() {
                           {v.patient.name}
                         </Link>
                       ) : (
-                        <span className="font-semibold text-slate-800">{v.patient?.name || '—'}</span>
+                        <span className="font-semibold text-slate-800">{v.patient?.name || ''}</span>
                       )}
                       <span className="text-xs text-slate-500 tabular-nums">{fmtDateTime(v.date)}</span>
                       {v.shift && <Badge color="slate">{shiftText(v.shift)}</Badge>}
@@ -611,9 +611,7 @@ export default function Usage() {
                           <Link className="font-medium text-brand-700 hover:underline" to={`/patients/${u.patient._id}`}>
                             {u.patient.name}
                           </Link>
-                        ) : (
-                          '—'
-                        )}
+                        ) : null}
                       </td>
                       <td>
                         <div className="font-medium">
@@ -622,9 +620,9 @@ export default function Usage() {
                         <Badge color={CAT_BADGE[u.medicine?.category] || 'slate'}>{tr(...categoryLabelPair(u.medicine?.category))}</Badge>
                       </td>
                       <td className="text-right font-semibold tabular-nums">{u.quantity}</td>
-                      <td>{u.shift ? <Badge color="slate">{shiftText(u.shift)}</Badge> : '—'}</td>
+                      <td>{u.shift ? <Badge color="slate">{shiftText(u.shift)}</Badge> : ''}</td>
                       <td>{PAYMENT_LABELS[u.payment] && <Badge color={PAYMENT_LABELS[u.payment].badge}>{tr(...PAYMENT_LABELS[u.payment].short)}</Badge>}</td>
-                      <td>{u.doctor || '—'}</td>
+                      <td>{u.doctor || ''}</td>
                       <td className="max-w-44 text-xs">
                         {u.isAutoAssigned && (
                           <div className="mb-0.5">
@@ -640,7 +638,7 @@ export default function Usage() {
                         )}
                       </td>
                       <td className="text-xs text-slate-500" title={u.createdAt ? fmtDateTime(u.createdAt) : undefined}>
-                        {u.createdBy?.fullName || '—'}
+                        {u.createdBy?.fullName || ''}
                       </td>
                       <td className="text-right whitespace-nowrap">
                         {u.isAutoAssigned && !u.autoConfirmed && can('usage', 'update') && u.dispensingId && (
@@ -727,16 +725,16 @@ export default function Usage() {
                 <tr key={u._id}>
                   <td className="num">{idx + 1}</td>
                   <td className="whitespace-nowrap">{fmtDateTime(u.date)}</td>
-                  <td>{u.patient?.name || '—'}</td>
+                  <td>{u.patient?.name || ''}</td>
                   <td>
                     {medLabel(u.medicine)} {u.medicine?.form ? `(${u.medicine.form})` : ''}
                   </td>
                   <td>{tr(...categoryLabelPair(u.medicine?.category))}</td>
                   <td className="num font-semibold">{u.quantity}</td>
                   <td>{shiftText(u.shift)}</td>
-                  <td>{PAYMENT_LABELS[u.payment] ? tr(...PAYMENT_LABELS[u.payment].short) : u.payment || '—'}</td>
-                  <td>{u.doctor || '—'}</td>
-                  <td>{u.createdBy?.fullName || '—'}</td>
+                  <td>{PAYMENT_LABELS[u.payment] ? tr(...PAYMENT_LABELS[u.payment].short) : u.payment || ''}</td>
+                  <td>{u.doctor || ''}</td>
+                  <td>{u.createdBy?.fullName || ''}</td>
                 </tr>
               ))}
               <tr className="font-semibold">
