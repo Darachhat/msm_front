@@ -21,9 +21,8 @@ export default function Patients() {
   const confirm = useConfirm();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [sex, setSex] = useState('');
-  const [dischargeType, setDischargeType] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ items: [], total: 0, limit: 10 });
@@ -55,12 +54,13 @@ export default function Patients() {
 
   const load = useCallback(() => {
     setLoading(true);
+    const isAdmissionStatus = statusFilter === 'ADMITTED' || statusFilter === 'DISCHARGED';
     patients
       .list({
         search: query || undefined,
-        status: status || undefined,
+        status: isAdmissionStatus ? statusFilter : undefined,
         sex: sex || undefined,
-        dischargeType: dischargeType || undefined,
+        dischargeType: statusFilter && !isAdmissionStatus ? statusFilter : undefined,
         date: dateFilter || undefined,
         page,
         limit: 10,
@@ -68,7 +68,7 @@ export default function Patients() {
       .then(setData)
       .catch((e) => toast.error(errMsg(e)))
       .finally(() => setLoading(false));
-  }, [query, status, sex, dischargeType, dateFilter, page, toast]);
+  }, [query, statusFilter, sex, dateFilter, page, toast]);
 
   useEffect(load, [load]);
 
@@ -143,15 +143,17 @@ export default function Patients() {
           <Select
             className="w-auto min-w-44"
             icon={Filter}
-            value={status}
+            value={statusFilter}
             onChange={(v) => {
-              setStatus(v);
+              setStatusFilter(v);
               setPage(1);
             }}
+            menuWidth={220}
             options={[
-              { value: '', label: tr('ទាំងអស់', 'All') },
+              { value: '', label: tr('ស្ថានភាពទាំងអស់', 'All statuses') },
               { value: 'ADMITTED', label: tr('កំពុងសម្រាកព្យាបាល', 'Admitted') },
-              { value: 'DISCHARGED', label: tr('បានចេញ', 'Discharged') },
+              { value: 'DISCHARGED', label: tr('បានចេញ (ទាំងអស់)', 'Discharged (all)') },
+              ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
             ]}
           />
           <Select
@@ -166,19 +168,6 @@ export default function Patients() {
               { value: '', label: tr('ភេទទាំងអស់', 'All sexes') },
               { value: 'M', label: tr('ប្រុស', 'Male') },
               { value: 'F', label: tr('ស្រី', 'Female') },
-            ]}
-          />
-          <Select
-            className="w-auto min-w-44"
-            icon={Filter}
-            value={dischargeType}
-            onChange={(v) => {
-              setDischargeType(v);
-              setPage(1);
-            }}
-            options={[
-              { value: '', label: tr('ប្រភេទចេញទាំងអស់', 'All discharge types') },
-              ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
             ]}
           />
           <div className="relative flex items-center">
