@@ -121,7 +121,7 @@ export default function PatientDetail() {
               <Pencil className="h-4 w-4" /> {tr('កែប្រែ', 'Edit')}
             </button>
           )}
-          {can('usage', 'create') && (
+          {patient.status === 'ADMITTED' && can('usage', 'create') && (
             <button className="btn-primary" onClick={() => setUsageOpen(true)}>
               <Plus className="h-4 w-4" /> {tr('កត់ត្រាការប្រើប្រាស់', 'Record usage')}
             </button>

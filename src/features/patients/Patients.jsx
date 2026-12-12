@@ -262,7 +262,7 @@ export default function Patients() {
                         )}
                       </td>
                       <td>
-                        {can('patients', 'update') ? (
+                        {p.status === 'ADMITTED' && can('patients', 'update') ? (
                           <Select
                             className="w-44"
                             icon={LogOut}
