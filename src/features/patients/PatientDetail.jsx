@@ -10,6 +10,7 @@ import { useConfirm } from '@/app/ConfirmContext';
 import { PAYMENT_LABELS, useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDate, fmtDateTime, fmtDateTimePeriod, toDayStr } from '@/lib/dates';
+import { khNum } from '@/lib/khmer';
 import PatientForm from './PatientForm';
 import ReadmitModal from './ReadmitModal';
 import { CAT_BADGE } from '@/features/usage/Usage';
@@ -158,7 +159,7 @@ export default function PatientDetail() {
               <tbody>
                 {admissions.map((a) => (
                   <tr key={a._id}>
-                    <td className="font-semibold tabular-nums">#{a.admissionNo}</td>
+                    <td className="font-semibold tabular-nums">{tr(`លើកទី ${khNum(a.admissionNo)}`, `#${a.admissionNo}`)}</td>
                     <td className="whitespace-nowrap text-xs tabular-nums">
                       {fmtDateTimePeriod(a.dateIn, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM'))}
                     </td>

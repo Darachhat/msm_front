@@ -11,6 +11,7 @@ import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDateTimePeriod } from '@/lib/dates';
+import { khNum } from '@/lib/khmer';
 import PatientForm from './PatientForm';
 import ReadmitModal from './ReadmitModal';
 import UsageForm from '@/features/usage/UsageForm';
@@ -235,7 +236,7 @@ export default function Patients() {
                             {p.name}
                           </Link>
                           {p.admissionCount > 1 && (
-                            <Badge color="blue">{tr(`លើកទី ${p.admissionCount}`, `Visit #${p.admissionCount}`)}</Badge>
+                            <Badge color="blue">{tr(`លើកទី ${khNum(p.admissionCount)}`, `Visit #${p.admissionCount}`)}</Badge>
                           )}
                         </div>
                         {p.code && <div className="text-xs text-slate-500 tabular-nums">{p.code}</div>}
