@@ -210,7 +210,7 @@ export default function PatientDetail() {
         <div className="card lg:col-span-2">
           <div className="border-b border-slate-200 px-4 py-3 font-semibold">{tr('ប្រវត្តិការប្រើប្រាស់', 'Usage history')}</div>
           {days.length ? (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-200">
               {days.map(([day, entries]) => (
                 <div key={day} className="px-4 py-3">
                   <div className="mb-2 text-sm font-semibold text-slate-600">{fmtDate(day)}</div>

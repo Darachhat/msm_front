@@ -247,7 +247,7 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
           {loading ? (
             <Loading />
           ) : usageByDay.length ? (
-            <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+            <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
               {usageByDay.map(([day, entries]) => (
                 <div key={day} className="px-3.5 py-2.5">
                   <div className="mb-1.5 flex items-center justify-between gap-2">
