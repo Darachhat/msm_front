@@ -46,7 +46,6 @@ export default function Reports() {
       <div>
         <PageHeader
           title={tr('របាយការណ៍', 'Reports')}
-          subtitle={tr('គណនាដោយស្វ័យប្រវត្តិ — បោះពុម្ព ឬនាំចេញជា Excel', 'Calculated automatically — print or export to Excel')}
           actions={
             <button
               type="button"
