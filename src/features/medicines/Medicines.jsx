@@ -185,12 +185,12 @@ export default function Medicines() {
                   type="button"
                   onClick={() => setSearchParams(opt.value ? { status: opt.value } : {})}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition ${
-                    active ? 'bg-[var(--app-primary,#1D2971)] text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                    active ? 'bg-[var(--app-primary,#1D2971)] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   {opt.dot && <span className="h-2 w-2 rounded-xs" style={{ backgroundColor: opt.dot }} />}
                   <span>{opt.label}</span>
-                  <span className={`rounded-md px-1.5 py-0.2 text-[11px] tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-white text-slate-500'}`}>
+                  <span className={`rounded-md px-1.5 py-0.2 text-[11px] tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
                     {statusCounts[opt.value] ?? 0}
                   </span>
                 </button>
