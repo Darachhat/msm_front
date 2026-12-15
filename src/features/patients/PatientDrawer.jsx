@@ -1,13 +1,14 @@
 import { ExternalLink, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
-import { patients as patientsApi } from '@/lib/backend';
+import { categoryLabelPair, patients as patientsApi, shiftLabelPair, usage as usageApi } from '@/lib/backend';
+import { medLabel } from '@/components/pickers';
 import { Badge, Loading, Modal } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
-import { fmtDateTime, fmtDateTimePeriod } from '@/lib/dates';
+import { fmtDate, fmtDateTime, fmtDateTimePeriod, fmtTime, toDayStr } from '@/lib/dates';
 import { khNum } from '@/lib/khmer';
 
 /** Side drawer showing patient summary & admission history, with consolidated actions. */
@@ -16,14 +17,19 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
   const { can } = useAuth();
   const toast = useToast();
   const [admissions, setAdmissions] = useState([]);
+  const [usageItems, setUsageItems] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const loadAdmissions = useCallback(async () => {
+  const loadDetails = useCallback(async () => {
     if (!patient?._id) return;
     setLoading(true);
     try {
-      const list = await patientsApi.admissions(patient._id);
-      setAdmissions(list);
+      const [admList, usageRes] = await Promise.all([
+        patientsApi.admissions(patient._id),
+        usageApi.list({ patient: patient._id, limit: 200 }),
+      ]);
+      setAdmissions(admList);
+      setUsageItems(usageRes.items || []);
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -32,9 +38,22 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
   }, [patient?._id, toast]);
 
   useEffect(() => {
-    if (patient?._id) loadAdmissions();
-    else setAdmissions([]);
-  }, [patient?._id, loadAdmissions]);
+    if (patient?._id) loadDetails();
+    else {
+      setAdmissions([]);
+      setUsageItems([]);
+    }
+  }, [patient?._id, loadDetails]);
+
+  const usageByDay = useMemo(() => {
+    const map = new Map();
+    for (const u of usageItems) {
+      const day = toDayStr(u.date);
+      if (!map.has(day)) map.set(day, []);
+      map.get(day).push(u);
+    }
+    return Array.from(map.entries());
+  }, [usageItems]);
 
   if (!patient) return null;
 
@@ -180,6 +199,54 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
               </table>
             </div>
           ) : null}
+        </div>
+
+        <div>
+          <h3 className="mb-2 text-sm font-semibold text-slate-800">
+            {tr('ប្រវត្តិការប្រើប្រាស់ឱសថ', 'Medicine usage history')} ({usageItems.length})
+          </h3>
+          {loading ? (
+            <Loading />
+          ) : usageByDay.length ? (
+            <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+              {usageByDay.map(([day, entries]) => (
+                <div key={day} className="px-3.5 py-2.5">
+                  <div className="mb-1.5 text-xs font-semibold text-slate-500 tabular-nums">{fmtDate(day)}</div>
+                  <div className="space-y-1.5">
+                    {entries.map((u) => {
+                      const shiftLabel = u.shift ? (u.shift === 'DAY' ? tr('ថ្ងៃ', 'Day') : tr(...shiftLabelPair(u.shift))) : '';
+                      const sub = [
+                        shiftLabel,
+                        tr(...categoryLabelPair(u.medicine?.category)),
+                        u.doctor && `${tr('គ្រូពេទ្យ', 'Dr.')}: ${u.doctor}`,
+                        u.note,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
+                      return (
+                        <div key={u._id} className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium text-slate-900">
+                              <span className="font-semibold text-[#1D2971] tabular-nums">{u.quantity}</span>{' '}
+                              <span className="font-normal text-slate-400">/</span>{' '}
+                              {medLabel(u.medicine)}{' '}
+                              {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
+                            </div>
+                            {sub && <div className="text-xs text-slate-500">{sub}</div>}
+                          </div>
+                          <span className="shrink-0 text-xs text-slate-400 tabular-nums">{fmtTime(u.date)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed border-slate-200 px-3.5 py-4 text-center text-xs text-slate-400">
+              {tr('មិនទាន់មានប្រវត្តិការប្រើប្រាស់ឱសថទេ', 'No medicine usage history yet')}
+            </div>
+          )}
         </div>
       </div>
     </Modal>
