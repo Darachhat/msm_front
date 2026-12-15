@@ -197,6 +197,13 @@ body {
   font-size: var(--text-base);
   @apply text-slate-800 antialiased;
 }
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
 
 html:not(.dark)[data-style$='-glass'] .app-shell-header,
 html:not(.dark)[data-style$='-glass'] .app-shell-surface,
