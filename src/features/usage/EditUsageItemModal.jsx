@@ -1,15 +1,28 @@
-import { Trash2, Wallet } from 'lucide-react';
+import { CheckCircle2, Plus, Trash2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryRequiresDoctor, doctors, paymentMethods, shifts, usage as usageApi } from '@/lib/backend';
-import { medLabel, MedicineSelect, useMedicines } from '@/components/pickers';
-import { Field, Modal } from '@/components/ui';
+import { MedicineSelect, useMedicines } from '@/components/pickers';
+import { Badge, Field, Modal } from '@/components/ui';
 import Select, { AutoComplete } from '@/components/ui/Select';
 import { PAYMENT_LABELS, useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
+import { fmtDateTime } from '@/lib/dates';
 import { MAX, PAYMENT_TYPES } from '@shared/schemas/index.js';
 
-export default function EditUsageItemModal({ item, canDelete, onClose, onRemove, onSaved }) {
+export default function EditUsageItemModal({
+  item,
+  canEdit = true,
+  canDelete,
+  canAdd = false,
+  confirmingAuto = false,
+  onConfirmAuto,
+  onAddMedicine,
+  onClose,
+  onRemove,
+  onSaved,
+}) {
   const { tr } = useLang();
   const toast = useToast();
   const { items: medicines } = useMedicines();
@@ -73,7 +86,7 @@ export default function EditUsageItemModal({ item, canDelete, onClose, onRemove,
     <Modal
       open={!!item}
       onClose={onClose}
-      title={tr('កែប្រែការប្រើប្រាស់ឱសថ', 'Edit medicine usage')}
+      title={tr('ព័ត៌មាន និងកែប្រែការប្រើប្រាស់', 'Usage details & edit')}
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
           {canDelete && item ? (
@@ -85,21 +98,66 @@ export default function EditUsageItemModal({ item, canDelete, onClose, onRemove,
           )}
           <div className="flex items-center gap-2">
             <button type="button" className="btn-secondary" onClick={onClose}>
-              {tr('បោះបង់', 'Cancel')}
+              {tr('បិទ', 'Close')}
             </button>
-            <button type="submit" form="edit-usage-item-form" className="btn-primary" disabled={saving}>
-              {tr('រក្សាទុក', 'Save')}
-            </button>
+            {canEdit && (
+              <button type="submit" form="edit-usage-item-form" className="btn-primary" disabled={saving}>
+                {tr('រក្សាទុក', 'Save')}
+              </button>
+            )}
           </div>
         </div>
       }
     >
       {item && (
         <form id="edit-usage-item-form" onSubmit={submit} className="space-y-4">
-          <div className="rounded-lg bg-slate-50 p-3 text-sm">
-            <div className="font-semibold text-slate-800">{item.patient?.name}</div>
-            <div className="text-xs text-slate-500">
-              {medLabel(item.medicine)} {item.medicine?.form ? `(${item.medicine.form})` : ''}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {item.patient?._id ? (
+                    <Link to={`/patients/${item.patient._id}`} className="font-semibold text-brand-700 hover:underline">
+                      {item.patient.name}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-slate-800">{item.patient?.name}</span>
+                  )}
+                  {item.isAutoAssigned && (
+                    <Badge color={item.autoConfirmed ? 'green' : 'violet'}>
+                      {item.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
+                    </Badge>
+                  )}
+                </div>
+                <div className="mt-1 text-xs text-slate-500 tabular-nums">
+                  {[
+                    fmtDateTime(item.date),
+                    item.createdBy?.fullName && `${tr('កត់ត្រាដោយ', 'By')}: ${item.createdBy.fullName}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {item.isAutoAssigned && !item.autoConfirmed && canEdit && item.dispensingId && onConfirmAuto && (
+                  <button
+                    type="button"
+                    disabled={confirmingAuto}
+                    onClick={() => onConfirmAuto(item.dispensingId)}
+                    className="btn-secondary px-2.5 py-1 text-xs text-emerald-700 hover:bg-emerald-50"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {tr('បញ្ជាក់', 'Confirm')}
+                  </button>
+                )}
+                {canAdd && item.patient?._id && onAddMedicine && (
+                  <button
+                    type="button"
+                    onClick={() => onAddMedicine(item.patient)}
+                    className="btn-primary px-2.5 py-1 text-xs"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> {tr('បន្ថែមឱសថ', 'Add medicine')}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

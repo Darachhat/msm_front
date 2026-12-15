@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ClipboardCheck, FileSpreadsheet, Pencil, Plus, Printer, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, ClipboardCheck, FileSpreadsheet, Plus, Printer, RotateCcw, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
@@ -485,14 +485,18 @@ export default function Usage() {
                     <th className="text-right">{tr('ចំនួន', 'Qty')}</th>
                     <th>{tr('ព័ត៌មានបន្ថែម', 'Details')}</th>
                     <th>{tr('អ្នកកត់ត្រា', 'Recorded by')}</th>
-                    <th className="w-32"></th>
+                    <th className="w-10"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredItems.map((u) => {
                     const pm = paymentBadgeInfo(u.payment);
                     return (
-                      <tr key={u._id} className={u.isAutoAssigned && !u.autoConfirmed ? 'bg-violet-50/35' : ''}>
+                      <tr
+                        key={u._id}
+                        onClick={() => setEditingItem(u)}
+                        className={`cursor-pointer ${u.isAutoAssigned && !u.autoConfirmed ? 'bg-violet-50/35' : ''}`}
+                      >
                         <td className="whitespace-nowrap">
                           <div className="text-xs font-medium text-slate-700 tabular-nums">{fmtDateTime(u.date)}</div>
                           {u.shift && (
@@ -503,7 +507,7 @@ export default function Usage() {
                         </td>
                         <td className="whitespace-nowrap">
                           {u.patient ? (
-                            <Link className="font-medium text-brand-700 hover:underline" to={`/patients/${u.patient._id}`}>
+                            <Link className="font-medium text-brand-700 hover:underline" to={`/patients/${u.patient._id}`} onClick={(e) => e.stopPropagation()}>
                               {u.patient.name}
                             </Link>
                           ) : null}
@@ -546,41 +550,8 @@ export default function Usage() {
                         <td className="whitespace-nowrap text-xs text-slate-500" title={u.createdAt ? fmtDateTime(u.createdAt) : undefined}>
                           {u.createdBy?.fullName || ''}
                         </td>
-                        <td className="text-right whitespace-nowrap">
-                          {u.isAutoAssigned && !u.autoConfirmed && can('usage', 'update') && u.dispensingId && (
-                            <button
-                              type="button"
-                              className="btn-icon text-emerald-700 hover:bg-emerald-50"
-                              disabled={confirmingAuto}
-                              onClick={() => handleConfirmOneAuto(u.dispensingId)}
-                              title={tr('បញ្ជាក់', 'Confirm')}
-                            >
-                              <CheckCircle2 className="h-4 w-4" />
-                            </button>
-                          )}
-                          {can('usage', 'create') && u.patient?._id && (
-                            <button
-                              type="button"
-                              className="btn-icon hover:text-[#1D2971]"
-                              onClick={() => {
-                                setFormPatient(u.patient);
-                                setFormOpen(true);
-                              }}
-                              title={tr('បន្ថែមឱសថសម្រាប់អ្នកជំងឺនេះ', 'Add medicine for this patient')}
-                            >
-                              <Plus className="h-4 w-4" />
-                            </button>
-                          )}
-                          {can('usage', 'update') && (
-                            <button className="btn-icon" onClick={() => setEditingItem(u)} title={tr('កែប្រែ', 'Edit')}>
-                              <Pencil className="h-4 w-4" />
-                            </button>
-                          )}
-                          {can('usage', 'delete') && (
-                            <button className="btn-icon hover:text-rose-600" onClick={() => remove(u)} title={tr('លុប', 'Delete')}>
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          )}
+                        <td className="text-right text-slate-400">
+                          <ChevronRight className="ml-auto h-4 w-4" />
                         </td>
                       </tr>
                     );
@@ -592,6 +563,31 @@ export default function Usage() {
           <Pagination page={data.page || page} limit={data.limit} total={data.total} onChange={setPage} />
         </div>
 
+        <EditUsageItemModal
+          item={editingItem}
+          canEdit={can('usage', 'update')}
+          canDelete={can('usage', 'delete')}
+          canAdd={can('usage', 'create')}
+          confirmingAuto={confirmingAuto}
+          onConfirmAuto={async (dispensingId) => {
+            await handleConfirmOneAuto(dispensingId);
+            setEditingItem(null);
+          }}
+          onAddMedicine={(patient) => {
+            setFormPatient(patient);
+            setFormOpen(true);
+          }}
+          onClose={() => setEditingItem(null)}
+          onRemove={async (u) => {
+            setEditingItem(null);
+            await remove(u);
+          }}
+          onSaved={() => {
+            notifyActivity();
+            refreshAutoStatus();
+            load();
+          }}
+        />
         <UsageForm
           open={formOpen}
           patient={formPatient}
@@ -602,20 +598,6 @@ export default function Usage() {
           defaultDate={pp.period === 'daily' ? pp.date : undefined}
           onSaved={() => {
             notifyActivity();
-            load();
-          }}
-        />
-        <EditUsageItemModal
-          item={editingItem}
-          canDelete={can('usage', 'delete')}
-          onClose={() => setEditingItem(null)}
-          onRemove={async (u) => {
-            setEditingItem(null);
-            await remove(u);
-          }}
-          onSaved={() => {
-            notifyActivity();
-            refreshAutoStatus();
             load();
           }}
         />
