@@ -238,6 +238,8 @@ export default function Medicines() {
               <tbody>
                 {pageRows.map((m) => {
                   const usable = m.usable ?? m.balance ?? 0;
+                  const pct = m.minStock > 0 ? Math.min(100, Math.round((usable / (m.minStock * 2)) * 100)) : usable > 0 ? 100 : 0;
+                  const barColor = m.status === 'OUT' ? 'bg-rose-500' : m.status === 'LOW' ? 'bg-amber-400' : 'bg-emerald-500';
                   const medSub = [m.form, m.note].filter(Boolean).join(' · ');
                   return (
                     <tr key={m._id} className={`cursor-pointer ${m.isActive ? '' : 'opacity-50'}`} onClick={() => setDetail(m)}>
@@ -250,7 +252,10 @@ export default function Medicines() {
                       </td>
                       <td className="text-right tabular-nums">
                         <div className="text-sm font-semibold text-slate-900">{usable}</div>
-                        <div className="mt-0.5 flex flex-wrap justify-end gap-1.5 text-xs text-slate-500">
+                        <div className="mt-1 ml-auto h-1.5 w-24 overflow-hidden rounded-xs bg-slate-100">
+                          <div className={`h-full rounded-xs ${barColor}`} style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="mt-1 flex flex-wrap justify-end gap-1.5 text-xs text-slate-500">
                           <span>{tr('អប្បបរមា', 'min')} {m.minStock}</span>
                           {m.expiringQty > 0 && <span className="text-amber-700">· {tr(`ជិតផុត ${m.expiringQty}`, `${m.expiringQty} expiring`)}</span>}
                           {m.expiredQty > 0 && <span className="text-rose-700">· {tr(`ផុតកំណត់ ${m.expiredQty}`, `${m.expiredQty} expired`)}</span>}
