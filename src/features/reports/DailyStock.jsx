@@ -3,7 +3,6 @@ import { PeriodPicker } from '@/components/pickers';
 import { ReportActions, ReportHeader, Sheet, Signatures } from './ReportParts';
 import { Loading } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
-import { ORG } from '@/config/org';
 import { todayStr } from '@/lib/dates';
 import { khDateParts, pad2 } from '@/lib/khmer';
 import { CategorySelect, REPORT_CATEGORIES } from './Reports';
@@ -85,7 +84,7 @@ export default function DailyStock() {
               ))}
             </tbody>
           </table>
-          <Signatures place={`${ORG.city},ថ្ងៃទី${kd.day} ខែ${kd.month} ឆ្នាំ${kd.year}`} names={['នាយផ្នែក', 'នាយសាល']} />
+          <Signatures names={['នាយផ្នែក', 'នាយសាល']} />
         </Sheet>
       ) : null}
     </div>
