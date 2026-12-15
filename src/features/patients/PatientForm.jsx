@@ -135,7 +135,7 @@ export default function PatientForm({ open, onClose, patient, onSaved }) {
                 }
                 placeholder={tr('ជ្រើសរើសប្រភេទនៃការចេញរបស់អ្នកជំងឺ', 'Select discharge type')}
                 options={[
-                  ...(patient.status === 'ADMITTED' ? [{ value: '', label: tr('— កំពុងសម្រាកព្យាបាល —', '— Still admitted —') }] : []),
+                  ...(patient.status === 'ADMITTED' ? [{ value: '', label: tr('កំពុងសម្រាកព្យាបាល', 'Still admitted') }] : []),
                   ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
                 ]}
               />
