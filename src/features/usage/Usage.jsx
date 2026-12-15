@@ -10,7 +10,7 @@ import Select from '@/components/ui/Select';
 import { useConfirm } from '@/app/ConfirmContext';
 import { PAYMENT_LABELS, useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
-import { fmtDate, fmtDateTime, periodRange, todayStr } from '@/lib/dates';
+import { fmtDate, fmtDateTime, fmtTime, periodRange, todayStr } from '@/lib/dates';
 import { exportTableToExcel } from '@/lib/exportExcel';
 import { ReportHeader, Signatures } from '@/features/reports/ReportParts';
 import EditUsageItemModal from './EditUsageItemModal';
@@ -55,7 +55,7 @@ export default function Usage() {
   const load = useCallback(() => {
     setLoading(true);
     usageApi
-      .list({
+      .listVisits({
         from: range.from,
         to: range.to,
         categories: category || undefined,
@@ -237,22 +237,28 @@ export default function Usage() {
     setPage(1);
   };
 
+  const flatItems = useMemo(() => {
+    const items = data.items.flatMap((v) => v.items || []);
+    if (!category) return items;
+    return items.filter((u) => u.medicine?.category === category);
+  }, [data.items, category]);
+
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return data.items;
-    return data.items.filter(
+    if (!q) return flatItems;
+    return flatItems.filter(
       (u) =>
         (u.patient?.name || '').toLowerCase().includes(q) ||
         (u.medicine?.name || '').toLowerCase().includes(q) ||
         (u.doctor || '').toLowerCase().includes(q),
     );
-  }, [data.items, search]);
+  }, [flatItems, search]);
 
   const groupedRows = useMemo(() => {
     const map = new Map();
     for (const u of filteredItems) {
       const day = (u.date || '').slice(0, 10);
-      const key = `${u.patient?._id || u._id}__${day}__${u.shift || ''}`;
+      const key = `${u.patient?._id || u._id}__${day}__${u.shift || ''}__${u.payment || ''}`;
       let g = map.get(key);
       if (!g) {
         g = {
@@ -525,6 +531,8 @@ export default function Usage() {
                     const pm = paymentBadgeInfo(g.payment);
                     const rowNo = (page - 1) * (data.limit || 50) + idx + 1;
                     const doctorText = g.doctors.length ? `${tr('គ្រូពេទ្យ', 'Dr.')}: ${g.doctors.join(', ')}` : '';
+                    const distinctTimes = new Set(g.items.map((x) => fmtTime(x.date)).filter(Boolean));
+                    const showItemTime = distinctTimes.size > 1;
                     return (
                       <tr
                         key={g.key}
@@ -557,7 +565,13 @@ export default function Usage() {
                         <td className="align-top">
                           <div className={g.items.length > 1 ? 'space-y-1.5' : ''}>
                             {g.items.map((u) => {
-                              const medSub = [tr(...categoryLabelPair(u.medicine?.category)), u.note].filter(Boolean).join(' · ');
+                              const medSub = [
+                                showItemTime && fmtTime(u.date),
+                                tr(...categoryLabelPair(u.medicine?.category)),
+                                u.note,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ');
                               return (
                                 <div
                                   key={u._id}
@@ -600,7 +614,23 @@ export default function Usage() {
                           {g.shift && <div className="mt-0.5 text-xs text-slate-500">{shiftText(g.shift)}</div>}
                         </td>
                         <td className="align-top text-right text-slate-400">
-                          <ChevronRight className="ml-auto h-4 w-4" />
+                          <div className="flex items-center justify-end gap-1">
+                            {can('usage', 'create') && g.patient?._id && (
+                              <button
+                                type="button"
+                                className="btn-icon hover:text-[#1D2971]"
+                                title={tr('បន្ថែមឱសថសម្រាប់អ្នកជំងឺនេះ', 'Add medicine for this patient')}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setFormPatient(g.patient);
+                                  setFormOpen(true);
+                                }}
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            <ChevronRight className="h-4 w-4" />
+                          </div>
                         </td>
                       </tr>
                     );

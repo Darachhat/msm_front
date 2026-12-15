@@ -48,6 +48,11 @@ export function fmtDateTime(value) {
   return `${fmtDate(value)} ${timeFmt.format(new Date(value))}`;
 }
 
+export function fmtTime(value) {
+  if (!value) return '';
+  return timeFmt.format(new Date(value));
+}
+
 export function fmtDateTimePeriod(value, amLabel = 'AM', pmLabel = 'PM') {
   if (!value) return '';
   const [hh, mm] = timeFmt.format(new Date(value)).split(':');

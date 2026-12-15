@@ -233,6 +233,42 @@ const mapLine = (l) => ({
   createdAt: utc(l.created_datetime),
 });
 
+const mapVisit = (v) => ({
+  _id: v.id,
+  patient: { _id: v.patient_id, name: v.patient_name, sex: v.sex, age: ageOf(v.age), diagnosis: text(v.diagnostic), province: text(v.address_province) },
+  date: utc(v.dispense_date),
+  shift: text(v.shift_code),
+  payment: text(v.payment_code),
+  doctor: text(v.doctor_name),
+  note: text(v.note),
+  isAutoAssigned: !!v.is_auto_assigned,
+  autoConfirmed: !!v.auto_confirmed,
+  createdBy: { fullName: v.created_by_name || v.created_by || '' },
+  createdAt: utc(v.created_datetime),
+  items: (v.items || []).map((it) =>
+    mapLine({
+      ...it,
+      dispensing_id: v.id,
+      patient_id: v.patient_id,
+      patient_name: v.patient_name,
+      sex: v.sex,
+      age: v.age,
+      diagnostic: v.diagnostic,
+      address_province: v.address_province,
+      dispense_date: v.dispense_date,
+      shift_code: v.shift_code,
+      payment_code: v.payment_code,
+      doctor_name: v.doctor_name,
+      note: it.note || v.note,
+      is_auto_assigned: v.is_auto_assigned,
+      auto_confirmed: v.auto_confirmed,
+      created_by: v.created_by,
+      created_by_name: v.created_by_name,
+      created_datetime: v.created_datetime,
+    }),
+  ),
+});
+
 const mapBatch = (b) => ({
   _id: b.id,
   medicine: { _id: b.medicine_id, name: b.medicine_name, form: formName(b.form_code), strength: text(b.dosage), category: uiCategory(b) },
@@ -585,6 +621,21 @@ export const usage = {
       }),
     });
     return paged(res, { page, limit }, mapLine);
+  },
+  async listVisits({ from, to, patient, medicine, categories, payment, shift, page = 1, limit = 50 } = {}) {
+    const res = await api.get('/dispensing', {
+      params: clean({
+        start_date: from,
+        end_date: to,
+        patient_id: patient,
+        medicine_id: medicine,
+        tabs: tabsParam(categories),
+        payment_code: payment,
+        shift_code: shift,
+        ...pageParams({ page, limit }),
+      }),
+    });
+    return paged(res, { page, limit }, mapVisit);
   },
   /** Medicines given to one patient on one day; saved all together or not at all. */
   record: ({ patient, date, shift, payment, doctor, note, items }) =>
