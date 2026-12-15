@@ -217,15 +217,14 @@ export default function Medicines() {
                       {tr('ឱសថ', 'Medicine')} <SortIcon col="name" />
                     </button>
                   </th>
-                  <th>{tr('ទម្រង់ / កម្រិត', 'Form / Strength')}</th>
-                  <th className="w-48 text-right">
+                  <th className="text-right">
                     <button type="button" onClick={() => toggleSort('usable')} className="ml-auto inline-flex items-center gap-1 hover:text-slate-900">
                       {tr('ស្តុកប្រើបាន', 'Usable stock')} <SortIcon col="usable" />
                     </button>
                   </th>
                   <th>
                     <button type="button" onClick={() => toggleSort('nearestExpiry')} className="inline-flex items-center gap-1 hover:text-slate-900">
-                      {tr('ឡូត៍ / ផុតកំណត់', 'Batches / Expiry')} <SortIcon col="nearestExpiry" />
+                      {tr('ផុតកំណត់ / ឡូត៍', 'Expiry / Batches')} <SortIcon col="nearestExpiry" />
                     </button>
                   </th>
                   <th>
@@ -239,49 +238,39 @@ export default function Medicines() {
               <tbody>
                 {pageRows.map((m) => {
                   const usable = m.usable ?? m.balance ?? 0;
-                  const pct = m.minStock > 0 ? Math.min(100, Math.round((usable / (m.minStock * 2)) * 100)) : usable > 0 ? 100 : 0;
-                  const barColor = m.status === 'OUT' ? 'bg-rose-500' : m.status === 'LOW' ? 'bg-amber-400' : 'bg-emerald-500';
+                  const medSub = [m.form, m.note].filter(Boolean).join(' · ');
                   return (
                     <tr key={m._id} className={`cursor-pointer ${m.isActive ? '' : 'opacity-50'}`} onClick={() => setDetail(m)}>
-                      <td className="text-slate-400 tabular-nums">{m.order}</td>
+                      <td className="text-xs text-slate-500 tabular-nums">{m.order}</td>
                       <td>
-                        <div className="font-medium text-slate-900">{m.name}</div>
-                        {m.note && <div className="max-w-xs truncate text-xs text-slate-400">{m.note}</div>}
-                      </td>
-                      <td>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {m.form && <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{m.form}</span>}
-                          {m.strength && <span className="text-xs text-slate-600">{m.strength}</span>}
+                        <div className="text-sm font-medium text-slate-900">
+                          {m.name} {m.strength && <span className="text-xs font-normal text-slate-500">{m.strength}</span>}
                         </div>
+                        {medSub && <div className="mt-0.5 max-w-md truncate text-xs text-slate-500">{medSub}</div>}
                       </td>
                       <td className="text-right tabular-nums">
-                        <div className="flex items-baseline justify-end gap-1.5">
-                          <span className="text-sm font-semibold text-slate-900">{usable}</span>
-                          <span className="text-xs text-slate-400">/ {tr('អប្បបរមា', 'min')} {m.minStock}</span>
+                        <div className="text-sm font-semibold text-slate-900">{usable}</div>
+                        <div className="mt-0.5 flex flex-wrap justify-end gap-1.5 text-xs text-slate-500">
+                          <span>{tr('អប្បបរមា', 'min')} {m.minStock}</span>
+                          {m.expiringQty > 0 && <span className="text-amber-700">· {tr(`ជិតផុត ${m.expiringQty}`, `${m.expiringQty} expiring`)}</span>}
+                          {m.expiredQty > 0 && <span className="text-rose-700">· {tr(`ផុតកំណត់ ${m.expiredQty}`, `${m.expiredQty} expired`)}</span>}
                         </div>
-                        <div className="mt-1 ml-auto h-1.5 w-24 overflow-hidden rounded-xs bg-slate-100">
-                          <div className={`h-full rounded-xs ${barColor}`} style={{ width: `${pct}%` }} />
-                        </div>
-                        {(m.expiringQty > 0 || m.expiredQty > 0) && (
-                          <div className="mt-1 flex flex-wrap justify-end gap-1.5 text-[11px] font-medium">
-                            {m.expiringQty > 0 && <span className="text-amber-600">{tr(`ជិតផុត ${m.expiringQty}`, `${m.expiringQty} expiring`)}</span>}
-                            {m.expiredQty > 0 && <span className="text-rose-600">{tr(`ផុតកំណត់ ${m.expiredQty}`, `${m.expiredQty} expired`)}</span>}
-                          </div>
-                        )}
                       </td>
-                      <td>
+                      <td className="whitespace-nowrap">
                         {m.nearestExpiry || m.batches > 0 ? (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {m.nearestExpiry && <span className="text-sm tabular-nums">{fmtDate(m.nearestExpiry)}</span>}
-                            {m.nearestExpiry && <ExpiryBadge date={m.nearestExpiry} />}
+                          <>
+                            <div className="flex items-center gap-1.5 text-sm text-slate-700 tabular-nums">
+                              <span>{m.nearestExpiry ? fmtDate(m.nearestExpiry) : '—'}</span>
+                              {m.nearestExpiry && <ExpiryBadge date={m.nearestExpiry} />}
+                            </div>
                             {m.batches > 0 && (
-                              <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600 tabular-nums">
+                              <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
                                 {tr(`${m.batches} ឡូត៍`, `${m.batches} batch${m.batches > 1 ? 'es' : ''}`)}
-                              </span>
+                              </div>
                             )}
-                          </div>
+                          </>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-xs text-slate-400">—</span>
                         )}
                       </td>
                       <td>{statusBadge(m)}</td>
