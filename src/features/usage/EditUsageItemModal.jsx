@@ -148,7 +148,7 @@ export default function EditUsageItemModal({
                     <CheckCircle2 className="h-3.5 w-3.5" /> {tr('បញ្ជាក់', 'Confirm')}
                   </button>
                 )}
-                {canAdd && item.patient?._id && onAddMedicine && (
+                {canAdd && item.patient?._id && !item.patient?.isDischarged && onAddMedicine && (
                   <button
                     type="button"
                     onClick={() => onAddMedicine(item.patient)}

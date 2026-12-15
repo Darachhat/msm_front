@@ -220,7 +220,7 @@ const mapLine = (l) => ({
   dispensingId: l.dispensing_id,
   type: 'USAGE',
   medicine: lineMedicine(l),
-  patient: { _id: l.patient_id, name: l.patient_name, sex: l.sex, age: ageOf(l.age), diagnosis: text(l.diagnostic), province: text(l.address_province) },
+  patient: { _id: l.patient_id, name: l.patient_name, isDischarged: !!l.patient_is_discharged, sex: l.sex, age: ageOf(l.age), diagnosis: text(l.diagnostic), province: text(l.address_province) },
   date: utc(l.dispense_date),
   quantity: num(l.quantity),
   shift: text(l.shift_code),
@@ -235,7 +235,7 @@ const mapLine = (l) => ({
 
 const mapVisit = (v) => ({
   _id: v.id,
-  patient: { _id: v.patient_id, name: v.patient_name, sex: v.sex, age: ageOf(v.age), diagnosis: text(v.diagnostic), province: text(v.address_province) },
+  patient: { _id: v.patient_id, name: v.patient_name, isDischarged: !!v.patient_is_discharged, sex: v.sex, age: ageOf(v.age), diagnosis: text(v.diagnostic), province: text(v.address_province) },
   date: utc(v.dispense_date),
   shift: text(v.shift_code),
   payment: text(v.payment_code),
@@ -251,6 +251,7 @@ const mapVisit = (v) => ({
       dispensing_id: v.id,
       patient_id: v.patient_id,
       patient_name: v.patient_name,
+      patient_is_discharged: v.patient_is_discharged,
       sex: v.sex,
       age: v.age,
       diagnostic: v.diagnostic,

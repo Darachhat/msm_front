@@ -645,7 +645,7 @@ export default function Usage() {
                           </td>
                           <td className="text-right text-slate-400">
                             <div className="flex items-center justify-end gap-1">
-                              {can('usage', 'create') && g.patient?._id && (
+                              {can('usage', 'create') && g.patient?._id && !g.patient?.isDischarged && (
                                 <button
                                   type="button"
                                   className="btn-icon hover:text-[#1D2971]"

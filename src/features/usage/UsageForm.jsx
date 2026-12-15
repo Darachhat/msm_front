@@ -121,6 +121,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
               <div className="flex items-center gap-1.5">
                 <div className="min-w-0 flex-1">
                   <PatientSelect
+                    status="ADMITTED"
                     value={patientId}
                     selectedLabel={patientObj?.name}
                     onChange={(v, o) => {
