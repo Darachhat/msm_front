@@ -330,15 +330,12 @@ html.dark .border-slate-100 {
     @apply border-rose-400 focus:border-rose-500 focus:ring-rose-100;
   }
   .tab-active {
-    @apply font-semibold text-white shadow-xs before:absolute before:inset-x-3 before:bottom-0 before:h-0.5 before:rounded-t-full;
+    @apply font-semibold text-white shadow-xs;
     background-color: var(--app-primary, #1D2971);
   }
   .tab-active:hover {
     background-color: var(--app-primary, #1D2971);
     color: #fff;
-  }
-  .tab-active::before {
-    background-color: var(--app-accent, #ddad01);
   }
 }
 
