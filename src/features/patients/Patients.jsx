@@ -1,4 +1,4 @@
-import { Calendar, Eye, Filter, LogOut, Pencil, Pill, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
+import { Calendar, ChevronRight, Filter, LogOut, Pill, Plus, Search, X } from 'lucide-react';
 import Select from '@/components/ui/Select';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -12,6 +12,7 @@ import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDateTimePeriod } from '@/lib/dates';
 import { khNum } from '@/lib/khmer';
+import PatientDrawer from './PatientDrawer';
 import PatientForm from './PatientForm';
 import ReadmitModal from './ReadmitModal';
 import UsageForm from '@/features/usage/UsageForm';
@@ -30,6 +31,7 @@ export default function Patients() {
   const [data, setData] = useState({ items: [], total: 0, limit: 10 });
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null); // null | {} | patient
+  const [detail, setDetail] = useState(null); // null | patient
   const [readmitting, setReadmitting] = useState(null); // null | patient
   const [quickUsage, setQuickUsage] = useState(null); // null | { patient, medicineId }
   const [savingId, setSavingId] = useState('');
@@ -116,6 +118,7 @@ export default function Patients() {
     try {
       await patients.remove(p._id);
       toast(tr('បានលុប', 'Deleted'));
+      if (detail?._id === p._id) setDetail(null);
       notifyActivity();
       load();
     } catch (e) {
@@ -216,7 +219,7 @@ export default function Patients() {
                   <th>{tr('ថ្ងៃចូល / ចេញ', 'Dates')}</th>
                   <th>{tr('ស្ថានភាព', 'Status')}</th>
                   {canCreateUsage && <th>{tr('ប្រើឱសថញៀន', 'Use narcotic')}</th>}
-                  <th className="w-24"></th>
+                  <th className="w-10"></th>
                 </tr>
               </thead>
               <tbody>
@@ -229,10 +232,10 @@ export default function Patients() {
                         ? tr(p.dischargeTypeNameKh || p.dischargeType, p.dischargeTypeName || p.dischargeType)
                         : tr('ចេញ', 'Discharged');
                   return (
-                    <tr key={p._id}>
+                    <tr key={p._id} className="cursor-pointer" onClick={() => setDetail(p)}>
                       <td className="whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
-                          <Link to={`/patients/${p._id}`} className="font-medium text-brand-700 hover:underline">
+                          <Link to={`/patients/${p._id}`} className="font-medium text-brand-700 hover:underline" onClick={(e) => e.stopPropagation()}>
                             {p.name}
                           </Link>
                           {p.admissionCount > 1 && (
@@ -266,7 +269,7 @@ export default function Patients() {
                           </div>
                         )}
                       </td>
-                      <td>
+                      <td onClick={(e) => e.stopPropagation()}>
                         {p.status === 'ADMITTED' && can('patients', 'update') ? (
                           <Select
                             className="w-44"
@@ -285,7 +288,7 @@ export default function Patients() {
                         )}
                       </td>
                       {canCreateUsage && (
-                        <td>
+                        <td onClick={(e) => e.stopPropagation()}>
                           {p.status === 'ADMITTED' && (
                             <Select
                               className="w-44"
@@ -301,25 +304,8 @@ export default function Patients() {
                           )}
                         </td>
                       )}
-                      <td className="text-right whitespace-nowrap">
-                        {p.status !== 'ADMITTED' && can('patients', 'update') && (
-                          <button className="btn-icon text-brand-700" onClick={() => setReadmitting(p)} title={tr('ចូលសម្រាកម្តងទៀត', 'Re-admit')}>
-                            <RotateCcw className="h-4 w-4" />
-                          </button>
-                        )}
-                        <Link to={`/patients/${p._id}`} className="btn-icon" title={tr('មើល', 'View')}>
-                          <Eye className="h-4 w-4" />
-                        </Link>
-                        {can('patients', 'update') && (
-                          <button className="btn-icon" onClick={() => setEditing(p)} title={tr('កែប្រែ', 'Edit')}>
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                        )}
-                        {can('patients', 'delete') && (
-                          <button className="btn-icon hover:text-rose-600" onClick={() => remove(p)} title={tr('លុប', 'Delete')}>
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
+                      <td className="text-right text-slate-400">
+                        <ChevronRight className="ml-auto h-4 w-4" />
                       </td>
                     </tr>
                   );
@@ -331,8 +317,32 @@ export default function Patients() {
         <Pagination page={data.page || page} limit={data.limit} total={data.total} onChange={setPage} />
       </div>
 
-      <PatientForm open={!!editing} patient={editing?._id ? editing : null} onClose={() => setEditing(null)} onSaved={load} />
-      <ReadmitModal open={!!readmitting} patient={readmitting} onClose={() => setReadmitting(null)} onSaved={load} />
+      <PatientDrawer
+        patient={detail}
+        onClose={() => setDetail(null)}
+        onEdit={(p) => setEditing(p)}
+        onReadmit={(p) => setReadmitting(p)}
+        onRecordUsage={(p) => setQuickUsage({ patient: p, medicineId: '' })}
+        onDelete={(p) => remove(p)}
+      />
+      <PatientForm
+        open={!!editing}
+        patient={editing?._id ? editing : null}
+        onClose={() => setEditing(null)}
+        onSaved={(updated) => {
+          if (updated && detail?._id === updated._id) setDetail(updated);
+          load();
+        }}
+      />
+      <ReadmitModal
+        open={!!readmitting}
+        patient={readmitting}
+        onClose={() => setReadmitting(null)}
+        onSaved={(updated) => {
+          if (updated && detail?._id === updated._id) setDetail(updated);
+          load();
+        }}
+      />
       <UsageForm
         open={!!quickUsage}
         patient={quickUsage?.patient}
