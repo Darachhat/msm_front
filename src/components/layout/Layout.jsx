@@ -1,9 +1,7 @@
 import {
   BookOpen,
   Check,
-  ChevronDown,
   ClipboardList,
-  Crown,
   FileText,
   LayoutDashboard,
   Menu,
@@ -19,6 +17,7 @@ import { usePreferences } from '@/app/PreferencesContext';
 import { LANGS } from '@/components/brand/Flags';
 import { notifyActivity, usage as usageApi } from '@/lib/backend';
 import { todayStr } from '@/lib/dates';
+import { useProfileMedia } from '@/lib/profileMedia';
 import NotificationBell from './NotificationBell';
 import PreferencesDrawer from './PreferencesDrawer';
 import ProfileDrawer from './ProfileDrawer';
@@ -44,14 +43,6 @@ function useDropdown() {
   return { open, setOpen, ref };
 }
 
-function initials(name = '') {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  const first = [...parts[0]][0] || '';
-  const last = parts.length > 1 ? [...parts[parts.length - 1]][0] || '' : '';
-  return (first + last).toUpperCase();
-}
-
 function LanguageMenu() {
   const { lang, setLang, tr } = useLang();
   const { open, setOpen, ref } = useDropdown();
@@ -61,12 +52,11 @@ function LanguageMenu() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition hover:bg-slate-100"
+        className="flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-slate-100 dark:hover:bg-slate-800"
         aria-label={tr('ប្ដូរភាសា', 'Change language')}
         aria-expanded={open}
       >
-        <current.Flag className="h-5 w-7 rounded-[3px] shadow-xs ring-1 ring-slate-200" />
-        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition ${open ? 'rotate-180' : ''}`} />
+        <current.Flag className="h-4.5 w-6.5 rounded-[3px] shadow-xs ring-1 ring-slate-200" />
       </button>
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
@@ -94,23 +84,17 @@ function LanguageMenu() {
 function UserMenu({ open, onOpen }) {
   const { user } = useAuth();
   const { tr } = useLang();
+  const { avatar } = useProfileMedia(user);
 
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="relative rounded-xl p-0.5 ring-2 ring-[var(--app-primary)]/70 transition hover:ring-[var(--app-primary-hover)] focus:outline-none focus-visible:ring-4"
+      className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-200 ring-2 ring-[var(--app-primary)] transition hover:ring-[var(--app-primary-hover)] focus:outline-none focus-visible:ring-4"
       aria-label={tr('គណនី', 'Account')}
       aria-expanded={open}
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--app-primary)] text-xs font-semibold text-white">
-        {initials(user?.fullName || user?.username)}
-      </span>
-      {user?.role?.isSystem && (
-        <span className="absolute -right-1 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-md bg-white shadow-xs">
-          <Crown className="h-3 w-3 text-[#DDAD01]" fill="#DDAD01" />
-        </span>
-      )}
+      <img src={avatar} alt={user?.fullName || user?.username || 'Profile'} className="h-full w-full object-cover" />
     </button>
   );
 }
@@ -153,13 +137,15 @@ export default function Layout() {
     return () => window.removeEventListener('msm:notifications', onEvent);
   }, [can, refreshAutoCount]);
 
+  const canSettings = ['users', 'roles', 'medicineTypes', 'shifts', 'paymentMethods', 'reportSettings', 'loginHistory'].some((m) => can(m));
+
   const nav = [
     { to: '/', icon: LayoutDashboard, label: tr('ផ្ទាំងគ្រប់គ្រង', 'Dashboard'), show: can('dashboard') },
     { to: '/patients', icon: Users, label: tr('អ្នកជំងឺ', 'Patients'), show: can('patients') },
     { to: '/usage', icon: ClipboardList, label: tr('ការប្រើប្រាស់', 'Usage'), show: can('usage'), badge: pendingAutoCount },
     { to: '/medicines', icon: Pill, label: tr('ឱសថ', 'Medicines'), show: can('medicines') },
     { to: '/reports', icon: FileText, label: tr('របាយការណ៍', 'Reports'), show: can('reports') },
-    { to: '/settings', icon: Settings, label: tr('ការកំណត់', 'Settings'), show: true },
+    { to: '/settings', icon: Settings, label: tr('ការកំណត់', 'Settings'), show: canSettings },
     { to: '/guide', icon: BookOpen, label: tr('មគ្គុទ្ទេសក៍', 'Guide'), show: true },
   ].filter((n) => n.show);
 

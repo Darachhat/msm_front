@@ -7,8 +7,8 @@ const ConfirmContext = createContext(null);
 const TONES = {
   danger: {
     icon: Trash2,
-    iconBg: 'bg-rose-100 text-rose-600',
-    btn: 'bg-rose-600 text-white hover:bg-rose-700',
+    iconBg: 'bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400',
+    btn: 'bg-red-600 text-white hover:bg-red-700',
   },
   warning: {
     icon: AlertTriangle,
@@ -50,19 +50,25 @@ export function ConfirmProvider({ children }) {
         confirmLabel: cfg.confirmLabel || tr('បញ្ជាក់', 'Confirm'),
         cancelLabel: cfg.cancelLabel || tr('បោះបង់', 'Cancel'),
         tone: cfg.tone || 'danger',
+        icon: cfg.icon || null,
       });
     });
   }, [tr]);
 
   useEffect(() => {
     if (!state) return undefined;
-    const onKey = (e) => e.key === 'Escape' && close(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        close(false);
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [state, close]);
 
   const tone = TONES[state?.tone] || TONES.danger;
-  const Icon = tone.icon;
+  const Icon = state?.icon || tone.icon;
 
   return (
     <ConfirmContext.Provider value={confirm}>
@@ -78,34 +84,43 @@ export function ConfirmProvider({ children }) {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200/80 motion-safe:animate-pop-in"
+            className="drawer-surface relative w-full max-w-[460px] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200/80 motion-safe:animate-pop-in"
           >
             <button
               type="button"
               onClick={() => close(false)}
-              className="btn-icon absolute top-3 right-3 text-slate-400 hover:text-slate-600"
+              className="btn-icon absolute top-4 right-4 rounded-full text-slate-400 hover:text-slate-600"
               aria-label={tr('បិទ', 'Close')}
             >
-              <X className="h-4 w-4" />
+              <X className="h-4.5 w-4.5" />
             </button>
 
-            <div className="flex flex-col items-center p-6 pb-5 sm:flex-row sm:items-start sm:gap-4">
-              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone.iconBg}`}>
+            <div className="flex items-start gap-4 px-6 pt-7 pb-6">
+              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${tone.iconBg}`}>
                 <Icon className="h-5 w-5" />
               </div>
-              <div className="mt-3 flex flex-col items-center text-center sm:mt-0 sm:items-start sm:pr-6 sm:text-left">
-                <h3 id={titleId} className="text-lg font-semibold text-slate-900">
+              <div className="min-w-0 flex-1 pr-7">
+                <h3 id={titleId} className="text-lg font-bold text-slate-900">
                   {state.title}
                 </h3>
-                {state.message && <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{state.message}</p>}
+                {state.message && <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{state.message}</p>}
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50 px-5 py-3.5">
-              <button type="button" className="btn-secondary" onClick={() => close(false)}>
+            <div className="flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/90 px-6 py-4 dark:border-slate-800 dark:bg-slate-900/60">
+              <button
+                type="button"
+                className="btn-secondary rounded-xl px-5 py-2.5 text-sm font-medium"
+                onClick={() => close(false)}
+              >
                 {state.cancelLabel}
               </button>
-              <button type="button" className={`btn ${tone.btn}`} onClick={() => close(true)} autoFocus>
+              <button
+                type="button"
+                className={`btn rounded-xl px-6 py-2.5 text-sm font-semibold shadow-xs ${tone.btn}`}
+                onClick={() => close(true)}
+                autoFocus
+              >
                 {state.confirmLabel}
               </button>
             </div>

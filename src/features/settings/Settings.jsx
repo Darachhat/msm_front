@@ -2,7 +2,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { PageHeader, Tabs } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useLang } from '@/app/LangContext';
-import Account from './Account';
 import LoginHistory from './LoginHistory';
 import MedicineTypes from './MedicineTypes';
 import PaymentMethods from './PaymentMethods';
@@ -24,8 +23,16 @@ export default function Settings() {
     can('paymentMethods') && { value: 'payment-methods', label: tr('ការបង់ប្រាក់', 'Payment methods'), el: <PaymentMethods /> },
     can('reportSettings') && { value: 'reports', label: tr('កំណត់របាយការណ៍', 'Report settings'), el: <ReportSettings /> },
     can('loginHistory') && { value: 'login-history', label: tr('ប្រវត្តិចូលប្រព័ន្ធ', 'Login history'), el: <LoginHistory /> },
-    { value: 'account', label: tr('គណនីរបស់ខ្ញុំ', 'My account'), el: <Account /> },
   ].filter(Boolean);
+
+  if (!tabs.length) {
+    return (
+      <div className="card p-10 text-center text-slate-500">
+        {tr('អ្នកមិនមានសិទ្ធិចូលមើលផ្នែកនេះទេ', 'You do not have permission to view this page.')}
+      </div>
+    );
+  }
+
   const current = tabs.find((t) => t.value === tab) || tabs[0];
   return (
     <div>
