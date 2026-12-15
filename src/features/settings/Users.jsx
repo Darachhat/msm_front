@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { users as usersApi } from '@/lib/backend';
@@ -75,39 +75,32 @@ export default function Users() {
           <table className="table">
             <thead>
               <tr>
-                <th>{tr('ឈ្មោះពេញ', 'Full name')}</th>
-                <th>{tr('ឈ្មោះអ្នកប្រើ', 'Username')}</th>
+                <th className="w-12">{tr('ល.រ', 'No.')}</th>
+                <th>{tr('អ្នកប្រើប្រាស់', 'User')}</th>
                 <th>{tr('តួនាទី', 'Role')}</th>
                 <th>{tr('ស្ថានភាព', 'Status')}</th>
                 <th>{tr('ចូលចុងក្រោយ', 'Last login')}</th>
-                <th></th>
+                <th className="w-10"></th>
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td className="font-medium">
-                    {u.fullName} {u.id === me.id && <Badge color="blue">{tr('អ្នក', 'You')}</Badge>}
-                  </td>
-                  <td>@{u.username}</td>
-                  <td>{u.role?.name}</td>
+              {users.map((u, idx) => (
+                <tr key={u.id} className={`cursor-pointer ${editing?.id && editing.id === u.id ? 'row-active' : ''}`} onClick={() => setEditing(u)}>
+                  <td className="text-xs text-slate-500 tabular-nums">{idx + 1}</td>
                   <td>
-                    <div className="flex flex-wrap gap-1">
-                      {u.isActive ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge color="red">{tr('បានបិទ', 'Disabled')}</Badge>}
+                    <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                      <span>{u.fullName}</span>
+                      {u.id === me.id && <Badge color="blue">{tr('អ្នក', 'You')}</Badge>}
                     </div>
+                    <div className="mt-0.5 text-xs text-slate-500">@{u.username}</div>
                   </td>
-                  <td className="text-sm text-slate-500">{fmtDateTime(u.lastLoginAt) || ''}</td>
-                  <td className="text-right whitespace-nowrap">
-                    {can('users', 'update') && (
-                      <button className="btn-icon" onClick={() => setEditing(u)} title={tr('កែប្រែ', 'Edit')}>
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                    )}
-                    {can('users', 'delete') && u.id !== me.id && (
-                      <button className="btn-icon hover:text-rose-600" onClick={() => remove(u)} title={tr('លុប', 'Delete')}>
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
+                  <td className="text-sm text-slate-700">{u.role?.name || '—'}</td>
+                  <td>
+                    {u.isActive ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge color="red">{tr('បានបិទ', 'Disabled')}</Badge>}
+                  </td>
+                  <td className="whitespace-nowrap text-xs text-slate-500 tabular-nums">{fmtDateTime(u.lastLoginAt) || '—'}</td>
+                  <td className="text-right text-slate-400">
+                    <ChevronRight className="ml-auto h-4 w-4" />
                   </td>
                 </tr>
               ))}
@@ -115,17 +108,30 @@ export default function Users() {
           </table>
         </div>
       )}
-      <UserForm user={editing} roles={roles} onClose={() => setEditing(null)} onSaved={load} isSelf={editing?.id === me.id} />
+      <UserForm
+        user={editing}
+        roles={roles}
+        canEdit={can('users', 'update')}
+        canDelete={can('users', 'delete')}
+        onClose={() => setEditing(null)}
+        onDelete={async (u) => {
+          setEditing(null);
+          await remove(u);
+        }}
+        onSaved={load}
+        isSelf={editing?.id === me.id}
+      />
     </div>
   );
 }
 
-function UserForm({ user, roles, onClose, onSaved, isSelf }) {
+function UserForm({ user, roles, canEdit, canDelete, onClose, onDelete, onSaved, isSelf }) {
   const { tr } = useLang();
   const toast = useToast();
   const [form, setForm] = useState({});
   const { minPasswordLength } = usePasswordPolicy();
   const isNew = !user?.id;
+  const readOnly = !isNew && !canEdit;
   const { errors, setErrors } = useFieldErrors();
 
   useEffect(() => {
@@ -158,21 +164,32 @@ function UserForm({ user, roles, onClose, onSaved, isSelf }) {
       open={!!user}
       onClose={onClose}
       size="sm"
-      title={isNew ? tr('បន្ថែមអ្នកប្រើ', 'Add user') : tr('កែប្រែអ្នកប្រើ', 'Edit user')}
+      title={isNew ? tr('បន្ថែមអ្នកប្រើ', 'Add user') : readOnly ? user?.fullName : tr('កែប្រែអ្នកប្រើ', 'Edit user')}
       footer={
-        <>
-          <button type="button" className="btn-secondary" onClick={onClose}>
-            {tr('បោះបង់', 'Cancel')}
-          </button>
-          <button className="btn-primary" form="user-form">
-            {tr('រក្សាទុក', 'Save')}
-          </button>
-        </>
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          {!isNew && canDelete && !isSelf ? (
+            <button type="button" className="btn-secondary text-rose-600 hover:bg-rose-50" onClick={() => onDelete?.(user)}>
+              <Trash2 className="h-4 w-4" /> {tr('លុបអ្នកប្រើ', 'Delete user')}
+            </button>
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              {readOnly ? tr('បិទ', 'Close') : tr('បោះបង់', 'Cancel')}
+            </button>
+            {!readOnly && (
+              <button className="btn-primary" form="user-form">
+                {tr('រក្សាទុក', 'Save')}
+              </button>
+            )}
+          </div>
+        </div>
       }
     >
       <form id="user-form" onSubmit={submit} className="space-y-4">
         <Field label={tr('ឈ្មោះពេញ', 'Full name')} required error={errors.fullName}>
-          <input className="input" value={form.fullName || ''} onChange={set('fullName')} placeholder={tr('បញ្ចូលឈ្មោះពេញ', 'Enter full name')} required maxLength={MAX.name} autoFocus />
+          <input className="input" value={form.fullName || ''} onChange={set('fullName')} placeholder={tr('បញ្ចូលឈ្មោះពេញ', 'Enter full name')} required maxLength={MAX.name} readOnly={readOnly} autoFocus />
         </Field>
         <Field
           label={tr('ឈ្មោះអ្នកប្រើ (សម្រាប់ចូល)', 'Username (for login)')}
@@ -197,7 +214,7 @@ function UserForm({ user, roles, onClose, onSaved, isSelf }) {
           <Select
             value={form.role || ''}
             onChange={(v) => setForm((f) => ({ ...f, role: v }))}
-            disabled={isSelf}
+            disabled={isSelf || readOnly}
             placeholder={tr('ជ្រើសរើសតួនាទី', 'Choose a role')}
             options={roles.map((r) => ({ value: r._id, label: r.name, hint: r.isSystem ? tr('សិទ្ធិពេញលេញ', 'Full access') : undefined }))}
           />
@@ -212,11 +229,11 @@ function UserForm({ user, roles, onClose, onSaved, isSelf }) {
               : tr('ទុកទទេ បើមិនប្តូរ (ការកំណត់ពាក្យសម្ងាត់ថ្មី នឹងចាកចេញពីឧបករណ៍ផ្សេងៗ)', 'Leave empty to keep the current one (a new password signs the user out everywhere)')
           }
         >
-          <input type="password" className="input" value={form.password || ''} onChange={set('password')} placeholder="••••••••" required={isNew} minLength={minPasswordLength} maxLength={MAX.password} autoComplete="new-password" />
+          <input type="password" className="input" value={form.password || ''} onChange={set('password')} placeholder="••••••••" required={isNew} minLength={minPasswordLength} maxLength={MAX.password} readOnly={readOnly} autoComplete="new-password" />
         </Field>
         {!isNew && !isSelf && (
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={!!form.isActive} onChange={set('isActive')} /> {tr('អនុញ្ញាតឱ្យចូលប្រព័ន្ធ', 'Account active (can sign in)')}
+            <input type="checkbox" checked={!!form.isActive} onChange={set('isActive')} disabled={readOnly} /> {tr('អនុញ្ញាតឱ្យចូលប្រព័ន្ធ', 'Account active (can sign in)')}
           </label>
         )}
       </form>

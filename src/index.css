@@ -342,6 +342,7 @@ html.dark .border-slate-100 {
 /* ---------- Printable report sheets (match the paper templates) ---------- */
 .report-sheet {
   @apply mx-auto bg-white! p-6 text-[14px] text-black!;
+  font-family: var(--font-sans);
 }
 .report-sheet .moul {
   font-family: var(--font-moul);
