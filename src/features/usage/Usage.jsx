@@ -248,6 +248,32 @@ export default function Usage() {
     );
   }, [data.items, search]);
 
+  const groupedRows = useMemo(() => {
+    const map = new Map();
+    for (const u of filteredItems) {
+      const day = (u.date || '').slice(0, 10);
+      const key = `${u.patient?._id || u._id}__${day}__${u.shift || ''}`;
+      let g = map.get(key);
+      if (!g) {
+        g = {
+          key,
+          patient: u.patient,
+          date: u.date,
+          shift: u.shift,
+          payment: u.payment,
+          doctors: [],
+          hasUnconfirmedAuto: false,
+          items: [],
+        };
+        map.set(key, g);
+      }
+      if (u.doctor && !g.doctors.includes(u.doctor)) g.doctors.push(u.doctor);
+      if (u.isAutoAssigned && !u.autoConfirmed) g.hasUnconfirmedAuto = true;
+      g.items.push(u);
+    }
+    return Array.from(map.values());
+  }, [filteredItems]);
+
   const hasFilters = !!(search || category || shift || payment);
   const usageReportCfg = reportTypeConfig('USAGE_LIST');
   const allowPrint = usageReportCfg?.allow_print !== false;
@@ -495,63 +521,85 @@ export default function Usage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredItems.map((u, idx) => {
-                    const pm = paymentBadgeInfo(u.payment);
+                  {groupedRows.map((g, idx) => {
+                    const pm = paymentBadgeInfo(g.payment);
                     const rowNo = (page - 1) * (data.limit || 50) + idx + 1;
-                    const medSub = [tr(...categoryLabelPair(u.medicine?.category)), u.note].filter(Boolean).join(' · ');
+                    const doctorText = g.doctors.length ? `${tr('គ្រូពេទ្យ', 'Dr.')}: ${g.doctors.join(', ')}` : '';
                     return (
                       <tr
-                        key={u._id}
-                        onClick={() => setEditingItem(u)}
-                        className={`cursor-pointer ${u.isAutoAssigned && !u.autoConfirmed ? 'bg-violet-50/35' : ''}`}
+                        key={g.key}
+                        onClick={() => setEditingItem(g.items[0])}
+                        className={`cursor-pointer ${g.hasUnconfirmedAuto ? 'bg-violet-50/35' : ''}`}
                       >
-                        <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
-                        <td className="whitespace-nowrap">
-                          {u.patient ? (
+                        <td className="align-top text-xs text-slate-500 tabular-nums">{rowNo}</td>
+                        <td className="align-top whitespace-nowrap">
+                          {g.patient ? (
                             <Link
                               className="text-sm font-medium text-slate-900 hover:text-[#1D2971] hover:underline"
-                              to={`/patients/${u.patient._id}`}
+                              to={`/patients/${g.patient._id}`}
                               onClick={(e) => e.stopPropagation()}
                             >
-                              {u.patient.name}
+                              {g.patient.name}
                             </Link>
                           ) : null}
-                          {(pm || u.doctor) && (
+                          {(pm || doctorText) && (
                             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                               {pm && (
                                 <span className={`inline-flex items-center font-medium ${PILL[pm.badge] || PILL.slate}`}>
                                   {pm.label}
                                 </span>
                               )}
-                              {pm && u.doctor && <span>·</span>}
-                              {u.doctor && <span>{tr('គ្រូពេទ្យ', 'Dr.')}: {u.doctor}</span>}
+                              {pm && doctorText && <span>·</span>}
+                              {doctorText && <span>{doctorText}</span>}
                             </div>
                           )}
                         </td>
-                        <td>
-                          <div className="text-sm font-medium text-slate-900">
-                            <span className="font-semibold text-[#1D2971] tabular-nums">{u.quantity}</span>{' '}
-                            <span className="font-normal text-slate-400">/</span>{' '}
-                            {medLabel(u.medicine)} {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
-                          </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                            <span>{medSub}</span>
-                            {u.isAutoAssigned && (
-                              <span
-                                className={`inline-flex items-center text-[11px] font-medium ${
-                                  u.autoConfirmed ? PILL.green : PILL.violet
-                                }`}
-                              >
-                                {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
-                              </span>
-                            )}
+                        <td className="align-top">
+                          <div className={g.items.length > 1 ? 'space-y-1.5' : ''}>
+                            {g.items.map((u) => {
+                              const medSub = [tr(...categoryLabelPair(u.medicine?.category)), u.note].filter(Boolean).join(' · ');
+                              return (
+                                <div
+                                  key={u._id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditingItem(u);
+                                  }}
+                                  className={
+                                    g.items.length > 1
+                                      ? '-mx-2 rounded-md px-2 py-1 transition hover:bg-slate-100/80'
+                                      : ''
+                                  }
+                                >
+                                  <div className="text-sm font-medium text-slate-900">
+                                    <span className="font-semibold text-[#1D2971] tabular-nums">{u.quantity}</span>{' '}
+                                    <span className="font-normal text-slate-400">/</span>{' '}
+                                    {medLabel(u.medicine)} {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
+                                  </div>
+                                  {(medSub || u.isAutoAssigned) && (
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                                      {medSub && <span>{medSub}</span>}
+                                      {u.isAutoAssigned && (
+                                        <span
+                                          className={`inline-flex items-center text-[11px] font-medium ${
+                                            u.autoConfirmed ? PILL.green : PILL.violet
+                                          }`}
+                                        >
+                                          {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
                           </div>
                         </td>
-                        <td className="whitespace-nowrap">
-                          <div className="text-sm text-slate-700 tabular-nums">{fmtDateTime(u.date)}</div>
-                          {u.shift && <div className="mt-0.5 text-xs text-slate-500">{shiftText(u.shift)}</div>}
+                        <td className="align-top whitespace-nowrap">
+                          <div className="text-sm text-slate-700 tabular-nums">{fmtDateTime(g.date)}</div>
+                          {g.shift && <div className="mt-0.5 text-xs text-slate-500">{shiftText(g.shift)}</div>}
                         </td>
-                        <td className="text-right text-slate-400">
+                        <td className="align-top text-right text-slate-400">
                           <ChevronRight className="ml-auto h-4 w-4" />
                         </td>
                       </tr>
