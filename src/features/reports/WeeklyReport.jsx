@@ -34,18 +34,21 @@ export default function WeeklyReport() {
 
   useEffect(() => {
     if (!data) return;
-    setReq(
-      Object.fromEntries(
-        data.rows.map((r) => [
+    const next = Object.fromEntries(
+      data.rows.map((r) => {
+        const savedReq = r.requested && r.requested > 0 ? r.requested : '';
+        const autoReq = r.used > 0 ? (savedReq && savedReq >= r.used ? savedReq : r.used) : savedReq;
+        return [
           r.medicine._id,
           {
-            requested: r.requested ?? (r.used > 0 ? r.used : ''),
+            requested: autoReq,
             provided: r.provided || '',
           },
-        ]),
-      ),
+        ];
+      }),
     );
-    setDirty(data.rows.some((r) => (r.requested === null || r.requested === undefined) && r.used > 0));
+    setReq(next);
+    setDirty(data.rows.some((r) => Number(next[r.medicine._id]?.requested || 0) !== Number(r.requested || 0)));
   }, [data]);
 
   const setCell = (id, field, value) => {
