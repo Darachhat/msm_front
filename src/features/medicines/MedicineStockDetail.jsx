@@ -102,7 +102,6 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
             </span>
             {statusBadge}
             {!medicine.isActive && <Badge>{tr('បានបិទ', 'Inactive')}</Badge>}
-            {medicine.code && <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-slate-500 ring-1 ring-slate-200">{medicine.code}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {can('medicines', 'update') && onEdit && (
