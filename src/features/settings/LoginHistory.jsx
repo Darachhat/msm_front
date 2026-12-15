@@ -5,6 +5,7 @@ import { loginHistory } from '@/lib/backend';
 import Select from '@/components/ui/Select';
 import { Badge, Empty, Loading, Pagination } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDateTime } from '@/lib/dates';
 
@@ -16,6 +17,8 @@ function device(ua = '') {
 
 export default function LoginHistory() {
   const { tr } = useLang();
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const toast = useToast();
   const [filters, setFilters] = useState({ search: '', status: '', from: '', to: '' });
   const [page, setPage] = useState(1);
@@ -73,8 +76,16 @@ export default function LoginHistory() {
             <thead>
               <tr>
                 <th>{tr('ពេលចូល', 'Login time')}</th>
-                <th>{tr('អ្នកប្រើ', 'User')}</th>
+                {isClassic ? (
+                  <>
+                    <th>{tr('ឈ្មោះពេញ', 'Full name')}</th>
+                    <th>{tr('ឈ្មោះអ្នកប្រើ', 'Username')}</th>
+                  </>
+                ) : (
+                  <th>{tr('អ្នកប្រើ', 'User')}</th>
+                )}
                 <th>{tr('លទ្ធផល', 'Result')}</th>
+                {isClassic && <th>{tr('មូលហេតុ', 'Reason')}</th>}
                 <th>IP</th>
                 <th>{tr('ឧបករណ៍', 'Device')}</th>
                 <th>{tr('ពេលចាកចេញ', 'Logout')}</th>
@@ -84,13 +95,22 @@ export default function LoginHistory() {
               {data.items.map((h) => (
                 <tr key={h._id}>
                   <td className="whitespace-nowrap text-sm text-slate-700 tabular-nums">{fmtDateTime(h.loginAt)}</td>
-                  <td>
-                    <div className="text-sm font-medium text-slate-900">{h.user?.fullName || h.username}</div>
-                    <div className="mt-0.5 text-xs text-slate-500">@{h.username}</div>
-                  </td>
+                  {isClassic ? (
+                    <>
+                      <td className="whitespace-nowrap text-sm font-medium text-slate-900">{h.user?.fullName || h.username}</td>
+                      <td className="whitespace-nowrap text-xs text-slate-600">@{h.username}</td>
+                    </>
+                  ) : (
+                    <td>
+                      <div className="text-sm font-medium text-slate-900">{h.user?.fullName || h.username}</div>
+                      <div className="mt-0.5 text-xs text-slate-500">@{h.username}</div>
+                    </td>
+                  )}
                   <td>
                     {h.status === 'SUCCESS' ? (
                       <Badge color="green">{tr('ជោគជ័យ', 'Success')}</Badge>
+                    ) : isClassic ? (
+                      <Badge color="red">{tr('បរាជ័យ', 'Failed')}</Badge>
                     ) : (
                       <span title={h.reason}>
                         <Badge color="red">{tr('បរាជ័យ', 'Failed')}</Badge>
@@ -98,6 +118,7 @@ export default function LoginHistory() {
                       </span>
                     )}
                   </td>
+                  {isClassic && <td className="text-xs text-slate-500">{h.reason || '—'}</td>}
                   <td className="text-sm text-slate-700 tabular-nums">{h.ip}</td>
                   <td className="text-xs text-slate-500" title={h.userAgent}>
                     {device(h.userAgent)}

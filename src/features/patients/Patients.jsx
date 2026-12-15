@@ -5,10 +5,11 @@ import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { dischargeTypes, notifyActivity, patients } from '@/lib/backend';
 import { useMedicines } from '@/components/pickers';
-import { Badge, Empty, Loading, PageHeader, Pagination } from '@/components/ui';
+import { Badge, Empty, Loading, PageHeader, Pagination, TableLayoutToggle } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDateTimePeriod } from '@/lib/dates';
 import { khNum } from '@/lib/khmer';
@@ -20,6 +21,8 @@ import UsageForm from '@/features/usage/UsageForm';
 export default function Patients() {
   const { tr } = useLang();
   const { can } = useAuth();
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const toast = useToast();
   const confirm = useConfirm();
   const [search, setSearch] = useState('');
@@ -202,6 +205,7 @@ export default function Patients() {
               </button>
             )}
           </div>
+          <TableLayoutToggle className="ml-auto" />
         </div>
 
         {loading ? (
@@ -212,18 +216,36 @@ export default function Patients() {
           <div className="overflow-x-auto">
             <table className="table">
               <thead>
-                <tr>
-                  <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
-                  <th>{tr('ភេទ / អាយុ', 'Sex / Age')}</th>
-                  <th>{tr('រោគវិនិច្ឆ័យ / ខេត្ត', 'Diagnosis / Province')}</th>
-                  <th>{tr('ថ្ងៃចូល / ចេញ', 'Dates')}</th>
-                  <th>{tr('ស្ថានភាព', 'Status')}</th>
-                  {canCreateUsage && <th>{tr('ប្រើឱសថញៀន', 'Use narcotic')}</th>}
-                  <th className="w-10"></th>
-                </tr>
+                {isClassic ? (
+                  <tr>
+                    <th className="w-12">{tr('ល.រ', 'No.')}</th>
+                    <th>{tr('លេខកូដ', 'Code')}</th>
+                    <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
+                    <th>{tr('លេខគ្រែ', 'Bed')}</th>
+                    <th>{tr('ភេទ', 'Sex')}</th>
+                    <th>{tr('អាយុ', 'Age')}</th>
+                    <th>{tr('រោគវិនិច្ឆ័យ', 'Diagnosis')}</th>
+                    <th>{tr('ខេត្ត', 'Province')}</th>
+                    <th>{tr('ថ្ងៃចូល', 'Date in')}</th>
+                    <th>{tr('ថ្ងៃចេញ', 'Date out')}</th>
+                    <th>{tr('ស្ថានភាព', 'Status')}</th>
+                    {canCreateUsage && <th>{tr('ប្រើឱសថញៀន', 'Use narcotic')}</th>}
+                    <th className="w-10"></th>
+                  </tr>
+                ) : (
+                  <tr>
+                    <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
+                    <th>{tr('ភេទ / អាយុ', 'Sex / Age')}</th>
+                    <th>{tr('រោគវិនិច្ឆ័យ / ខេត្ត', 'Diagnosis / Province')}</th>
+                    <th>{tr('ថ្ងៃចូល / ចេញ', 'Dates')}</th>
+                    <th>{tr('ស្ថានភាព', 'Status')}</th>
+                    {canCreateUsage && <th>{tr('ប្រើឱសថញៀន', 'Use narcotic')}</th>}
+                    <th className="w-10"></th>
+                  </tr>
+                )}
               </thead>
               <tbody>
-                {data.items.map((p) => {
+                {data.items.map((p, idx) => {
                   const sexLabel = p.sex === 'M' ? tr('ប្រុស', 'M') : tr('ស្រី', 'F');
                   const statusLabel =
                     p.status === 'ADMITTED'
@@ -231,6 +253,74 @@ export default function Patients() {
                       : p.dischargeType
                         ? tr(p.dischargeTypeNameKh || p.dischargeType, p.dischargeTypeName || p.dischargeType)
                         : tr('ចេញ', 'Discharged');
+                  const rowNo = (page - 1) * (data.limit || 10) + idx + 1;
+                  if (isClassic) {
+                    return (
+                      <tr key={p._id} className="cursor-pointer" onClick={() => setDetail(p)}>
+                        <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
+                        <td className="whitespace-nowrap text-xs text-slate-500 tabular-nums">{p.code || '—'}</td>
+                        <td className="whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <Link to={`/patients/${p._id}`} className="font-medium text-brand-700 hover:underline" onClick={(e) => e.stopPropagation()}>
+                              {p.name}
+                            </Link>
+                            {p.admissionCount > 1 && (
+                              <Badge color="blue">{tr(`លើកទី ${khNum(p.admissionCount)}`, `Visit #${p.admissionCount}`)}</Badge>
+                            )}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap text-xs text-slate-600 tabular-nums">{p.bedNo || '—'}</td>
+                        <td className="whitespace-nowrap text-xs text-slate-700">{sexLabel}</td>
+                        <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">{p.age ?? '—'}</td>
+                        <td className="max-w-44 truncate text-xs text-slate-800" title={p.diagnosis || ''}>{p.diagnosis || '—'}</td>
+                        <td className="whitespace-nowrap text-xs text-slate-500">{p.province || '—'}</td>
+                        <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">
+                          {fmtDateTimePeriod(p.dateIn, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM'))}
+                        </td>
+                        <td className="whitespace-nowrap text-xs text-slate-500 tabular-nums">
+                          {p.status !== 'ADMITTED' && p.dateOut ? fmtDateTimePeriod(p.dateOut, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM')) : '—'}
+                        </td>
+                        <td onClick={(e) => e.stopPropagation()}>
+                          {p.status === 'ADMITTED' && can('patients', 'update') ? (
+                            <Select
+                              className="w-44"
+                              icon={LogOut}
+                              disabled={savingId === p._id}
+                              value={p.dischargeType || ''}
+                              onChange={(v) => updateDischarge(p, v)}
+                              menuWidth={220}
+                              options={[
+                                { value: '', label: tr('កំពុងសម្រាកព្យាបាល', 'Admitted') },
+                                ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
+                              ]}
+                            />
+                          ) : (
+                            <Badge color={p.status === 'ADMITTED' ? 'green' : 'slate'}>{statusLabel}</Badge>
+                          )}
+                        </td>
+                        {canCreateUsage && (
+                          <td onClick={(e) => e.stopPropagation()}>
+                            {p.status === 'ADMITTED' && (
+                              <Select
+                                className="w-44"
+                                icon={Pill}
+                                value=""
+                                onChange={(medicineId) => {
+                                  if (medicineId) setQuickUsage({ patient: p, medicineId });
+                                }}
+                                placeholder={tr('ជ្រើសរើសឱសថញៀន...', 'Select narcotic...')}
+                                menuWidth={280}
+                                options={narcoticOptions}
+                              />
+                            )}
+                          </td>
+                        )}
+                        <td className="text-right text-slate-400">
+                          <ChevronRight className="ml-auto h-4 w-4" />
+                        </td>
+                      </tr>
+                    );
+                  }
                   return (
                     <tr key={p._id} className="cursor-pointer" onClick={() => setDetail(p)}>
                       <td className="whitespace-nowrap">

@@ -6,6 +6,7 @@ import { Badge, Field, Loading, Modal } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { ACTION_LABELS, MODULE_LABELS, useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
 import { MAX, roleSchema } from '@shared/schemas/index.js';
@@ -16,6 +17,8 @@ const ACTIONS = Object.keys(ACTION_LABELS);
 export default function Roles() {
   const { tr } = useLang();
   const { can } = useAuth();
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const toast = useToast();
   const confirm = useConfirm();
   const [roles, setRoles] = useState([]);
@@ -66,6 +69,7 @@ export default function Roles() {
             <tr>
               <th className="w-12">{tr('ល.រ', 'No.')}</th>
               <th>{tr('តួនាទី', 'Role')}</th>
+              {isClassic && <th>{tr('ការពិពណ៌នា', 'Description')}</th>}
               <th>{tr('អ្នកប្រើ', 'Users')}</th>
               <th>{tr('សិទ្ធិ', 'Permissions')}</th>
               <th className="w-10"></th>
@@ -75,13 +79,25 @@ export default function Roles() {
             {roles.map((r, idx) => (
               <tr key={r._id} className="cursor-pointer" onClick={() => setEditing(r)}>
                 <td className="text-xs text-slate-500 tabular-nums">{idx + 1}</td>
-                <td>
-                  <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
-                    <span>{r.name}</span>
-                    {r.isSystem && <Lock className="h-3.5 w-3.5 text-slate-400" />}
-                  </div>
-                  {r.description && <div className="mt-0.5 text-xs text-slate-500">{r.description}</div>}
-                </td>
+                {isClassic ? (
+                  <>
+                    <td className="whitespace-nowrap">
+                      <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                        <span>{r.name}</span>
+                        {r.isSystem && <Lock className="h-3.5 w-3.5 text-slate-400" />}
+                      </div>
+                    </td>
+                    <td className="text-xs text-slate-500">{r.description || '—'}</td>
+                  </>
+                ) : (
+                  <td>
+                    <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                      <span>{r.name}</span>
+                      {r.isSystem && <Lock className="h-3.5 w-3.5 text-slate-400" />}
+                    </div>
+                    {r.description && <div className="mt-0.5 text-xs text-slate-500">{r.description}</div>}
+                  </td>
+                )}
                 <td className="whitespace-nowrap text-sm text-slate-700 tabular-nums">
                   {r.userCount} {tr('អ្នកប្រើ', 'user(s)')}
                 </td>

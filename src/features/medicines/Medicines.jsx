@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryColor, categoryDefaultForm, medicineCategories, medicineForms, medicines as medicinesApi } from '@/lib/backend';
-import { Badge, Empty, Field, Loading, Modal, PageHeader, Pagination, Tabs, usePaged } from '@/components/ui';
+import { Badge, Empty, Field, Loading, Modal, PageHeader, Pagination, TableLayoutToggle, Tabs, usePaged } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import Select from '@/components/ui/Select';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDate } from '@/lib/dates';
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
@@ -18,6 +19,8 @@ import StockInForm from './StockInForm';
 export default function Medicines() {
   const { tr } = useLang();
   const { can } = useAuth();
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const toast = useToast();
   const confirm = useConfirm();
   const navigate = useNavigate();
@@ -196,6 +199,7 @@ export default function Medicines() {
                 </button>
               );
             })}
+            <TableLayoutToggle className="ml-auto" />
           </div>
         </div>
         {loading ? (
@@ -206,34 +210,69 @@ export default function Medicines() {
           <div className="overflow-x-auto">
             <table className="table">
               <thead>
-                <tr>
-                  <th className="w-14">
-                    <button type="button" onClick={() => toggleSort('order')} className="inline-flex items-center gap-1 hover:text-slate-900">
-                      {tr('ល.រ', 'No.')} <SortIcon col="order" />
-                    </button>
-                  </th>
-                  <th>
-                    <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-slate-900">
-                      {tr('ឱសថ', 'Medicine')} <SortIcon col="name" />
-                    </button>
-                  </th>
-                  <th className="text-right">
-                    <button type="button" onClick={() => toggleSort('usable')} className="ml-auto inline-flex items-center gap-1 hover:text-slate-900">
-                      {tr('ស្តុកប្រើបាន', 'Usable stock')} <SortIcon col="usable" />
-                    </button>
-                  </th>
-                  <th>
-                    <button type="button" onClick={() => toggleSort('nearestExpiry')} className="inline-flex items-center gap-1 hover:text-slate-900">
-                      {tr('ផុតកំណត់ / ឡូត៍', 'Expiry / Batches')} <SortIcon col="nearestExpiry" />
-                    </button>
-                  </th>
-                  <th>
-                    <button type="button" onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-slate-900">
-                      {tr('ស្ថានភាព', 'Status')} <SortIcon col="status" />
-                    </button>
-                  </th>
-                  <th className="w-10"></th>
-                </tr>
+                {isClassic ? (
+                  <tr>
+                    <th className="w-14">
+                      <button type="button" onClick={() => toggleSort('order')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                        {tr('ល.រ', 'No.')} <SortIcon col="order" />
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                        {tr('ឱសថ', 'Medicine')} <SortIcon col="name" />
+                      </button>
+                    </th>
+                    <th>{tr('កម្រិត', 'Strength')}</th>
+                    <th>{tr('ទម្រង់', 'Form')}</th>
+                    <th className="text-right">
+                      <button type="button" onClick={() => toggleSort('usable')} className="ml-auto inline-flex items-center gap-1 hover:text-slate-900">
+                        {tr('ស្តុកប្រើបាន', 'Usable stock')} <SortIcon col="usable" />
+                      </button>
+                    </th>
+                    <th className="text-right">{tr('អប្បបរមា', 'Min')}</th>
+                    <th>
+                      <button type="button" onClick={() => toggleSort('nearestExpiry')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                        {tr('ផុតកំណត់', 'Expiry')} <SortIcon col="nearestExpiry" />
+                      </button>
+                    </th>
+                    <th className="text-right">{tr('ឡូត៍', 'Batches')}</th>
+                    <th>
+                      <button type="button" onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                        {tr('ស្ថានភាព', 'Status')} <SortIcon col="status" />
+                      </button>
+                    </th>
+                    <th className="w-10"></th>
+                  </tr>
+                ) : (
+                  <tr>
+                    <th className="w-14">
+                      <button type="button" onClick={() => toggleSort('order')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                        {tr('ល.រ', 'No.')} <SortIcon col="order" />
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                        {tr('ឱសថ', 'Medicine')} <SortIcon col="name" />
+                      </button>
+                    </th>
+                    <th className="text-right">
+                      <button type="button" onClick={() => toggleSort('usable')} className="ml-auto inline-flex items-center gap-1 hover:text-slate-900">
+                        {tr('ស្តុកប្រើបាន', 'Usable stock')} <SortIcon col="usable" />
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" onClick={() => toggleSort('nearestExpiry')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                        {tr('ផុតកំណត់ / ឡូត៍', 'Expiry / Batches')} <SortIcon col="nearestExpiry" />
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                        {tr('ស្ថានភាព', 'Status')} <SortIcon col="status" />
+                      </button>
+                    </th>
+                    <th className="w-10"></th>
+                  </tr>
+                )}
               </thead>
               <tbody>
                 {pageRows.map((m) => {
@@ -241,6 +280,32 @@ export default function Medicines() {
                   const pct = m.minStock > 0 ? Math.min(100, Math.round((usable / (m.minStock * 2)) * 100)) : usable > 0 ? 100 : 0;
                   const barColor = m.status === 'OUT' ? 'bg-rose-500' : m.status === 'LOW' ? 'bg-amber-400' : 'bg-emerald-500';
                   const medSub = [m.form, m.note].filter(Boolean).join(' · ');
+                  if (isClassic) {
+                    return (
+                      <tr key={m._id} className={`cursor-pointer ${m.isActive ? '' : 'opacity-50'}`} onClick={() => setDetail(m)}>
+                        <td className="text-xs text-slate-500 tabular-nums">{m.order}</td>
+                        <td className="whitespace-nowrap text-sm font-medium text-slate-900">{m.name}</td>
+                        <td className="whitespace-nowrap text-xs text-slate-600">{m.strength || '—'}</td>
+                        <td className="whitespace-nowrap text-xs text-slate-600">{m.form || '—'}</td>
+                        <td className="text-right text-sm font-semibold text-slate-900 tabular-nums">{usable}</td>
+                        <td className="text-right text-xs text-slate-500 tabular-nums">{m.minStock}</td>
+                        <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">
+                          {m.nearestExpiry ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              {fmtDate(m.nearestExpiry)} <ExpiryBadge date={m.nearestExpiry} />
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className="text-right text-xs text-slate-600 tabular-nums">{m.batches || 0}</td>
+                        <td>{statusBadge(m)}</td>
+                        <td className="text-right text-slate-400">
+                          <ChevronRight className="ml-auto h-4 w-4" />
+                        </td>
+                      </tr>
+                    );
+                  }
                   return (
                     <tr key={m._id} className={`cursor-pointer ${m.isActive ? '' : 'opacity-50'}`} onClick={() => setDetail(m)}>
                       <td className="text-xs text-slate-500 tabular-nums">{m.order}</td>

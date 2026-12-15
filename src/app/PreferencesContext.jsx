@@ -101,12 +101,14 @@ const DEFAULTS = {
   style: 'navy',
   fontSize: 'sm', // 'xs' (13px) | 'sm' (16px) | 'md' (20px) | 'lg' (24px)
   menuType: 'compact', // 'compact' | 'expanded' | 'top'
+  tableLayout: 'compact', // 'compact' | 'classic'
 };
 
 const VALID_THEMES = new Set(['light', 'system', 'dark']);
 const VALID_STYLES = new Set(STYLE_THEMES.map((s) => s.id));
 const VALID_FONT_SIZES = new Set(['xs', 'sm', 'md', 'lg']);
 const VALID_MENU_TYPES = new Set(['compact', 'expanded', 'top']);
+const VALID_TABLE_LAYOUTS = new Set(['compact', 'classic']);
 
 function readPrefs() {
   try {
@@ -118,6 +120,7 @@ function readPrefs() {
       style: VALID_STYLES.has(parsed?.style) ? parsed.style : DEFAULTS.style,
       fontSize: VALID_FONT_SIZES.has(parsed?.fontSize) ? parsed.fontSize : DEFAULTS.fontSize,
       menuType: VALID_MENU_TYPES.has(parsed?.menuType) ? parsed.menuType : DEFAULTS.menuType,
+      tableLayout: VALID_TABLE_LAYOUTS.has(parsed?.tableLayout) ? parsed.tableLayout : DEFAULTS.tableLayout,
     };
   } catch {
     return DEFAULTS;
@@ -169,6 +172,7 @@ export function PreferencesProvider({ children }) {
       setStyle: (v) => updatePref('style', v),
       setFontSize: (v) => updatePref('fontSize', v),
       setMenuType: (v) => updatePref('menuType', v),
+      setTableLayout: (v) => updatePref('tableLayout', v),
     }),
     [prefs, updatePref],
   );

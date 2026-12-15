@@ -7,6 +7,7 @@ import Select from '@/components/ui/Select';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
 import {
@@ -21,6 +22,8 @@ const PRESET_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#7c3aed', '#db2777', '#
 export default function MedicineTypes() {
   const { tr } = useLang();
   const { can } = useAuth();
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const toast = useToast();
   const confirm = useConfirm();
   const [cats, setCats] = useState([]);
@@ -121,7 +124,14 @@ export default function MedicineTypes() {
             <thead>
               <tr>
                 <th className="w-12">{tr('ល.រ', 'No.')}</th>
-                <th>{tr('ប្រភេទឱសថ', 'Medicine type')}</th>
+                {isClassic ? (
+                  <>
+                    <th>{tr('ឈ្មោះ (ខ្មែរ)', 'Name (Khmer)')}</th>
+                    <th>{tr('ឈ្មោះ (អង់គ្លេស)', 'Name (English)')}</th>
+                  </>
+                ) : (
+                  <th>{tr('ប្រភេទឱសថ', 'Medicine type')}</th>
+                )}
                 <th className="text-right">{tr('ចំនួនឱសថ', 'Medicines')}</th>
                 <th>{tr('លក្ខណៈ', 'Rules')}</th>
                 <th>{tr('ស្ថានភាព', 'Status')}</th>
@@ -132,13 +142,25 @@ export default function MedicineTypes() {
               {cats.map((c) => (
                 <tr key={c.id} className={c.status_code === 'ACTIVE' ? '' : 'opacity-50'}>
                   <td className="text-xs text-slate-500 tabular-nums">{c.record_order}</td>
-                  <td>
-                    <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ backgroundColor: c.color || '#64748b' }} />
-                      <span>{c.name_kh}</span>
-                    </div>
-                    {c.name && <div className="mt-0.5 pl-4.5 text-xs text-slate-500">{c.name}</div>}
-                  </td>
+                  {isClassic ? (
+                    <>
+                      <td className="whitespace-nowrap">
+                        <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ backgroundColor: c.color || '#64748b' }} />
+                          <span>{c.name_kh}</span>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap text-xs text-slate-600">{c.name || '—'}</td>
+                    </>
+                  ) : (
+                    <td>
+                      <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ backgroundColor: c.color || '#64748b' }} />
+                        <span>{c.name_kh}</span>
+                      </div>
+                      {c.name && <div className="mt-0.5 pl-4.5 text-xs text-slate-500">{c.name}</div>}
+                    </td>
+                  )}
                   <td className="text-right text-sm font-medium text-slate-900 tabular-nums">{c.medicine_count}</td>
                   <td className="space-x-1">
                     {c.is_narcotic && <Badge color="violet">{tr('សារធាតុញៀន', 'Narcotic')}</Badge>}
@@ -199,7 +221,14 @@ export default function MedicineTypes() {
             <thead>
               <tr>
                 <th className="w-12">{tr('ល.រ', 'No.')}</th>
-                <th>{tr('ទម្រង់ឱសថ', 'Form')}</th>
+                {isClassic ? (
+                  <>
+                    <th>{tr('ឈ្មោះ (អង់គ្លេស)', 'Name (English)')}</th>
+                    <th>{tr('ឈ្មោះ (ខ្មែរ)', 'Name (Khmer)')}</th>
+                  </>
+                ) : (
+                  <th>{tr('ទម្រង់ឱសថ', 'Form')}</th>
+                )}
                 <th>{tr('ឯកតា', 'Unit')}</th>
                 <th className="text-right">{tr('ចំនួនឱសថ', 'Medicines')}</th>
                 <th>{tr('ស្ថានភាព', 'Status')}</th>
@@ -210,10 +239,17 @@ export default function MedicineTypes() {
               {forms.map((f) => (
                 <tr key={f.id} className={f.status_code === 'ACTIVE' ? '' : 'opacity-50'}>
                   <td className="text-xs text-slate-500 tabular-nums">{f.record_order}</td>
-                  <td>
-                    <div className="text-sm font-medium text-slate-900">{f.name}</div>
-                    {f.name_kh && <div className="mt-0.5 text-xs text-slate-500">{f.name_kh}</div>}
-                  </td>
+                  {isClassic ? (
+                    <>
+                      <td className="whitespace-nowrap text-sm font-medium text-slate-900">{f.name}</td>
+                      <td className="whitespace-nowrap text-xs text-slate-600">{f.name_kh || '—'}</td>
+                    </>
+                  ) : (
+                    <td>
+                      <div className="text-sm font-medium text-slate-900">{f.name}</div>
+                      {f.name_kh && <div className="mt-0.5 text-xs text-slate-500">{f.name_kh}</div>}
+                    </td>
+                  )}
                   <td className="text-sm text-slate-700">{f.unit_label || '—'}</td>
                   <td className="text-right text-sm font-medium text-slate-900 tabular-nums">{f.medicine_count}</td>
                   <td>

@@ -4,11 +4,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryColor, categoryLabelPair, medicineCategories, notifyActivity, paymentMethod, paymentMethods, reportTypeConfig, shiftLabelPair, shifts, usage as usageApi } from '@/lib/backend';
 import { medLabel, PeriodPicker } from '@/components/pickers';
-import { Empty, Loading, PageHeader, Pagination } from '@/components/ui';
+import { Empty, Loading, PageHeader, Pagination, TableLayoutToggle } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import Select from '@/components/ui/Select';
 import { useConfirm } from '@/app/ConfirmContext';
 import { PAYMENT_LABELS, useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDate, fmtDateTime, fmtTime, periodRange, todayStr } from '@/lib/dates';
 import { exportTableToExcel } from '@/lib/exportExcel';
@@ -52,21 +53,8 @@ export default function Usage() {
   const [exportRows, setExportRows] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState(() => new Set());
-  const [viewMode, setViewMode] = useState(() => {
-    try {
-      return localStorage.getItem('msm_usage_view_mode') === 'flat' ? 'flat' : 'grouped';
-    } catch {
-      return 'grouped';
-    }
-  });
-  const changeViewMode = (mode) => {
-    setViewMode(mode);
-    try {
-      localStorage.setItem('msm_usage_view_mode', mode);
-    } catch {
-      /* ignore */
-    }
-  };
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const printTableRef = useRef(null);
   const autoCheckedDateRef = useRef('');
 
@@ -538,31 +526,12 @@ export default function Usage() {
               <span>
                 {tr('ចំនួនសរុប', 'Total qty')}: <strong className="text-slate-800 tabular-nums">{shownQty}</strong>
               </span>
-              {viewMode === 'grouped' && multiRowKeys.length > 0 && (
+              {!isClassic && multiRowKeys.length > 0 && (
                 <button type="button" className="font-medium text-[#1D2971] hover:underline" onClick={toggleExpandAll}>
                   {allExpanded ? tr('បង្រួមទាំងអស់', 'Collapse all') : tr('ពង្រីកទាំងអស់', 'Expand all')}
                 </button>
               )}
-              <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
-                <button
-                  type="button"
-                  onClick={() => changeViewMode('grouped')}
-                  className={`rounded-md px-2.5 py-1 text-xs transition ${
-                    viewMode === 'grouped' ? 'bg-[var(--app-primary,#1D2971)] font-medium text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  {tr('តាមអ្នកជំងឺ', 'Grouped')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => changeViewMode('flat')}
-                  className={`rounded-md px-2.5 py-1 text-xs transition ${
-                    viewMode === 'flat' ? 'bg-[var(--app-primary,#1D2971)] font-medium text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  {tr('១ ជួរ ១ មុខ', '1 row / item')}
-                </button>
-              </div>
+              <TableLayoutToggle />
             </div>
           </div>
 
@@ -574,20 +543,34 @@ export default function Usage() {
             <div className="overflow-x-auto">
               <table className="table">
                 <thead>
-                  <tr>
-                    <th className="w-12">{tr('ល.រ', 'No.')}</th>
-                    <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
-                    <th>{tr('ចំនួន / ឱសថ', 'Qty / Medicine')}</th>
-                    <th>{tr('កាលបរិច្ឆេទ', 'Date')}</th>
-                    <th className="w-10"></th>
-                  </tr>
+                  {isClassic ? (
+                    <tr>
+                      <th className="w-12">{tr('ល.រ', 'No.')}</th>
+                      <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
+                      <th>{tr('ការបង់ប្រាក់', 'Payment')}</th>
+                      <th>{tr('គ្រូពេទ្យ', 'Doctor')}</th>
+                      <th>{tr('ឱសថ', 'Medicine')}</th>
+                      <th>{tr('ប្រភេទ', 'Category')}</th>
+                      <th className="text-right">{tr('ចំនួន', 'Qty')}</th>
+                      <th>{tr('កាលបរិច្ឆេទ', 'Date')}</th>
+                      <th>{tr('វេន', 'Shift')}</th>
+                      <th className="w-10"></th>
+                    </tr>
+                  ) : (
+                    <tr>
+                      <th className="w-12">{tr('ល.រ', 'No.')}</th>
+                      <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
+                      <th>{tr('ចំនួន / ឱសថ', 'Qty / Medicine')}</th>
+                      <th>{tr('កាលបរិច្ឆេទ', 'Date')}</th>
+                      <th className="w-10"></th>
+                    </tr>
+                  )}
                 </thead>
                 <tbody>
-                  {viewMode === 'flat'
+                  {isClassic
                     ? filteredItems.map((u, idx) => {
                         const pm = paymentBadgeInfo(u.payment);
                         const rowNo = (page - 1) * (data.limit || 50) + idx + 1;
-                        const medSub = [tr(...categoryLabelPair(u.medicine?.category)), u.note].filter(Boolean).join(' · ');
                         return (
                           <tr
                             key={u._id}
@@ -604,49 +587,21 @@ export default function Usage() {
                                 >
                                   {u.patient.name}
                                 </Link>
-                              ) : null}
-                              {(pm || u.doctor) && (
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                                  {pm && (
-                                    <span className={`inline-flex items-center font-medium ${PILL[pm.badge] || PILL.slate}`}>
-                                      {pm.label}
-                                    </span>
-                                  )}
-                                  {pm && u.doctor && <span>·</span>}
-                                  {u.doctor && (
-                                    <span>
-                                      {tr('គ្រូពេទ្យ', 'Dr.')}: {u.doctor}
-                                    </span>
-                                  )}
-                                </div>
+                              ) : (
+                                '—'
                               )}
                             </td>
-                            <td>
-                              <div className="text-sm font-medium text-slate-900">
-                                <span className="font-semibold text-[#1D2971] tabular-nums">{u.quantity}</span>{' '}
-                                <span className="font-normal text-slate-400">/</span>{' '}
-                                {medLabel(u.medicine)}{' '}
-                                {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
-                              </div>
-                              {(medSub || u.isAutoAssigned) && (
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                                  {medSub && <span>{medSub}</span>}
-                                  {u.isAutoAssigned && (
-                                    <span
-                                      className={`inline-flex items-center text-[11px] font-medium ${
-                                        u.autoConfirmed ? PILL.green : PILL.violet
-                                      }`}
-                                    >
-                                      {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
+                            <td className="whitespace-nowrap text-xs">
+                              {pm ? <span className={`font-medium ${PILL[pm.badge] || PILL.slate}`}>{pm.label}</span> : <span className="text-slate-400">—</span>}
                             </td>
-                            <td className="whitespace-nowrap">
-                              <div className="text-sm text-slate-700 tabular-nums">{fmtDateTime(u.date)}</div>
-                              {u.shift && <div className="mt-0.5 text-xs text-slate-500">{shiftText(u.shift)}</div>}
+                            <td className="whitespace-nowrap text-xs text-slate-600">{u.doctor || '—'}</td>
+                            <td className="whitespace-nowrap text-sm font-medium text-slate-900">
+                              {medLabel(u.medicine)} {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
                             </td>
+                            <td className="whitespace-nowrap text-xs text-slate-600">{tr(...categoryLabelPair(u.medicine?.category))}</td>
+                            <td className="text-right text-sm font-semibold text-[#1D2971] tabular-nums">{u.quantity}</td>
+                            <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">{fmtDateTime(u.date)}</td>
+                            <td className="whitespace-nowrap text-xs text-slate-600">{u.shift ? shiftText(u.shift) : '—'}</td>
                             <td className="text-right text-slate-400">
                               <div className="flex items-center justify-end gap-1">
                                 {can('usage', 'create') && u.patient?._id && !u.patient?.isDischarged && (

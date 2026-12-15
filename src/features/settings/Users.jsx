@@ -7,6 +7,7 @@ import { Badge, Empty, Field, Loading, Modal } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 import usePasswordPolicy from '@/features/auth/usePasswordPolicy';
 import { fmtDateTime } from '@/lib/dates';
@@ -16,6 +17,8 @@ import { MAX, userCreateSchema, userUpdateSchema } from '@shared/schemas/index.j
 export default function Users() {
   const { tr } = useLang();
   const { can, user: me } = useAuth();
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const toast = useToast();
   const confirm = useConfirm();
   const [users, setUsers] = useState([]);
@@ -76,7 +79,14 @@ export default function Users() {
             <thead>
               <tr>
                 <th className="w-12">{tr('ល.រ', 'No.')}</th>
-                <th>{tr('អ្នកប្រើប្រាស់', 'User')}</th>
+                {isClassic ? (
+                  <>
+                    <th>{tr('ឈ្មោះពេញ', 'Full name')}</th>
+                    <th>{tr('ឈ្មោះអ្នកប្រើ', 'Username')}</th>
+                  </>
+                ) : (
+                  <th>{tr('អ្នកប្រើប្រាស់', 'User')}</th>
+                )}
                 <th>{tr('តួនាទី', 'Role')}</th>
                 <th>{tr('ស្ថានភាព', 'Status')}</th>
                 <th>{tr('ចូលចុងក្រោយ', 'Last login')}</th>
@@ -87,13 +97,25 @@ export default function Users() {
               {users.map((u, idx) => (
                 <tr key={u.id} className={`cursor-pointer ${editing?.id && editing.id === u.id ? 'row-active' : ''}`} onClick={() => setEditing(u)}>
                   <td className="text-xs text-slate-500 tabular-nums">{idx + 1}</td>
-                  <td>
-                    <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
-                      <span>{u.fullName}</span>
-                      {u.id === me.id && <Badge color="blue">{tr('អ្នក', 'You')}</Badge>}
-                    </div>
-                    <div className="mt-0.5 text-xs text-slate-500">@{u.username}</div>
-                  </td>
+                  {isClassic ? (
+                    <>
+                      <td className="whitespace-nowrap">
+                        <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                          <span>{u.fullName}</span>
+                          {u.id === me.id && <Badge color="blue">{tr('អ្នក', 'You')}</Badge>}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap text-xs text-slate-600">@{u.username}</td>
+                    </>
+                  ) : (
+                    <td>
+                      <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                        <span>{u.fullName}</span>
+                        {u.id === me.id && <Badge color="blue">{tr('អ្នក', 'You')}</Badge>}
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500">@{u.username}</div>
+                    </td>
+                  )}
                   <td className="text-sm text-slate-700">{u.role?.name || '—'}</td>
                   <td>
                     {u.isActive ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge color="red">{tr('បានបិទ', 'Disabled')}</Badge>}

@@ -13,6 +13,7 @@ import {
   PanelLeft,
   PanelTop,
   Sun,
+  Table2,
   X,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -121,7 +122,7 @@ function StylePreviewCard({ item, active, label, onSelect }) {
 export default function PreferencesDrawer({ open, onClose }) {
   const titleId = useId();
   const { lang, setLang, tr } = useLang();
-  const { theme, setTheme, style, setStyle, fontSize, setFontSize, menuType, setMenuType } = usePreferences();
+  const { theme, setTheme, style, setStyle, fontSize, setFontSize, menuType, setMenuType, tableLayout, setTableLayout } = usePreferences();
 
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [styleExpanded, setStyleExpanded] = useState(false);
@@ -419,6 +420,42 @@ export default function PreferencesDrawer({ open, onClose }) {
                       }`}
                     >
                       <Icon className="h-4 w-4" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 5b. Table layout */}
+            <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+              <div className="flex items-center gap-3 text-sm font-medium text-slate-700">
+                <Table2 className="h-4.5 w-4.5 text-slate-500" />
+                <span>{tr('ទម្រង់តារាង', 'Table layout')}</span>
+              </div>
+              <div
+                role="radiogroup"
+                aria-label={tr('ទម្រង់តារាង', 'Table layout')}
+                className="flex items-center gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+              >
+                {[
+                  { id: 'compact', label: tr('សង្ខេប', 'Compact') },
+                  { id: 'classic', label: tr('តារាងពេញ', 'Columns') },
+                ].map(({ id, label }) => {
+                  const active = tableLayout === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setTableLayout(id)}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                        active
+                          ? 'bg-white text-[var(--app-primary)] shadow-xs dark:bg-slate-700 dark:text-white'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {label}
                     </button>
                   );
                 })}

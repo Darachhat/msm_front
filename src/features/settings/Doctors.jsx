@@ -7,11 +7,14 @@ import Select from '@/components/ui/Select';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 
 export default function Doctors() {
   const { tr } = useLang();
   const { can } = useAuth();
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const toast = useToast();
   const confirm = useConfirm();
   const [rows, setRows] = useState([]);
@@ -92,7 +95,14 @@ export default function Doctors() {
           <thead>
             <tr>
               <th className="w-12">{tr('ល.រ', 'No.')}</th>
-              <th>{tr('គ្រូពេទ្យ', 'Doctor')}</th>
+              {isClassic ? (
+                <>
+                  <th>{tr('គោត្តនាម និង នាម (ខ្មែរ)', 'Name (Khmer)')}</th>
+                  <th>{tr('ឈ្មោះអង់គ្លេស', 'Name (English)')}</th>
+                </>
+              ) : (
+                <th>{tr('គ្រូពេទ្យ', 'Doctor')}</th>
+              )}
               <th>{tr('ភេទ', 'Sex')}</th>
               <th>{tr('ស្ថានភាព', 'Status')}</th>
               <th className="w-24"></th>
@@ -102,10 +112,17 @@ export default function Doctors() {
             {rows.map((d) => (
               <tr key={d.id} className={d.status_code !== 'ACTIVE' ? 'opacity-50' : ''}>
                 <td className="tabular-nums text-slate-500">{d.record_order}</td>
-                <td>
-                  <div className="font-medium text-slate-900">{d.name_kh}</div>
-                  {d.name && d.name !== d.name_kh && <div className="text-xs text-slate-500">{d.name}</div>}
-                </td>
+                {isClassic ? (
+                  <>
+                    <td className="whitespace-nowrap font-medium text-slate-900">{d.name_kh}</td>
+                    <td className="whitespace-nowrap text-xs text-slate-600">{d.name || '—'}</td>
+                  </>
+                ) : (
+                  <td>
+                    <div className="font-medium text-slate-900">{d.name_kh}</div>
+                    {d.name && d.name !== d.name_kh && <div className="text-xs text-slate-500">{d.name}</div>}
+                  </td>
+                )}
                 <td>
                   {d.sex === 'F' ? (
                     <Badge color="violet">{tr('ស (ស្រី)', 'Female')}</Badge>

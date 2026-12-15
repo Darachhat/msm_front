@@ -7,6 +7,7 @@ import Select from '@/components/ui/Select';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 
 const BADGE_COLORS = [
@@ -21,6 +22,8 @@ const BADGE_COLORS = [
 export default function PaymentMethods() {
   const { tr } = useLang();
   const { can } = useAuth();
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const toast = useToast();
   const confirm = useConfirm();
   const [rows, setRows] = useState([]);
@@ -104,7 +107,15 @@ export default function PaymentMethods() {
           <thead>
             <tr>
               <th className="w-12">{tr('ល.រ', 'No.')}</th>
-              <th>{tr('ការបង់ប្រាក់', 'Payment method')}</th>
+              {isClassic ? (
+                <>
+                  <th>{tr('ឈ្មោះ (ខ្មែរ)', 'Name (Khmer)')}</th>
+                  <th>{tr('ឈ្មោះ (អង់គ្លេស)', 'Name (English)')}</th>
+                  <th>{tr('ការណែនាំ', 'Hint')}</th>
+                </>
+              ) : (
+                <th>{tr('ការបង់ប្រាក់', 'Payment method')}</th>
+              )}
               <th>{tr('ពណ៌', 'Color')}</th>
               <th className="text-right">{tr('ចំនួនប្រើប្រាស់', 'Records')}</th>
               <th>{tr('ស្ថានភាព', 'Status')}</th>
@@ -117,10 +128,18 @@ export default function PaymentMethods() {
               return (
                 <tr key={pm.id} className={pm.status_code === 'ACTIVE' ? '' : 'opacity-50'}>
                   <td className="text-xs text-slate-500 tabular-nums">{pm.record_order}</td>
-                  <td>
-                    <div className="text-sm font-medium text-slate-900">{pm.name_kh}</div>
-                    {sub && <div className="mt-0.5 text-xs text-slate-500">{sub}</div>}
-                  </td>
+                  {isClassic ? (
+                    <>
+                      <td className="whitespace-nowrap text-sm font-medium text-slate-900">{pm.name_kh}</td>
+                      <td className="whitespace-nowrap text-xs text-slate-600">{pm.name || '—'}</td>
+                      <td className="text-xs text-slate-500">{pm.hint_kh || pm.hint || '—'}</td>
+                    </>
+                  ) : (
+                    <td>
+                      <div className="text-sm font-medium text-slate-900">{pm.name_kh}</div>
+                      {sub && <div className="mt-0.5 text-xs text-slate-500">{sub}</div>}
+                    </td>
+                  )}
                   <td>
                     <Badge color={pm.badge_color || 'slate'}>{tr(pm.name_kh, pm.name)}</Badge>
                   </td>

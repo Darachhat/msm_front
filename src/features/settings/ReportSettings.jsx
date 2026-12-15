@@ -5,11 +5,14 @@ import { loadReference, reportSettings } from '@/lib/backend';
 import { Loading } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 
 export default function ReportSettings() {
   const { tr } = useLang();
   const { can } = useAuth();
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const toast = useToast();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -124,6 +127,7 @@ export default function ReportSettings() {
           <thead>
             <tr>
               <th>{tr('របាយការណ៍', 'Report')}</th>
+              {isClassic && <th>{tr('ការពិពណ៌នា', 'Description')}</th>}
               <th className="w-40">{tr('ម៉ោងចាប់ផ្តើម (UTC+7)', 'Start time (UTC+7)')}</th>
               <th className="w-28 text-center">{tr('បោះពុម្ព', 'Print')}</th>
               <th className="w-28 text-center">Excel</th>
@@ -133,10 +137,17 @@ export default function ReportSettings() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.code}>
-                <td>
-                  <div className="text-sm font-medium text-slate-900">{tr(r.name_kh || r.name, r.name)}</div>
-                  {r.description && <div className="mt-0.5 text-xs text-slate-500">{r.description}</div>}
-                </td>
+                {isClassic ? (
+                  <>
+                    <td className="whitespace-nowrap text-sm font-medium text-slate-900">{tr(r.name_kh || r.name, r.name)}</td>
+                    <td className="text-xs text-slate-500">{r.description || '—'}</td>
+                  </>
+                ) : (
+                  <td>
+                    <div className="text-sm font-medium text-slate-900">{tr(r.name_kh || r.name, r.name)}</div>
+                    {r.description && <div className="mt-0.5 text-xs text-slate-500">{r.description}</div>}
+                  </td>
+                )}
                 <td>
                   <input
                     type="time"

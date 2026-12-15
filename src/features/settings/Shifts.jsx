@@ -7,11 +7,14 @@ import Select from '@/components/ui/Select';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 
 export default function Shifts() {
   const { tr } = useLang();
   const { can } = useAuth();
+  const { tableLayout } = usePreferences();
+  const isClassic = tableLayout === 'classic';
   const toast = useToast();
   const confirm = useConfirm();
   const [rows, setRows] = useState([]);
@@ -93,8 +96,19 @@ export default function Shifts() {
           <thead>
             <tr>
               <th className="w-12">{tr('ល.រ', 'No.')}</th>
-              <th>{tr('វេនធ្វើការ', 'Shift')}</th>
-              <th>{tr('ម៉ោង', 'Hours')}</th>
+              {isClassic ? (
+                <>
+                  <th>{tr('ឈ្មោះ (ខ្មែរ)', 'Name (Khmer)')}</th>
+                  <th>{tr('ឈ្មោះ (អង់គ្លេស)', 'Name (English)')}</th>
+                  <th>{tr('ម៉ោងចាប់ផ្តើម', 'Start')}</th>
+                  <th>{tr('ម៉ោងបញ្ចប់', 'End')}</th>
+                </>
+              ) : (
+                <>
+                  <th>{tr('វេនធ្វើការ', 'Shift')}</th>
+                  <th>{tr('ម៉ោង', 'Hours')}</th>
+                </>
+              )}
               <th className="text-right">{tr('ចំនួនប្រើប្រាស់', 'Records')}</th>
               <th>{tr('ស្ថានភាព', 'Status')}</th>
               <th className="w-24"></th>
@@ -104,13 +118,24 @@ export default function Shifts() {
             {rows.map((s) => (
               <tr key={s.id} className={s.status_code === 'ACTIVE' ? '' : 'opacity-50'}>
                 <td className="text-xs text-slate-500 tabular-nums">{s.record_order}</td>
-                <td>
-                  <div className="text-sm font-medium text-slate-900">{s.name_kh}</div>
-                  {s.name && <div className="mt-0.5 text-xs text-slate-500">{s.name}</div>}
-                </td>
-                <td className="text-sm text-slate-700 tabular-nums">
-                  {s.start_time || s.end_time ? `${s.start_time || '—'} → ${s.end_time || '—'}` : '—'}
-                </td>
+                {isClassic ? (
+                  <>
+                    <td className="whitespace-nowrap text-sm font-medium text-slate-900">{s.name_kh}</td>
+                    <td className="whitespace-nowrap text-xs text-slate-600">{s.name || '—'}</td>
+                    <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">{s.start_time || '—'}</td>
+                    <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">{s.end_time || '—'}</td>
+                  </>
+                ) : (
+                  <>
+                    <td>
+                      <div className="text-sm font-medium text-slate-900">{s.name_kh}</div>
+                      {s.name && <div className="mt-0.5 text-xs text-slate-500">{s.name}</div>}
+                    </td>
+                    <td className="text-sm text-slate-700 tabular-nums">
+                      {s.start_time || s.end_time ? `${s.start_time || '—'} → ${s.end_time || '—'}` : '—'}
+                    </td>
+                  </>
+                )}
                 <td className="text-right text-sm font-medium text-slate-900 tabular-nums">{s.usage_count ?? 0}</td>
                 <td>
                   {s.status_code === 'ACTIVE' ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge>{tr('បានបិទ', 'Inactive')}</Badge>}
