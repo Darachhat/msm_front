@@ -18,12 +18,12 @@ import UsageForm from './UsageForm';
 
 export const CAT_BADGE = { INJECTION: 'blue', TABLET: 'amber', NARCOTIC: 'violet' };
 const PILL = {
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200/70',
-  blue: 'bg-sky-50 text-sky-700 ring-sky-200/70',
-  amber: 'bg-amber-50 text-amber-700 ring-amber-200/70',
-  red: 'bg-rose-50 text-rose-700 ring-rose-200/70',
-  violet: 'bg-violet-50 text-violet-700 ring-violet-200/70',
-  slate: 'bg-slate-100 text-slate-600 ring-slate-200/70',
+  green: 'text-emerald-700',
+  blue: 'text-sky-700',
+  amber: 'text-amber-700',
+  red: 'text-rose-700',
+  violet: 'text-violet-700',
+  slate: 'text-slate-600',
 };
 
 export default function Usage() {
@@ -534,7 +534,7 @@ export default function Usage() {
                             <span>{medSub}</span>
                             {u.isAutoAssigned && (
                               <span
-                                className={`inline-flex items-center rounded-md px-1.5 py-0.2 text-[11px] font-medium ring-1 ring-inset ${
+                                className={`inline-flex items-center text-[11px] font-medium ${
                                   u.autoConfirmed ? PILL.green : PILL.violet
                                 }`}
                               >
@@ -546,7 +546,7 @@ export default function Usage() {
                         <td className="text-right text-sm font-semibold text-slate-900 tabular-nums">{u.quantity}</td>
                         <td className="whitespace-nowrap">
                           {pm ? (
-                            <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${PILL[pm.badge] || PILL.slate}`}>
+                            <span className={`inline-flex items-center text-xs font-medium ${PILL[pm.badge] || PILL.slate}`}>
                               {pm.label}
                             </span>
                           ) : (
