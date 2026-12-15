@@ -1,3 +1,4 @@
+import { Image } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PageHeader, Tabs } from '@/components/ui';
@@ -47,10 +48,31 @@ export default function Reports() {
           title={tr('របាយការណ៍', 'Reports')}
           subtitle={tr('គណនាដោយស្វ័យប្រវត្តិ — បោះពុម្ព ឬនាំចេញជា Excel', 'Calculated automatically — print or export to Excel')}
           actions={
-            <label className="no-print flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-              <input type="checkbox" checked={showLogo} onChange={(e) => toggleLogo(e.target.checked)} />
-              {tr('បង្ហាញឡូហ្គោលើរបាយការណ៍', 'Show logo on report')}
-            </label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showLogo}
+              onClick={() => toggleLogo(!showLogo)}
+              className={`no-print inline-flex items-center gap-2.5 rounded-xl border px-3 py-1.5 text-sm font-medium transition ${
+                showLogo
+                  ? 'border-[#1D2971]/25 bg-brand-50/70 text-[#1D2971]'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Image className="h-4 w-4" />
+              <span>{tr('បង្ហាញឡូហ្គោលើរបាយការណ៍', 'Show logo on report')}</span>
+              <span
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                  showLogo ? 'bg-[#1D2971]' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                    showLogo ? 'translate-x-4.5' : 'translate-x-1'
+                  }`}
+                />
+              </span>
+            </button>
           }
         />
         <Tabs tabs={tabs} value={current.value} onChange={(v) => navigate(`/reports/${v}`)} />

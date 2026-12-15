@@ -73,22 +73,37 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
           ))}
         </div>
       )}
-      <div className="inline-flex items-center gap-1">
-        <button type="button" className="btn-icon border border-slate-300 bg-white" onClick={() => onChange({ period, date: shiftPeriod(period, date, -1) })} aria-label="Previous">
+      <div className="inline-flex items-center overflow-hidden rounded-[0.6rem] border border-slate-300 bg-white shadow-2xs">
+        <button
+          type="button"
+          className="inline-flex h-9 w-8 items-center justify-center border-r border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
+          onClick={() => onChange({ period, date: shiftPeriod(period, date, -1) })}
+          aria-label="Previous"
+        >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <input type="date" className="input w-40" value={date} onChange={(e) => e.target.value && onChange({ period, date: e.target.value })} />
-        <button type="button" className="btn-icon border border-slate-300 bg-white" onClick={() => onChange({ period, date: shiftPeriod(period, date, 1) })} aria-label="Next">
+        <input
+          type="date"
+          className="h-9 bg-transparent px-2.5 text-sm text-slate-800 outline-none tabular-nums"
+          value={date}
+          onChange={(e) => e.target.value && onChange({ period, date: e.target.value })}
+        />
+        <button
+          type="button"
+          className="inline-flex h-9 w-8 items-center justify-center border-l border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
+          onClick={() => onChange({ period, date: shiftPeriod(period, date, 1) })}
+          aria-label="Next"
+        >
           <ChevronRight className="h-4 w-4" />
         </button>
-        {date !== todayStr() && (
-          <button type="button" className="btn-ghost" onClick={() => onChange({ period, date: todayStr() })}>
-            {tr('ថ្ងៃនេះ', 'Today')}
-          </button>
-        )}
       </div>
+      {date !== todayStr() && (
+        <button type="button" className="btn-secondary h-9 px-2.5 text-xs" onClick={() => onChange({ period, date: todayStr() })}>
+          {tr('ថ្ងៃនេះ', 'Today')}
+        </button>
+      )}
       {period !== 'daily' && (
-        <span className="text-sm text-slate-500">
+        <span className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 tabular-nums">
           {from} → {to}
         </span>
       )}

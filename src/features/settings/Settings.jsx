@@ -2,6 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { PageHeader, Tabs } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useLang } from '@/app/LangContext';
+import Doctors from './Doctors';
 import LoginHistory from './LoginHistory';
 import MedicineTypes from './MedicineTypes';
 import PaymentMethods from './PaymentMethods';
@@ -21,6 +22,7 @@ export default function Settings() {
     can('medicineTypes') && { value: 'medicine-types', label: tr('ប្រភេទឱសថ', 'Medicine types'), el: <MedicineTypes /> },
     can('shifts') && { value: 'shifts', label: tr('វេនធ្វើការ', 'Shifts'), el: <Shifts /> },
     can('paymentMethods') && { value: 'payment-methods', label: tr('ការបង់ប្រាក់', 'Payment methods'), el: <PaymentMethods /> },
+    can('doctors') && { value: 'doctors', label: tr('គ្រូពេទ្យ', 'Doctors'), el: <Doctors /> },
     can('reportSettings') && { value: 'reports', label: tr('កំណត់របាយការណ៍', 'Report settings'), el: <ReportSettings /> },
     can('loginHistory') && { value: 'login-history', label: tr('ប្រវត្តិចូលប្រព័ន្ធ', 'Login history'), el: <LoginHistory /> },
   ].filter(Boolean);

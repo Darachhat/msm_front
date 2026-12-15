@@ -1,9 +1,9 @@
 import { Plus, Trash2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { errMsg } from '@/lib/api';
-import { categoryLabelPair, categoryRequiresDoctor, currentShiftCode, paymentMethods, shifts, usage as usageApi } from '@/lib/backend';
+import { categoryLabelPair, categoryRequiresDoctor, currentShiftCode, doctors, paymentMethods, shifts, usage as usageApi } from '@/lib/backend';
 import { MedicineSelect, PatientSelect, useMedicines } from '@/components/pickers';
-import Select from '@/components/ui/Select';
+import Select, { AutoComplete } from '@/components/ui/Select';
 import { Field, Modal } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import PatientForm from '@/features/patients/PatientForm';
@@ -250,7 +250,12 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
             />
           </Field>
           <Field label={tr('ឈ្មោះគ្រូពេទ្យ', 'Doctor')} required={needsDoctor} error={errors.doctor} hint={needsDoctor ? tr('ចាំបាច់សម្រាប់ឱសថមានសារធាតុញៀន', 'Required for narcotics') : undefined}>
-            <input className="input" value={doctor} onChange={(e) => setDoctor(e.target.value)} placeholder={tr('បញ្ចូលឈ្មោះគ្រូពេទ្យ', 'Enter doctor name')} required={needsDoctor} maxLength={MAX.label} />
+            <AutoComplete
+              value={doctor}
+              onChange={setDoctor}
+              suggestions={doctors().map((d) => d.name_kh)}
+              placeholder={tr('ជ្រើសរើស ឬវាយបញ្ចូលឈ្មោះគ្រូពេទ្យ', 'Pick or enter doctor name')}
+            />
           </Field>
         </div>
         <Field label={tr('កំណត់សម្គាល់', 'Note')} error={errors.note}>

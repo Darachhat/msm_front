@@ -20,28 +20,25 @@ export default function DailyStock() {
   const [categories, setCategories] = useState('INJECTION,NARCOTIC');
   const [hideEmpty, setHideEmpty] = useState(false);
   const tableRef = useRef(null);
-  const borrowedTableRef = useRef(null);
   const { data, loading } = useReport(reports.stockSummary, { from: date, to: date, categories });
   const kd = khDateParts(date);
   const isPill = categories === 'TABLET';
   const rows = (data?.rows || []).filter((r) => !hideEmpty || r.opening || r.received || r.used || r.writeOff);
-  const borrowedRows = data?.borrowedRows || [];
 
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period="daily" periods={['daily']} date={date} onChange={(v) => setDate(v.date)} />
           <CategorySelect value={categories} onChange={setCategories} options={REPORT_CATEGORIES.slice(0, 2)} />
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100">
+            <input type="checkbox" className="accent-[#1D2971]" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
             {tr('លាក់ឱសថគ្មានស្តុក', 'Hide empty rows')}
           </label>
         </div>
         <ReportActions
           reportCode="DAILY_STOCK"
           tableRef={tableRef}
-          extraSheets={borrowedRows.length ? [{ ref: borrowedTableRef, name: 'Borrowed' }] : []}
           filename={`stock-${isPill ? 'pills' : 'injections'}-${date}`}
           printTitle={`${date} -របាយការណ៍ ចំណូល-ចំណាយ សម្ភារៈបរិក្ខាពេទ្យ-ឱសថប្រចាំថ្ងៃ`}
         />
@@ -88,39 +85,6 @@ export default function DailyStock() {
               ))}
             </tbody>
           </table>
-          {borrowedRows.length > 0 && (
-            <div className="mt-5">
-              <h3 className="report-title mb-2 font-semibold">តារាងឱសថខ្ចីពីផ្នែកផ្សេង (មិនមានក្នុងស្តុកផ្នែក)</h3>
-              <table className="report-table" ref={borrowedTableRef}>
-                <thead>
-                  <tr>
-                    <th>ល.រ</th>
-                    <th>សំភារៈ ឱសថ និងបរិក្ខា</th>
-                    <th>ប្រភេទ</th>
-                    <th>កំរិត</th>
-                    <th>ចំនួនខ្ចីពីមុន</th>
-                    <th>ចំនួនខ្ចីបន្ថែម</th>
-                    <th>ចំនួនខ្ចីសរុប</th>
-                    <th>ផ្សេងៗ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {borrowedRows.map((b, i) => (
-                    <tr key={b.medicine._id}>
-                      <td className="num">{i + 1}</td>
-                      <td>{b.medicine.name}</td>
-                      <td className="num">{isPill ? 'គ្រាប់' : b.medicine.form}</td>
-                      <td className="num">{b.medicine.strength}</td>
-                      <td className="num">{pad2(b.previous)}</td>
-                      <td className="num">{b.borrowed ? pad2(b.borrowed) : ''}</td>
-                      <td className="num font-semibold">{pad2(b.total)}</td>
-                      <td className="num">{[...b.borrowedFrom, ...b.patients, ...b.notes].filter(Boolean).join(' · ')}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
           <Signatures place={`${ORG.city},ថ្ងៃទី${kd.day} ខែ${kd.month} ឆ្នាំ${kd.year}`} names={['នាយផ្នែក', 'នាយសាល']} />
         </Sheet>
       ) : null}

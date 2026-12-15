@@ -1,10 +1,10 @@
 import { Trash2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { errMsg } from '@/lib/api';
-import { categoryRequiresDoctor, paymentMethods, shifts, usage as usageApi } from '@/lib/backend';
+import { categoryRequiresDoctor, doctors, paymentMethods, shifts, usage as usageApi } from '@/lib/backend';
 import { medLabel, MedicineSelect, useMedicines } from '@/components/pickers';
 import { Field, Modal } from '@/components/ui';
-import Select from '@/components/ui/Select';
+import Select, { AutoComplete } from '@/components/ui/Select';
 import { PAYMENT_LABELS, useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { MAX, PAYMENT_TYPES } from '@shared/schemas/index.js';
@@ -150,13 +150,11 @@ export default function EditUsageItemModal({ item, canDelete, onClose, onRemove,
               />
             </Field>
             <Field label={tr('ឈ្មោះគ្រូពេទ្យ', 'Doctor')} required={needsDoctor}>
-              <input
-                className="input"
+              <AutoComplete
                 value={doctor}
-                onChange={(e) => setDoctor(e.target.value)}
-                placeholder={tr('បញ្ចូលឈ្មោះគ្រូពេទ្យ', 'Enter doctor name')}
-                required={needsDoctor}
-                maxLength={MAX.label}
+                onChange={setDoctor}
+                suggestions={doctors().map((d) => d.name_kh)}
+                placeholder={tr('ជ្រើសរើស ឬវាយបញ្ចូលឈ្មោះគ្រូពេទ្យ', 'Pick or enter doctor name')}
               />
             </Field>
           </div>

@@ -1,4 +1,4 @@
-import { Copy, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { reports } from '@/lib/backend';
@@ -34,21 +34,22 @@ export default function WeeklyReport() {
 
   useEffect(() => {
     if (!data) return;
-    setReq(Object.fromEntries(data.rows.map((r) => [r.medicine._id, { requested: r.requested || '', provided: r.provided || '' }])));
-    setDirty(false);
+    setReq(
+      Object.fromEntries(
+        data.rows.map((r) => [
+          r.medicine._id,
+          {
+            requested: r.requested ?? (r.used > 0 ? r.used : ''),
+            provided: r.provided || '',
+          },
+        ]),
+      ),
+    );
+    setDirty(data.rows.some((r) => (r.requested === null || r.requested === undefined) && r.used > 0));
   }, [data]);
 
   const setCell = (id, field, value) => {
     setReq((s) => ({ ...s, [id]: { ...s[id], [field]: value === '' ? '' : Math.max(0, Number(value)) } }));
-    setDirty(true);
-  };
-
-  const fillRequested = () => {
-    setReq((s) => {
-      const next = { ...s };
-      for (const r of data.rows) if (r.used > 0) next[r.medicine._id] = { ...next[r.medicine._id], requested: r.used };
-      return next;
-    });
     setDirty(true);
   };
 
@@ -76,12 +77,12 @@ export default function WeeklyReport() {
 
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period="weekly" periods={['weekly']} date={date} onChange={(v) => setDate(v.date)} />
           <CategorySelect value={categories} onChange={setCategories} options={REPORT_CATEGORIES.slice(0, 2)} />
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100">
+            <input type="checkbox" className="accent-[#1D2971]" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
             {tr('លាក់ឱសថគ្មានចលនា', 'Hide rows without movement')}
           </label>
         </div>
@@ -92,14 +93,9 @@ export default function WeeklyReport() {
           printTitle={`${date} -របាយការណ៍ចំណូលចំណាយ និងសំណើឱសថ`}
         >
           {editable && (
-            <>
-              <button className="btn-secondary" onClick={fillRequested} disabled={!data} title={tr('ស្នើសុំស្មើនឹងចំនួនបានប្រើ', 'Set requested = used')}>
-                <Copy className="h-4 w-4" /> {tr('ស្នើ = ចំណាយ', 'Request = used')}
-              </button>
-              <button className="btn-secondary" onClick={save} disabled={!dirty || saving}>
-                <Save className="h-4 w-4" /> {tr('រក្សាទុកសំណើ', 'Save request')}
-              </button>
-            </>
+            <button className="btn-secondary" onClick={save} disabled={!dirty || saving}>
+              <Save className="h-4 w-4" /> {tr('រក្សាទុកសំណើ', 'Save request')}
+            </button>
           )}
         </ReportActions>
       </div>
