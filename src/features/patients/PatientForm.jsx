@@ -10,7 +10,7 @@ import { localDateTimeToIso, nowDateTimeLocalStr, toDateTimeLocalStr } from '@/l
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
 import { MAX, patientSchema, patientUpdateSchema } from '@shared/schemas/index.js';
 
-const empty = () => ({ code: '', name: '', sex: 'M', age: '', diagnosis: '', province: '', dateIn: nowDateTimeLocalStr(), dateOut: '', dischargeType: '', status: 'ADMITTED', note: '' });
+const empty = () => ({ code: '', bedNo: '', name: '', sex: 'M', age: '', diagnosis: '', province: '', dateIn: nowDateTimeLocalStr(), dateOut: '', dischargeType: '', status: 'ADMITTED', note: '' });
 
 export default function PatientForm({ open, onClose, patient, onSaved }) {
   const { tr } = useLang();
@@ -94,7 +94,7 @@ export default function PatientForm({ open, onClose, patient, onSaved }) {
           <Field label={tr('លេខកូដ', 'Patient ID')} error={errors.code} className="sm:col-span-2">
             <input className="input" value={form.code} onChange={set('code')} placeholder={tr('ឧ. P-001', 'e.g. P-001')} maxLength={MAX.code} />
           </Field>
-          <Field label={tr('ភេទ', 'Sex')} required error={errors.sex} className="sm:col-span-3">
+          <Field label={tr('ភេទ', 'Sex')} required error={errors.sex} className="sm:col-span-2">
             <Select
               value={form.sex}
               onChange={(v) => setForm((f) => ({ ...f, sex: v }))}
@@ -104,8 +104,11 @@ export default function PatientForm({ open, onClose, patient, onSaved }) {
               ]}
             />
           </Field>
-          <Field label={tr('អាយុ', 'Age')} error={errors.age} className="sm:col-span-3">
+          <Field label={tr('អាយុ', 'Age')} error={errors.age} className="sm:col-span-2">
             <input type="number" min="0" max="150" step="1" className="input" value={form.age} onChange={set('age')} placeholder={tr('អាយុ', 'Age')} />
+          </Field>
+          <Field label={tr('លេខគ្រែអ្នកជំងឺ', 'Bed number')} error={errors.bedNo} className="sm:col-span-2">
+            <input className="input" value={form.bedNo} onChange={set('bedNo')} placeholder={tr('ឧ. B-01', 'e.g. B-01')} maxLength={50} />
           </Field>
           <Field label={tr('រោគវិនិច្ឆ័យ', 'Diagnosis')} error={errors.diagnosis} className="sm:col-span-6">
             <input className="input" value={form.diagnosis} onChange={set('diagnosis')} placeholder={tr('បញ្ចូលរោគវិនិច្ឆ័យ', 'Enter diagnosis')} maxLength={MAX.text} />

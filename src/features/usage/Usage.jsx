@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ClipboardCheck, FileSpreadsheet, Layers, List, Pencil, Plus, Printer, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileSpreadsheet, Pencil, Plus, Printer, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
@@ -28,7 +28,6 @@ export default function Usage() {
   const [category, setCategory] = useState('');
   const [shift, setShift] = useState('');
   const [payment, setPayment] = useState('');
-  const [viewMode, setViewMode] = useState('grouped'); // 'grouped' | 'table'
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ items: [], total: 0, limit: 50 });
   const [loading, setLoading] = useState(true);
@@ -240,30 +239,6 @@ export default function Usage() {
         (u.doctor || '').toLowerCase().includes(q),
     );
   }, [data.items, search]);
-
-  const groupedVisits = useMemo(() => {
-    const map = new Map();
-    for (const u of filteredItems) {
-      const key = u.dispensingId || u._id;
-      if (!map.has(key)) {
-        map.set(key, {
-          key,
-          dispensingId: u.dispensingId,
-          patient: u.patient,
-          date: u.date,
-          shift: u.shift,
-          payment: u.payment,
-          doctor: u.doctor,
-          isAutoAssigned: u.isAutoAssigned,
-          autoConfirmed: u.autoConfirmed,
-          createdBy: u.createdBy,
-          items: [],
-        });
-      }
-      map.get(key).items.push(u);
-    }
-    return [...map.values()];
-  }, [filteredItems]);
 
   const hasFilters = !!(search || category || shift || payment);
   const usageReportCfg = reportTypeConfig('USAGE_LIST');
@@ -492,26 +467,6 @@ export default function Usage() {
               <span>
                 {tr('ចំនួនសរុប', 'Total qty')}: <strong className="text-slate-800 tabular-nums">{shownQty}</strong>
               </span>
-              <div className="inline-flex overflow-hidden rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grouped')}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition ${
-                    viewMode === 'grouped' ? 'bg-white text-[#1D2971] shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <Layers className="h-3.5 w-3.5" /> {tr('តាមអ្នកជំងឺ', 'Grouped')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('table')}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition ${
-                    viewMode === 'table' ? 'bg-white text-[#1D2971] shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <List className="h-3.5 w-3.5" /> {tr('តារាង', 'Table')}
-                </button>
-              </div>
             </div>
           </div>
 
@@ -519,162 +474,117 @@ export default function Usage() {
             <Loading />
           ) : !filteredItems.length ? (
             <Empty />
-          ) : viewMode === 'grouped' ? (
-            <div className="divide-y divide-slate-200">
-              {groupedVisits.map((v) => (
-                <div key={v.key} className={`p-4 ${v.isAutoAssigned && !v.autoConfirmed ? 'bg-violet-50/30' : ''}`}>
-                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {v.patient?._id ? (
-                        <Link className="font-semibold text-brand-700 hover:underline" to={`/patients/${v.patient._id}`}>
-                          {v.patient.name}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold text-slate-800">{v.patient?.name || ''}</span>
-                      )}
-                      <span className="text-xs text-slate-500 tabular-nums">{fmtDateTime(v.date)}</span>
-                      {v.shift && <Badge color="slate">{shiftText(v.shift)}</Badge>}
-                      {paymentBadgeInfo(v.payment) && <Badge color={paymentBadgeInfo(v.payment).badge}>{paymentBadgeInfo(v.payment).label}</Badge>}
-                      {v.doctor && <span className="text-xs text-slate-500">· {v.doctor}</span>}
-                      {v.isAutoAssigned && (
-                        <Badge color={v.autoConfirmed ? 'green' : 'violet'}>
-                          {v.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {v.isAutoAssigned && !v.autoConfirmed && can('usage', 'update') && (
-                        <button
-                          type="button"
-                          disabled={confirmingAuto}
-                          onClick={() => handleConfirmOneAuto(v.dispensingId)}
-                          className="btn-secondary text-xs text-emerald-700"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" /> {tr('បញ្ជាក់', 'Confirm')}
-                        </button>
-                      )}
-                      {can('usage', 'create') && v.patient?._id && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFormPatient(v.patient);
-                            setFormOpen(true);
-                          }}
-                          className="btn-secondary text-xs"
-                        >
-                          <Plus className="h-3.5 w-3.5" /> {tr('បន្ថែមឱសថ', 'Add medicine')}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="divide-y divide-slate-100 rounded-lg border border-slate-200/80 bg-white">
-                    {v.items.map((u) => (
-                      <div key={u._id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <Badge color={CAT_BADGE[u.medicine?.category] || 'slate'}>{tr(...categoryLabelPair(u.medicine?.category))}</Badge>
-                          <span className="font-medium text-slate-800">{medLabel(u.medicine)}</span>
-                          {u.medicine?.form && <span className="text-xs text-slate-500">{u.medicine.form}</span>}
-                          {u.note && <span className="truncate text-xs text-slate-400">· {u.note}</span>}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-slate-900 tabular-nums">× {u.quantity}</span>
-                          {can('usage', 'update') && (
-                            <button className="btn-icon h-7 w-7" onClick={() => setEditingItem(u)} title={tr('កែប្រែ', 'Edit')}>
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                          {can('usage', 'delete') && (
-                            <button className="btn-icon h-7 w-7 hover:text-rose-600" onClick={() => remove(u)} title={tr('លុប', 'Delete')}>
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>{tr('កាលបរិច្ឆេទ', 'Date')}</th>
-                    <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
+                    <th>{tr('កាលបរិច្ឆេទ / វេន', 'Date / Shift')}</th>
+                    <th>{tr('អ្នកជំងឺ / ការបង់ប្រាក់', 'Patient / Payment')}</th>
                     <th>{tr('ឱសថ', 'Medicine')}</th>
                     <th className="text-right">{tr('ចំនួន', 'Qty')}</th>
-                    <th>{tr('វេន', 'Shift')}</th>
-                    <th>{tr('ការបង់ប្រាក់', 'Payment')}</th>
-                    <th>{tr('គ្រូពេទ្យ', 'Doctor')}</th>
-                    <th>{tr('កំណត់សម្គាល់', 'Note')}</th>
+                    <th>{tr('ព័ត៌មានបន្ថែម', 'Details')}</th>
                     <th>{tr('អ្នកកត់ត្រា', 'Recorded by')}</th>
-                    <th className="w-28"></th>
+                    <th className="w-32"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredItems.map((u) => (
-                    <tr key={u._id} className={u.isAutoAssigned && !u.autoConfirmed ? 'bg-violet-50/35' : ''}>
-                      <td className="whitespace-nowrap tabular-nums text-xs text-slate-600">{fmtDateTime(u.date)}</td>
-                      <td>
-                        {u.patient ? (
-                          <Link className="font-medium text-brand-700 hover:underline" to={`/patients/${u.patient._id}`}>
-                            {u.patient.name}
-                          </Link>
-                        ) : null}
-                      </td>
-                      <td>
-                        <div className="font-medium">
-                          {medLabel(u.medicine)} <span className="text-xs font-normal text-slate-500">{u.medicine?.form}</span>
-                        </div>
-                        <Badge color={CAT_BADGE[u.medicine?.category] || 'slate'}>{tr(...categoryLabelPair(u.medicine?.category))}</Badge>
-                      </td>
-                      <td className="text-right font-semibold tabular-nums">{u.quantity}</td>
-                      <td>{u.shift ? <Badge color="slate">{shiftText(u.shift)}</Badge> : ''}</td>
-                      <td>{paymentBadgeInfo(u.payment) && <Badge color={paymentBadgeInfo(u.payment).badge}>{paymentBadgeInfo(u.payment).label}</Badge>}</td>
-                      <td>{u.doctor || ''}</td>
-                      <td className="max-w-44 text-xs">
-                        {u.isAutoAssigned && (
-                          <div className="mb-0.5">
-                            <Badge color={u.autoConfirmed ? 'green' : 'violet'}>
-                              {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
-                            </Badge>
+                  {filteredItems.map((u) => {
+                    const pm = paymentBadgeInfo(u.payment);
+                    return (
+                      <tr key={u._id} className={u.isAutoAssigned && !u.autoConfirmed ? 'bg-violet-50/35' : ''}>
+                        <td className="whitespace-nowrap">
+                          <div className="text-xs font-medium text-slate-700 tabular-nums">{fmtDateTime(u.date)}</div>
+                          {u.shift && (
+                            <div className="mt-1">
+                              <Badge color="slate">{shiftText(u.shift)}</Badge>
+                            </div>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap">
+                          {u.patient ? (
+                            <Link className="font-medium text-brand-700 hover:underline" to={`/patients/${u.patient._id}`}>
+                              {u.patient.name}
+                            </Link>
+                          ) : null}
+                          {pm && (
+                            <div className="mt-1">
+                              <Badge color={pm.badge}>{pm.label}</Badge>
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <div className="font-medium text-slate-900">
+                            {medLabel(u.medicine)} <span className="text-xs font-normal text-slate-500">{u.medicine?.form}</span>
                           </div>
-                        )}
-                        {u.note && (
-                          <div className="truncate text-slate-500" title={u.note}>
-                            {u.note}
+                          <div className="mt-1">
+                            <Badge color={CAT_BADGE[u.medicine?.category] || 'slate'}>{tr(...categoryLabelPair(u.medicine?.category))}</Badge>
                           </div>
-                        )}
-                      </td>
-                      <td className="text-xs text-slate-500" title={u.createdAt ? fmtDateTime(u.createdAt) : undefined}>
-                        {u.createdBy?.fullName || ''}
-                      </td>
-                      <td className="text-right whitespace-nowrap">
-                        {u.isAutoAssigned && !u.autoConfirmed && can('usage', 'update') && u.dispensingId && (
-                          <button
-                            type="button"
-                            className="btn-icon text-emerald-700 hover:bg-emerald-50"
-                            disabled={confirmingAuto}
-                            onClick={() => handleConfirmOneAuto(u.dispensingId)}
-                            title={tr('បញ្ជាក់', 'Confirm')}
-                          >
-                            <CheckCircle2 className="h-4 w-4" />
-                          </button>
-                        )}
-                        {can('usage', 'update') && (
-                          <button className="btn-icon" onClick={() => setEditingItem(u)} title={tr('កែប្រែ', 'Edit')}>
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                        )}
-                        {can('usage', 'delete') && (
-                          <button className="btn-icon hover:text-rose-600" onClick={() => remove(u)} title={tr('លុប', 'Delete')}>
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="text-right text-base font-semibold text-slate-900 tabular-nums">{u.quantity}</td>
+                        <td className="max-w-52 text-xs">
+                          <div className="space-y-1">
+                            {u.isAutoAssigned && (
+                              <div>
+                                <Badge color={u.autoConfirmed ? 'green' : 'violet'}>
+                                  {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
+                                </Badge>
+                              </div>
+                            )}
+                            {u.doctor && (
+                              <div className="font-medium text-slate-700">
+                                {tr('គ្រូពេទ្យ', 'Dr.')}: {u.doctor}
+                              </div>
+                            )}
+                            {u.note && (
+                              <div className="truncate text-slate-500" title={u.note}>
+                                {u.note}
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap text-xs text-slate-500" title={u.createdAt ? fmtDateTime(u.createdAt) : undefined}>
+                          {u.createdBy?.fullName || ''}
+                        </td>
+                        <td className="text-right whitespace-nowrap">
+                          {u.isAutoAssigned && !u.autoConfirmed && can('usage', 'update') && u.dispensingId && (
+                            <button
+                              type="button"
+                              className="btn-icon text-emerald-700 hover:bg-emerald-50"
+                              disabled={confirmingAuto}
+                              onClick={() => handleConfirmOneAuto(u.dispensingId)}
+                              title={tr('បញ្ជាក់', 'Confirm')}
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                            </button>
+                          )}
+                          {can('usage', 'create') && u.patient?._id && (
+                            <button
+                              type="button"
+                              className="btn-icon hover:text-[#1D2971]"
+                              onClick={() => {
+                                setFormPatient(u.patient);
+                                setFormOpen(true);
+                              }}
+                              title={tr('បន្ថែមឱសថសម្រាប់អ្នកជំងឺនេះ', 'Add medicine for this patient')}
+                            >
+                              <Plus className="h-4 w-4" />
+                            </button>
+                          )}
+                          {can('usage', 'update') && (
+                            <button className="btn-icon" onClick={() => setEditingItem(u)} title={tr('កែប្រែ', 'Edit')}>
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                          )}
+                          {can('usage', 'delete') && (
+                            <button className="btn-icon hover:text-rose-600" onClick={() => remove(u)} title={tr('លុប', 'Delete')}>
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

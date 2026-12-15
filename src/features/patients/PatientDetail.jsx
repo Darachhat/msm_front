@@ -91,6 +91,7 @@ export default function PatientDetail() {
   const info = [
     [tr('ភេទ', 'Sex'), patient.sex === 'M' ? tr('ប្រុស', 'Male') : tr('ស្រី', 'Female')],
     [tr('អាយុ', 'Age'), patient.age ?? ''],
+    [tr('លេខគ្រែអ្នកជំងឺ', 'Bed number'), patient.bedNo || ''],
     [tr('រោគវិនិច្ឆ័យ', 'Diagnosis'), patient.diagnosis || ''],
     [tr('អាសយដ្ឋាន', 'Province'), patient.province || ''],
     [tr('ថ្ងៃចូល', 'Date in'), fmtDateTime(patient.dateIn)],
@@ -149,6 +150,7 @@ export default function PatientDetail() {
               <thead>
                 <tr>
                   <th className="w-16">{tr('លើកទី', 'Visit')}</th>
+                  <th>{tr('លេខគ្រែ', 'Bed')}</th>
                   <th>{tr('ថ្ងៃចូល', 'Date in')}</th>
                   <th>{tr('ថ្ងៃចេញ', 'Date out')}</th>
                   <th>{tr('ស្ថានភាព', 'Status')}</th>
@@ -160,6 +162,7 @@ export default function PatientDetail() {
                 {admissions.map((a) => (
                   <tr key={a._id}>
                     <td className="font-semibold tabular-nums">{tr(`លើកទី ${khNum(a.admissionNo)}`, `#${a.admissionNo}`)}</td>
+                    <td className="whitespace-nowrap text-xs tabular-nums">{a.bedNo || ''}</td>
                     <td className="whitespace-nowrap text-xs tabular-nums">
                       {fmtDateTimePeriod(a.dateIn, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM'))}
                     </td>

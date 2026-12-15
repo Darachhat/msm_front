@@ -55,7 +55,7 @@ export function Signatures({ names, place }) {
   );
 }
 
-export function ReportActions({ reportCode, tableRef, filename, printTitle, children }) {
+export function ReportActions({ reportCode, tableRef, extraSheets, filename, printTitle, children }) {
   const { tr } = useLang();
   const cfg = reportCode ? reportTypeConfig(reportCode) : null;
   const allowPrint = cfg?.allow_print !== false;
@@ -72,11 +72,15 @@ export function ReportActions({ reportCode, tableRef, filename, printTitle, chil
     window.print();
     setTimeout(restore, 1000);
   };
+  const handleExcel = () => {
+    const resolved = extraSheets?.map((s) => ({ table: s.ref?.current, name: s.name })) || [];
+    return exportTableToExcel(tableRef.current, filename, 'Report', resolved);
+  };
   return (
     <div className="flex flex-wrap items-center gap-2">
       {children}
       {tableRef && allowExcel && (
-        <button type="button" className="btn-secondary" onClick={() => exportTableToExcel(tableRef.current, filename)}>
+        <button type="button" className="btn-secondary" onClick={handleExcel}>
           <FileSpreadsheet className="h-4 w-4" /> Excel
         </button>
       )}

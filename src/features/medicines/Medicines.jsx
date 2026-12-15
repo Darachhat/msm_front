@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
@@ -128,6 +128,7 @@ export default function Medicines() {
     try {
       const data = await medicinesApi.remove(m._id);
       toast(data.deactivated ? tr('បានបិទ', 'Deactivated') : tr('បានលុប', 'Deleted'));
+      if (data.deleted && detail?._id === m._id) setDetail(null);
       load();
     } catch (e) {
       toast.error(errMsg(e));
@@ -140,18 +141,11 @@ export default function Medicines() {
         title={tr('ឱសថ', 'Medicines')}
         subtitle={tr('គ្រប់គ្រងបញ្ជីឱសថ ចំនួនសល់ និងថ្ងៃផុតកំណត់ (ដកចេញតាមលំដាប់ផុតកំណត់មុន)', 'Manage the medicine list, balances and expiry (dispensed first-expiry-first-out)')}
         actions={
-          <>
-            {can('stock', 'create') && (
-              <button className="btn-secondary" onClick={() => setStockIn({})}>
-                <Plus className="h-4 w-4" /> {tr('បញ្ចូលស្តុកថ្មី', 'Insert new stock')}
-              </button>
-            )}
-            {can('medicines', 'create') && (
-              <button className="btn-primary" onClick={() => setEditing({ category })}>
-                <Plus className="h-4 w-4" /> {tr('បន្ថែមឱសថ', 'Add medicine')}
-              </button>
-            )}
-          </>
+          can('medicines', 'create') && (
+            <button className="btn-primary" onClick={() => setEditing({ category })}>
+              <Plus className="h-4 w-4" /> {tr('បន្ថែមឱសថ', 'Add medicine')}
+            </button>
+          )
         }
       />
       <Tabs
@@ -231,7 +225,7 @@ export default function Medicines() {
                   </th>
                   <th>
                     <button type="button" onClick={() => toggleSort('nearestExpiry')} className="inline-flex items-center gap-1 hover:text-slate-900">
-                      {tr('ផុតកំណត់ឆាប់បំផុត', 'Nearest expiry')} <SortIcon col="nearestExpiry" />
+                      {tr('ឡូត៍ / ផុតកំណត់', 'Batches / Expiry')} <SortIcon col="nearestExpiry" />
                     </button>
                   </th>
                   <th>
@@ -239,7 +233,7 @@ export default function Medicines() {
                       {tr('ស្ថានភាព', 'Status')} <SortIcon col="status" />
                     </button>
                   </th>
-                  <th className="w-32"></th>
+                  <th className="w-10"></th>
                 </tr>
               </thead>
               <tbody>
@@ -251,10 +245,7 @@ export default function Medicines() {
                     <tr key={m._id} className={`cursor-pointer ${m.isActive ? '' : 'opacity-50'}`} onClick={() => setDetail(m)}>
                       <td className="text-slate-400 tabular-nums">{m.order}</td>
                       <td>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-slate-900">{m.name}</span>
-                          {m.code && <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-500">{m.code}</span>}
-                        </div>
+                        <div className="font-medium text-slate-900">{m.name}</div>
                         {m.note && <div className="max-w-xs truncate text-xs text-slate-400">{m.note}</div>}
                       </td>
                       <td>
@@ -279,37 +270,23 @@ export default function Medicines() {
                         )}
                       </td>
                       <td>
-                        {m.nearestExpiry ? (
+                        {m.nearestExpiry || m.batches > 0 ? (
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-sm tabular-nums">{fmtDate(m.nearestExpiry)}</span>
-                            <ExpiryBadge date={m.nearestExpiry} />
-                            {m.batches > 0 && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-500 tabular-nums">{m.batches}</span>}
+                            {m.nearestExpiry && <span className="text-sm tabular-nums">{fmtDate(m.nearestExpiry)}</span>}
+                            {m.nearestExpiry && <ExpiryBadge date={m.nearestExpiry} />}
+                            {m.batches > 0 && (
+                              <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600 tabular-nums">
+                                {tr(`${m.batches} ឡូត៍`, `${m.batches} batch${m.batches > 1 ? 'es' : ''}`)}
+                              </span>
+                            )}
                           </div>
                         ) : (
                           <span className="text-slate-400">—</span>
                         )}
                       </td>
                       <td>{statusBadge(m)}</td>
-                      <td className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        {can('stock', 'create') && m.isActive && (
-                          <button
-                            className="btn-icon text-[var(--app-primary,#1D2971)] hover:bg-slate-100"
-                            onClick={() => setStockIn({ medicineId: m._id, category: m.category })}
-                            title={tr('បញ្ចូលស្តុក', 'Add stock')}
-                          >
-                            <Plus className="h-4 w-4" />
-                          </button>
-                        )}
-                        {can('medicines', 'update') && (
-                          <button className="btn-icon" onClick={() => setEditing(m)} title={tr('កែប្រែ', 'Edit')}>
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                        )}
-                        {can('medicines', 'delete') && m.isActive && (
-                          <button className="btn-icon hover:text-rose-600" onClick={() => remove(m)} title={tr('លុប', 'Delete')}>
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
+                      <td className="text-right text-slate-400">
+                        <ChevronRight className="ml-auto h-4 w-4" />
                       </td>
                     </tr>
                   );
@@ -321,7 +298,14 @@ export default function Medicines() {
         )}
       </div>
       <MedicineForm medicine={editing} onClose={() => setEditing(null)} onSaved={load} />
-      <MedicineStockDetail medicine={detail} onClose={() => setDetail(null)} onChanged={load} onAddStock={(m) => setStockIn({ medicineId: m._id, category: m.category })} />
+      <MedicineStockDetail
+        medicine={detail}
+        onClose={() => setDetail(null)}
+        onChanged={load}
+        onAddStock={(m) => setStockIn({ medicineId: m._id, category: m.category })}
+        onEdit={(m) => setEditing(m)}
+        onDelete={(m) => remove(m)}
+      />
       <StockInForm open={!!stockIn} category={stockIn?.category || category} medicineId={stockIn?.medicineId} onClose={() => setStockIn(null)} onSaved={load} />
     </div>
   );

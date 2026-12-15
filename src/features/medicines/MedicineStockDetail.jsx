@@ -22,8 +22,8 @@ export function ExpiryBadge({ date, warnDays = 90 }) {
   return null;
 }
 
-/** Batches + movement history of one medicine, with edit / delete / write-off. */
-export default function MedicineStockDetail({ medicine, onClose, onChanged, onAddStock }) {
+/** Batches + movement history of one medicine, with edit / delete / add stock / write-off. */
+export default function MedicineStockDetail({ medicine, onClose, onChanged, onAddStock, onEdit, onDelete }) {
   const { tr } = useLang();
   const { can } = useAuth();
   const toast = useToast();
@@ -101,9 +101,28 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
               {tr(...categoryLabelPair(medicine.category))}
             </span>
             {statusBadge}
+            {!medicine.isActive && <Badge>{tr('បានបិទ', 'Inactive')}</Badge>}
+            {medicine.code && <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-slate-500 ring-1 ring-slate-200">{medicine.code}</span>}
           </div>
-          {medicine.note && <span className="text-xs text-slate-500">{medicine.note}</span>}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {can('medicines', 'update') && onEdit && (
+              <button type="button" className="btn-secondary px-2.5 py-1 text-xs" onClick={() => onEdit(medicine)}>
+                <Pencil className="h-3.5 w-3.5" /> {tr('កែប្រែ', 'Edit')}
+              </button>
+            )}
+            {can('medicines', 'delete') && medicine.isActive && onDelete && (
+              <button type="button" className="btn-secondary px-2.5 py-1 text-xs text-rose-600 hover:bg-rose-50" onClick={() => onDelete(medicine)}>
+                <Trash2 className="h-3.5 w-3.5" /> {tr('លុប', 'Delete')}
+              </button>
+            )}
+            {can('stock', 'create') && medicine.isActive && onAddStock && (
+              <button type="button" className="btn-primary px-2.5 py-1 text-xs" onClick={() => onAddStock(medicine)}>
+                <Plus className="h-3.5 w-3.5" /> {tr('បញ្ចូលស្តុក', 'Add stock')}
+              </button>
+            )}
+          </div>
         </div>
+        {medicine.note && <div className="mb-3 text-xs text-slate-500">{medicine.note}</div>}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200/70">
             <div className="text-xs text-slate-500">{tr('ចំនួនសល់', 'Balance')}</div>
@@ -136,11 +155,6 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
             { value: 'moves', label: tr('ចលនាស្តុក', 'Movements'), count: moves.length },
           ]}
         />
-        {can('stock', 'create') && (
-          <button className="btn-primary mb-4" onClick={() => onAddStock(medicine)}>
-            <Plus className="h-4 w-4" /> {tr('បញ្ចូលស្តុក', 'Add stock')}
-          </button>
-        )}
       </div>
 
       {loading ? (

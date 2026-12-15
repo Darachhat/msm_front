@@ -99,6 +99,7 @@ const age = z
 
 const patientFields = {
   code: optionalText('Patient ID', MAX.code),
+  bedNo: optionalText('Bed number', 50),
   name: text('Patient name', MAX.name),
   sex: z.enum(['M', 'F'], { errorMap: () => ({ message: 'Choose the sex (M or F)' }) }),
   age,

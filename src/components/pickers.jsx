@@ -43,7 +43,7 @@ export function PatientSelect({ value, onChange, selectedLabel, status }) {
         r.items.map((p) => ({
           value: p._id,
           label: p.name,
-          hint: [p.code, p.sex === 'M' ? tr('ប្រុស', 'M') : tr('ស្រី', 'F'), p.age && `${p.age}${tr('ឆ្នាំ', 'y')}`, p.diagnosis].filter(Boolean).join(' · '),
+          hint: [p.code, p.bedNo && `${tr('គ្រែ', 'Bed')} ${p.bedNo}`, p.sex === 'M' ? tr('ប្រុស', 'M') : tr('ស្រី', 'F'), p.age && `${p.age}${tr('ឆ្នាំ', 'y')}`, p.diagnosis].filter(Boolean).join(' · '),
           patient: p,
         })),
       ),

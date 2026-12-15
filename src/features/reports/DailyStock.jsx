@@ -20,10 +20,12 @@ export default function DailyStock() {
   const [categories, setCategories] = useState('INJECTION,NARCOTIC');
   const [hideEmpty, setHideEmpty] = useState(false);
   const tableRef = useRef(null);
+  const borrowedTableRef = useRef(null);
   const { data, loading } = useReport(reports.stockSummary, { from: date, to: date, categories });
   const kd = khDateParts(date);
   const isPill = categories === 'TABLET';
   const rows = (data?.rows || []).filter((r) => !hideEmpty || r.opening || r.received || r.used || r.writeOff);
+  const borrowedRows = data?.borrowedRows || [];
 
   return (
     <div className="space-y-4">
@@ -39,6 +41,7 @@ export default function DailyStock() {
         <ReportActions
           reportCode="DAILY_STOCK"
           tableRef={tableRef}
+          extraSheets={borrowedRows.length ? [{ ref: borrowedTableRef, name: 'Borrowed' }] : []}
           filename={`stock-${isPill ? 'pills' : 'injections'}-${date}`}
           printTitle={`${date} -របាយការណ៍ ចំណូល-ចំណាយ សម្ភារៈបរិក្ខាពេទ្យ-ឱសថប្រចាំថ្ងៃ`}
         />
@@ -75,16 +78,49 @@ export default function DailyStock() {
                   <td>{r.medicine.name}</td>
                   <td className="num">{isPill ? 'គ្រាប់' : r.medicine.form}</td>
                   <td className="num">{r.medicine.strength}</td>
-                  <td className="num">{pad2(r.opening)}</td>
+                  <td className="num">{pad2(Math.max(0, r.opening))}</td>
                   <td className="num">{r.received ? pad2(r.received) : ''}</td>
-                  <td className="num">{pad2(r.opening + r.received)}</td>
+                  <td className="num">{pad2(Math.max(0, r.opening + r.received))}</td>
                   <td className="num">{r.used ? pad2(r.used) : ''}</td>
-                  <td className="num font-semibold">{pad2(r.closing)}</td>
+                  <td className="num font-semibold">{pad2(Math.max(0, r.closing))}</td>
                   <td className="num">{r.writeOff ? `${tr('កាត់ចេញ', 'Write-off')} ${r.writeOff}` : ''}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {borrowedRows.length > 0 && (
+            <div className="mt-5">
+              <h3 className="report-title mb-2 font-semibold">តារាងឱសថខ្ចីពីផ្នែកផ្សេង (មិនមានក្នុងស្តុកផ្នែក)</h3>
+              <table className="report-table" ref={borrowedTableRef}>
+                <thead>
+                  <tr>
+                    <th>ល.រ</th>
+                    <th>សំភារៈ ឱសថ និងបរិក្ខា</th>
+                    <th>ប្រភេទ</th>
+                    <th>កំរិត</th>
+                    <th>ចំនួនខ្ចីពីមុន</th>
+                    <th>ចំនួនខ្ចីបន្ថែម</th>
+                    <th>ចំនួនខ្ចីសរុប</th>
+                    <th>ផ្សេងៗ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {borrowedRows.map((b, i) => (
+                    <tr key={b.medicine._id}>
+                      <td className="num">{i + 1}</td>
+                      <td>{b.medicine.name}</td>
+                      <td className="num">{isPill ? 'គ្រាប់' : b.medicine.form}</td>
+                      <td className="num">{b.medicine.strength}</td>
+                      <td className="num">{pad2(b.previous)}</td>
+                      <td className="num">{b.borrowed ? pad2(b.borrowed) : ''}</td>
+                      <td className="num font-semibold">{pad2(b.total)}</td>
+                      <td className="num">{[...b.borrowedFrom, ...b.patients, ...b.notes].filter(Boolean).join(' · ')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           <Signatures place={`${ORG.city},ថ្ងៃទី${kd.day} ខែ${kd.month} ឆ្នាំ${kd.year}`} names={['នាយផ្នែក', 'នាយសាល']} />
         </Sheet>
       ) : null}

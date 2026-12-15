@@ -193,6 +193,7 @@ const reportMedicine = (m) => ({
 const mapPatient = (p) => ({
   _id: p.id,
   code: text(p.patient_code),
+  bedNo: text(p.bed_no),
   name: p.full_name,
   sex: p.sex,
   age: ageOf(p.age),
@@ -366,6 +367,7 @@ export async function getDashboard() {
 const patientBody = (f) =>
   clean({
     patient_code: blankToNull(f.code),
+    bed_no: blankToNull(f.bedNo),
     full_name: f.name?.trim(),
     sex: f.sex,
     age: f.age === undefined ? undefined : f.age === null || f.age === '' ? null : String(f.age),
@@ -400,6 +402,7 @@ export const patients = {
     data(await api.get(`/patients/${id}/admissions`)).map((a) => ({
       _id: a.id,
       admissionNo: a.admission_no,
+      bedNo: text(a.bed_no),
       diagnosis: text(a.diagnostic),
       age: ageOf(a.age),
       dateIn: utc(a.date_in),
@@ -410,11 +413,12 @@ export const patients = {
       status: a.admission_status,
       note: text(a.note),
     })),
-  readmit: async (id, { dateIn, diagnosis, age, note } = {}) =>
+  readmit: async (id, { dateIn, bedNo, diagnosis, age, note } = {}) =>
     mapPatient(
       data(
         await api.post(`/patients/${id}/readmit`, clean({
           date_in: dateIn || undefined,
+          bed_no: bedNo ?? null,
           diagnostic: diagnosis ?? null,
           age: age ?? null,
           note: note ?? null,
@@ -612,12 +616,22 @@ export const reports = {
       requested: numOrNull(r.requested_qty),
       provided: numOrNull(r.supplied_qty),
     }));
+    const borrowedRows = (d.borrowed_rows || []).map((b) => ({
+      medicine: reportMedicine(b.medicine),
+      previous: num(b.previous_qty),
+      borrowed: num(b.borrowed_qty),
+      total: num(b.total_qty),
+      borrowedFrom: b.borrowed_from || [],
+      patients: b.patients || [],
+      notes: b.notes || [],
+    }));
     return {
       from: d.start_date,
       to: d.end_date,
       days: d.days,
       categories: categoryList(categories),
       rows,
+      borrowedRows,
       requisition: rows.some((r) => r.requested !== null || r.provided !== null) ? { note: '', updatedAt: null } : null,
     };
   },

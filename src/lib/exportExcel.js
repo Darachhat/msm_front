@@ -1,9 +1,14 @@
-/** Exports an HTML <table> element to an .xlsx file (loads SheetJS on demand). */
-export async function exportTableToExcel(table, filename, sheetName = 'Report') {
+/** Exports an HTML <table> element (plus optional extra sheets) to an .xlsx file (loads SheetJS on demand). */
+export async function exportTableToExcel(table, filename, sheetName = 'Report', extraSheets = []) {
   if (!table) return;
   const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.table_to_sheet(table, { raw: true });
   XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+  for (const extra of extraSheets) {
+    if (!extra?.table) continue;
+    const extraWs = XLSX.utils.table_to_sheet(extra.table, { raw: true });
+    XLSX.utils.book_append_sheet(wb, extraWs, (extra.name || 'Extra').slice(0, 31));
+  }
   XLSX.writeFile(wb, filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`);
 }

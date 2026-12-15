@@ -141,7 +141,7 @@ export default function Patients() {
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4">
           <div className="relative min-w-[220px] flex-1">
             <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input className="input pl-9" placeholder={tr('ស្វែងរកតាមឈ្មោះ លេខកូដ ឬរោគវិនិច្ឆ័យ...', 'Search by name, ID or diagnosis...')} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input className="input pl-9" placeholder={tr('ស្វែងរកតាមឈ្មោះ លេខកូដ លេខគ្រែ ឬរោគវិនិច្ឆ័យ...', 'Search by name, ID, bed or diagnosis...')} value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <Select
             className="w-auto min-w-44"
@@ -239,7 +239,11 @@ export default function Patients() {
                             <Badge color="blue">{tr(`លើកទី ${khNum(p.admissionCount)}`, `Visit #${p.admissionCount}`)}</Badge>
                           )}
                         </div>
-                        {p.code && <div className="text-xs text-slate-500 tabular-nums">{p.code}</div>}
+                        {(p.code || p.bedNo) && (
+                          <div className="text-xs text-slate-500 tabular-nums">
+                            {[p.code, p.bedNo && `${tr('គ្រែ', 'Bed')} ${p.bedNo}`].filter(Boolean).join(' · ')}
+                          </div>
+                        )}
                       </td>
                       <td className="whitespace-nowrap tabular-nums text-slate-700">
                         {[sexLabel, p.age ?? null].filter((v) => v !== null && v !== '').join(' · ')}
