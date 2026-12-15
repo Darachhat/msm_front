@@ -23,8 +23,8 @@ export default function PatientReport() {
 
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
           <CategorySelect value={categories} onChange={setCategories} />
           <div className="w-64">

@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { categoryColor, categoryLabelPair, medicines as medicinesApi, patients as patientsApi } from '@/lib/backend';
 import { useLang } from '@/app/LangContext';
-import { periodRange, shiftPeriod, todayStr } from '@/lib/dates';
+import { fmtDate, periodRange, shiftPeriod, todayStr } from '@/lib/dates';
 import Combobox from '@/components/ui/Combobox';
 
 export const medLabel = (m) => [m?.name, m?.strength].filter(Boolean).join(' ');
@@ -103,8 +103,8 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
         </button>
       )}
       {period !== 'daily' && (
-        <span className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 tabular-nums">
-          {from} → {to}
+        <span className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-600 tabular-nums">
+          {fmtDate(from)} → {fmtDate(to)}
         </span>
       )}
     </div>
