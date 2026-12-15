@@ -20,6 +20,7 @@ export default function NarcoticReport() {
   const { tr } = useLang();
   const [pp, setPp] = useState({ period: 'daily', date: todayStr() });
   const [medicine, setMedicine] = useState('');
+  const [hideEmpty, setHideEmpty] = useState(false);
   const { items: narcotics } = useMedicines({ categories: 'NARCOTIC' });
   const { from, to } = periodRange(pp.period, pp.date);
   const { data, loading } = useReport(reports.narcotic, { from, to, medicine: medicine || undefined });
@@ -34,8 +35,8 @@ export default function NarcoticReport() {
 
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
           <Select
             className="w-auto min-w-44"
@@ -43,6 +44,10 @@ export default function NarcoticReport() {
             onChange={setMedicine}
             options={[{ value: '', label: tr('ឱសថមានសារធាតុញៀនទាំងអស់', 'All narcotics') }, ...narcotics.map((m) => ({ value: m._id, label: medLabel(m), hint: m.form }))]}
           />
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100">
+            <input type="checkbox" className="accent-[#1D2971]" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
+            {tr('លាក់ជួរទទេ', 'Hide empty rows')}
+          </label>
         </div>
         <ReportActions reportCode="NARCOTIC_USAGE" printTitle={`${pp.date} -របាយការណ៍ប្រើប្រាស់ឱសថមានសារធាតុញៀន`} />
       </div>
@@ -52,7 +57,7 @@ export default function NarcoticReport() {
       ) : (
         sheets.map(({ medicine: m, items }, idx) => {
           const total = items.reduce((s, i) => s + i.quantity, 0);
-          const blanks = Math.max(0, MIN_ROWS - items.length);
+          const blanks = hideEmpty ? 0 : Math.max(0, MIN_ROWS - items.length);
           return (
             <div key={m._id} className={idx > 0 ? 'page-break' : ''}>
               <Sheet>
