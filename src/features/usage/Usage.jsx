@@ -491,7 +491,6 @@ export default function Usage() {
                     <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
                     <th>{tr('ឱសថ', 'Medicine')}</th>
                     <th className="text-right">{tr('ចំនួន', 'Qty')}</th>
-                    <th>{tr('ការបង់ប្រាក់', 'Payment')}</th>
                     <th>{tr('កាលបរិច្ឆេទ', 'Date')}</th>
                     <th className="w-10"></th>
                   </tr>
@@ -500,12 +499,6 @@ export default function Usage() {
                   {filteredItems.map((u, idx) => {
                     const pm = paymentBadgeInfo(u.payment);
                     const rowNo = (page - 1) * (data.limit || 50) + idx + 1;
-                    const patientSub = [
-                      u.doctor && `${tr('គ្រូពេទ្យ', 'Dr.')}: ${u.doctor}`,
-                      u.createdBy?.fullName,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ');
                     const medSub = [tr(...categoryLabelPair(u.medicine?.category)), u.note].filter(Boolean).join(' · ');
                     return (
                       <tr
@@ -524,7 +517,17 @@ export default function Usage() {
                               {u.patient.name}
                             </Link>
                           ) : null}
-                          {patientSub && <div className="mt-0.5 text-xs text-slate-500">{patientSub}</div>}
+                          {(pm || u.doctor) && (
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                              {pm && (
+                                <span className={`inline-flex items-center font-medium ${PILL[pm.badge] || PILL.slate}`}>
+                                  {pm.label}
+                                </span>
+                              )}
+                              {pm && u.doctor && <span>·</span>}
+                              {u.doctor && <span>{tr('គ្រូពេទ្យ', 'Dr.')}: {u.doctor}</span>}
+                            </div>
+                          )}
                         </td>
                         <td>
                           <div className="text-sm font-medium text-slate-900">
@@ -544,15 +547,6 @@ export default function Usage() {
                           </div>
                         </td>
                         <td className="text-right text-sm font-semibold text-slate-900 tabular-nums">{u.quantity}</td>
-                        <td className="whitespace-nowrap">
-                          {pm ? (
-                            <span className={`inline-flex items-center text-xs font-medium ${PILL[pm.badge] || PILL.slate}`}>
-                              {pm.label}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-slate-400">—</span>
-                          )}
-                        </td>
                         <td className="whitespace-nowrap">
                           <div className="text-sm text-slate-700 tabular-nums">{fmtDateTime(u.date)}</div>
                           {u.shift && <div className="mt-0.5 text-xs text-slate-500">{shiftText(u.shift)}</div>}
