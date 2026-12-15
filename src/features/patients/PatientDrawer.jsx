@@ -2,23 +2,28 @@ import { ChevronRight, ExternalLink, Pencil, Plus, RotateCcw, Trash2 } from 'luc
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
-import { categoryLabelPair, patients as patientsApi, shiftLabelPair, usage as usageApi } from '@/lib/backend';
+import { categoryLabelPair, notifyActivity, patients as patientsApi, shiftLabelPair, usage as usageApi } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
 import { Badge, Loading, Modal } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDate, fmtDateTime, fmtDateTimePeriod, fmtTime, toDayStr } from '@/lib/dates';
 import { khNum } from '@/lib/khmer';
+import EditUsageItemModal from '@/features/usage/EditUsageItemModal';
 
 /** Side drawer showing patient summary & admission history, with consolidated actions. */
 export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onRecordUsage, onDelete }) {
   const { tr } = useLang();
   const { can } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const [admissions, setAdmissions] = useState([]);
   const [usageItems, setUsageItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [editingUsage, setEditingUsage] = useState(null);
+  const [confirmingAuto, setConfirmingAuto] = useState(false);
 
   const loadDetails = useCallback(async () => {
     if (!patient?._id) return;
@@ -42,8 +47,41 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
     else {
       setAdmissions([]);
       setUsageItems([]);
+      setEditingUsage(null);
     }
   }, [patient?._id, loadDetails]);
+
+  const removeUsage = async (u) => {
+    const ok = await confirm({
+      title: tr('លុបកំណត់ត្រា', 'Delete record'),
+      message: tr('លុបកំណត់ត្រានេះ? ចំនួនឱសថនឹងត្រូវបញ្ចូលទៅស្តុកវិញ។', 'Delete this record? The quantity will be returned to stock.'),
+      confirmLabel: tr('លុប', 'Delete'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await usageApi.remove(u._id);
+      toast(tr('បានលុប', 'Deleted'));
+      notifyActivity();
+      loadDetails();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
+
+  const confirmAutoUsage = async (dispensingId) => {
+    setConfirmingAuto(true);
+    try {
+      await usageApi.confirmAutoAssigned({ dispensingIds: [dispensingId] });
+      toast(tr('បានបញ្ជាក់', 'Confirmed'));
+      notifyActivity();
+      loadDetails();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setConfirmingAuto(false);
+    }
+  };
 
   const usageByDay = useMemo(() => {
     const map = new Map();
@@ -66,7 +104,8 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
         : tr('បានចេញ', 'Discharged');
 
   return (
-    <Modal
+    <>
+      <Modal
       open={!!patient}
       onClose={onClose}
       size="md"
@@ -211,8 +250,18 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
             <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
               {usageByDay.map(([day, entries]) => (
                 <div key={day} className="px-3.5 py-2.5">
-                  <div className="mb-1.5 text-xs font-semibold text-slate-500 tabular-nums">{fmtDate(day)}</div>
-                  <div className="space-y-1.5">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <Link
+                      to={`/usage?date=${encodeURIComponent(day)}&search=${encodeURIComponent(patient.name || '')}`}
+                      onClick={onClose}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition hover:text-[#1D2971] hover:underline tabular-nums"
+                      title={tr('បើកក្នុងទំព័រការប្រើប្រាស់', 'Open in Usage page')}
+                    >
+                      <span>{fmtDate(day)}</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  </div>
+                  <div className="space-y-1">
                     {entries.map((u) => {
                       const shiftLabel = u.shift ? (u.shift === 'DAY' ? tr('ថ្ងៃ', 'Day') : tr(...shiftLabelPair(u.shift))) : '';
                       const sub = [
@@ -224,11 +273,11 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
                         .filter(Boolean)
                         .join(' · ');
                       return (
-                        <Link
+                        <button
                           key={u._id}
-                          to={`/usage?date=${encodeURIComponent(day)}&search=${encodeURIComponent(patient.name || '')}`}
-                          onClick={onClose}
-                          className="-mx-2 flex items-start justify-between gap-3 rounded-md px-2 py-1 transition hover:bg-slate-50"
+                          type="button"
+                          onClick={() => setEditingUsage(u)}
+                          className="-mx-2 flex w-[calc(100%+1rem)] items-start justify-between gap-3 rounded-md px-2 py-1 text-left transition hover:bg-slate-50"
                         >
                           <div className="min-w-0">
                             <div className="text-sm font-medium text-slate-900">
@@ -243,7 +292,7 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
                             <span>{fmtTime(u.date)}</span>
                             <ChevronRight className="h-3.5 w-3.5" />
                           </div>
-                        </Link>
+                        </button>
                       );
                     })}
                   </div>
@@ -258,5 +307,31 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
         </div>
       </div>
     </Modal>
+
+    <EditUsageItemModal
+      item={editingUsage}
+      canEdit={can('usage', 'update')}
+      canDelete={can('usage', 'delete')}
+      canAdd={can('usage', 'create')}
+      confirmingAuto={confirmingAuto}
+      onConfirmAuto={async (dispensingId) => {
+        await confirmAutoUsage(dispensingId);
+        setEditingUsage(null);
+      }}
+      onAddMedicine={(p) => {
+        setEditingUsage(null);
+        onRecordUsage?.(p);
+      }}
+      onClose={() => setEditingUsage(null)}
+      onRemove={async (u) => {
+        setEditingUsage(null);
+        await removeUsage(u);
+      }}
+      onSaved={() => {
+        notifyActivity();
+        loadDetails();
+      }}
+    />
+    </>
   );
 }
