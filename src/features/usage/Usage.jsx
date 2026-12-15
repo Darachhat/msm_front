@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, FileSpreadsheet, Plus, Printer, RotateCcw, Search } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryColor, categoryLabelPair, medicineCategories, notifyActivity, paymentMethod, paymentMethods, reportTypeConfig, shiftLabelPair, shifts, usage as usageApi } from '@/lib/backend';
 import { medLabel, PeriodPicker } from '@/components/pickers';
@@ -31,8 +31,12 @@ export default function Usage() {
   const { can } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
-  const [pp, setPp] = useState({ period: 'daily', date: todayStr() });
-  const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const [pp, setPp] = useState(() => ({
+    period: searchParams.get('period') || 'daily',
+    date: searchParams.get('date') || todayStr(),
+  }));
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [category, setCategory] = useState('');
   const [shift, setShift] = useState('');
   const [payment, setPayment] = useState('');
