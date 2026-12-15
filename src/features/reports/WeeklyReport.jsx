@@ -21,14 +21,14 @@ export default function WeeklyReport() {
   const { tr } = useLang();
   const { can } = useAuth();
   const toast = useToast();
-  const [date, setDate] = useState(todayStr());
+  const [pp, setPp] = useState({ period: 'weekly', date: todayStr() });
   const [categories, setCategories] = useState('INJECTION,NARCOTIC');
   const [hideEmpty, setHideEmpty] = useState(false);
   const [req, setReq] = useState({}); // medicineId -> { requested, provided }
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const tableRef = useRef(null);
-  const { from, to } = periodRange('weekly', date);
+  const { from, to } = periodRange(pp.period, pp.date);
   const { data, loading } = useReport(reports.stockSummary, { from, to, categories });
   const editable = can('reports', 'update');
 
@@ -82,7 +82,7 @@ export default function WeeklyReport() {
     <div className="space-y-4">
       <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <PeriodPicker period="weekly" periods={['weekly']} date={date} onChange={(v) => setDate(v.date)} />
+          <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
           <CategorySelect value={categories} onChange={setCategories} options={REPORT_CATEGORIES.slice(0, 2)} />
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100">
             <input type="checkbox" className="accent-[#1D2971]" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
@@ -93,7 +93,7 @@ export default function WeeklyReport() {
           reportCode="WEEKLY_USAGE_REQUEST"
           tableRef={tableRef}
           filename={`weekly-${categories === 'TABLET' ? 'pills' : 'injections'}-${from}_${to}`}
-          printTitle={`${date} -របាយការណ៍ចំណូលចំណាយ និងសំណើឱសថ`}
+          printTitle={`${pp.date} -របាយការណ៍ចំណូលចំណាយ និងសំណើឱសថ`}
         >
           {editable && (
             <button className="btn-secondary" onClick={save} disabled={!dirty || saving}>

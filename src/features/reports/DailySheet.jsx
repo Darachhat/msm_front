@@ -3,8 +3,8 @@ import { medLabel, PeriodPicker } from '@/components/pickers';
 import { ReportActions, Sheet, Signatures } from './ReportParts';
 import { Empty, Loading } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
-import { todayStr } from '@/lib/dates';
-import { khDateParts, pad2 } from '@/lib/khmer';
+import { periodRange, todayStr } from '@/lib/dates';
+import { khDate, khDateParts, pad2 } from '@/lib/khmer';
 import { CategorySelect } from './Reports';
 import { reports } from '@/lib/backend';
 import useReport from './useReport';
@@ -15,18 +15,19 @@ import useReport from './useReport';
  */
 export default function DailySheet() {
   const { tr } = useLang();
-  const [date, setDate] = useState(todayStr());
+  const [pp, setPp] = useState({ period: 'daily', date: todayStr() });
   const [categories, setCategories] = useState('INJECTION,NARCOTIC');
   const [allColumns, setAllColumns] = useState(false);
   const tableRef = useRef(null);
-  const { data, loading } = useReport(reports.dailySheet, { date, categories, allColumns: allColumns || undefined });
-  const kd = khDateParts(date);
+  const { from, to } = periodRange(pp.period, pp.date);
+  const { data, loading } = useReport(reports.dailySheet, { from, to, categories, allColumns: allColumns || undefined });
+  const kd = khDateParts(from);
 
   return (
     <div className="space-y-4">
       <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <PeriodPicker period="daily" periods={['daily']} date={date} onChange={(v) => setDate(v.date)} />
+          <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
           <CategorySelect value={categories} onChange={setCategories} />
           <button
             type="button"
@@ -39,8 +40,8 @@ export default function DailySheet() {
         <ReportActions
           reportCode="DAILY_USAGE"
           tableRef={tableRef}
-          filename={`daily-sheet-${categories === 'TABLET' ? 'pills' : categories === 'INJECTION,NARCOTIC' ? 'injections' : categories.toLowerCase().replace(/,/g, '-')}-${date}`}
-          printTitle={`${date} -របាយការណ៍ឱសថ បរិក្ខាពេទ្យ សំរាប់ឱសថយាម/ផ្នែកបច្ចេកទេស`}
+          filename={`daily-sheet-${categories === 'TABLET' ? 'pills' : categories === 'INJECTION,NARCOTIC' ? 'injections' : categories.toLowerCase().replace(/,/g, '-')}-${from === to ? from : `${from}_${to}`}`}
+          printTitle={`${from === to ? from : `${from}_${to}`} -របាយការណ៍ឱសថ បរិក្ខាពេទ្យ សំរាប់ឱសថយាម/ផ្នែកបច្ចេកទេស`}
         />
       </div>
 
@@ -52,7 +53,7 @@ export default function DailySheet() {
             <div className="report-title">របាយការណ៍ឱសថ បរិក្ខាពេទ្យ សំរាប់ឱសថយាម/ផ្នែកបច្ចេកទេស</div>
             <div className="mt-1 flex justify-center gap-8 text-[13px]">
               <span>
-                ថ្ងៃទី {kd.day} ខែ {kd.month} ឆ្នាំ {kd.year}
+                {from === to ? `ថ្ងៃទី ${kd.day} ខែ ${kd.month} ឆ្នាំ ${kd.year}` : `ចាប់ពី${khDate(from)} ដល់${khDate(to)}`}
               </span>
               <span>ផ្នែក ប្រពោធនកម្មសល្យសាស្ត្រ</span>
             </div>

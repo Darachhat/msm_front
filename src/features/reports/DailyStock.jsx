@@ -3,8 +3,8 @@ import { PeriodPicker } from '@/components/pickers';
 import { ReportActions, ReportHeader, Sheet, Signatures } from './ReportParts';
 import { Loading } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
-import { todayStr } from '@/lib/dates';
-import { khDateParts, pad2 } from '@/lib/khmer';
+import { periodRange, todayStr } from '@/lib/dates';
+import { khDate, khDateParts, pad2 } from '@/lib/khmer';
 import { CategorySelect, REPORT_CATEGORIES } from './Reports';
 import { reports } from '@/lib/backend';
 import useReport from './useReport';
@@ -15,12 +15,13 @@ import useReport from './useReport';
  */
 export default function DailyStock() {
   const { tr } = useLang();
-  const [date, setDate] = useState(todayStr());
+  const [pp, setPp] = useState({ period: 'daily', date: todayStr() });
   const [categories, setCategories] = useState('INJECTION,NARCOTIC');
   const [hideEmpty, setHideEmpty] = useState(false);
   const tableRef = useRef(null);
-  const { data, loading } = useReport(reports.stockSummary, { from: date, to: date, categories });
-  const kd = khDateParts(date);
+  const { from, to } = periodRange(pp.period, pp.date);
+  const { data, loading } = useReport(reports.stockSummary, { from, to, categories });
+  const kd = khDateParts(from);
   const isPill = categories === 'TABLET';
   const rows = (data?.rows || []).filter((r) => !hideEmpty || r.opening || r.received || r.used || r.writeOff);
 
@@ -28,7 +29,7 @@ export default function DailyStock() {
     <div className="space-y-4">
       <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <PeriodPicker period="daily" periods={['daily']} date={date} onChange={(v) => setDate(v.date)} />
+          <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
           <CategorySelect value={categories} onChange={setCategories} options={REPORT_CATEGORIES.slice(0, 2)} />
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100">
             <input type="checkbox" className="accent-[#1D2971]" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
@@ -38,8 +39,8 @@ export default function DailyStock() {
         <ReportActions
           reportCode="DAILY_STOCK"
           tableRef={tableRef}
-          filename={`stock-${isPill ? 'pills' : 'injections'}-${date}`}
-          printTitle={`${date} -របាយការណ៍ ចំណូល-ចំណាយ សម្ភារៈបរិក្ខាពេទ្យ-ឱសថប្រចាំថ្ងៃ`}
+          filename={`stock-${isPill ? 'pills' : 'injections'}-${from === to ? from : `${from}_${to}`}`}
+          printTitle={`${from === to ? from : `${from}_${to}`} -របាយការណ៍ ចំណូល-ចំណាយ សម្ភារៈបរិក្ខាពេទ្យ-ឱសថ`}
         />
       </div>
 
@@ -50,7 +51,7 @@ export default function DailyStock() {
           <ReportHeader
             kingdom
             title="របាយការណ៍ ចំណូល-ចំណាយ សម្ភារៈបរិក្ខាពេទ្យ-ឱសថប្រចាំថ្ងៃ"
-            subtitle={`ប្រចាំថ្ងៃទី ${kd.day} ខែ ${kd.month} ឆ្នាំ${kd.year}`}
+            subtitle={from === to ? `ប្រចាំថ្ងៃទី ${kd.day} ខែ ${kd.month} ឆ្នាំ${kd.year}` : `ចាប់ពី${khDate(from)} ដល់${khDate(to)}`}
           />
           <table className="report-table" ref={tableRef}>
             <thead>
