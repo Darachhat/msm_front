@@ -297,7 +297,6 @@ export default function Medicines() {
           </div>
         )}
       </div>
-      <MedicineForm medicine={editing} onClose={() => setEditing(null)} onSaved={load} />
       <MedicineStockDetail
         medicine={detail}
         onClose={() => setDetail(null)}
@@ -306,6 +305,7 @@ export default function Medicines() {
         onEdit={(m) => setEditing(m)}
         onDelete={(m) => remove(m)}
       />
+      <MedicineForm medicine={editing} onClose={() => setEditing(null)} onSaved={load} />
       <StockInForm open={!!stockIn} category={stockIn?.category || category} medicineId={stockIn?.medicineId} onClose={() => setStockIn(null)} onSaved={load} />
     </div>
   );
