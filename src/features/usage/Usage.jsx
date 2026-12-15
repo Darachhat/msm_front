@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryColor, categoryLabelPair, medicineCategories, notifyActivity, paymentMethod, paymentMethods, reportTypeConfig, shiftLabelPair, shifts, usage as usageApi } from '@/lib/backend';
 import { medLabel, PeriodPicker } from '@/components/pickers';
-import { Badge, Empty, Loading, PageHeader, Pagination } from '@/components/ui';
+import { Empty, Loading, PageHeader, Pagination } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import Select from '@/components/ui/Select';
 import { useConfirm } from '@/app/ConfirmContext';
@@ -17,6 +17,14 @@ import EditUsageItemModal from './EditUsageItemModal';
 import UsageForm from './UsageForm';
 
 export const CAT_BADGE = { INJECTION: 'blue', TABLET: 'amber', NARCOTIC: 'violet' };
+const PILL = {
+  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200/70',
+  blue: 'bg-sky-50 text-sky-700 ring-sky-200/70',
+  amber: 'bg-amber-50 text-amber-700 ring-amber-200/70',
+  red: 'bg-rose-50 text-rose-700 ring-rose-200/70',
+  violet: 'bg-violet-50 text-violet-700 ring-violet-200/70',
+  slate: 'bg-slate-100 text-slate-600 ring-slate-200/70',
+};
 
 export default function Usage() {
   const { tr } = useLang();
@@ -479,76 +487,75 @@ export default function Usage() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>{tr('កាលបរិច្ឆេទ / វេន', 'Date / Shift')}</th>
-                    <th>{tr('អ្នកជំងឺ / ការបង់ប្រាក់', 'Patient / Payment')}</th>
+                    <th className="w-12">{tr('ល.រ', 'No.')}</th>
+                    <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
                     <th>{tr('ឱសថ', 'Medicine')}</th>
                     <th className="text-right">{tr('ចំនួន', 'Qty')}</th>
-                    <th>{tr('ព័ត៌មានបន្ថែម', 'Details')}</th>
-                    <th>{tr('អ្នកកត់ត្រា', 'Recorded by')}</th>
+                    <th>{tr('ការបង់ប្រាក់', 'Payment')}</th>
+                    <th>{tr('កាលបរិច្ឆេទ', 'Date')}</th>
                     <th className="w-10"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredItems.map((u) => {
+                  {filteredItems.map((u, idx) => {
                     const pm = paymentBadgeInfo(u.payment);
+                    const rowNo = (page - 1) * (data.limit || 50) + idx + 1;
+                    const patientSub = [
+                      u.doctor && `${tr('គ្រូពេទ្យ', 'Dr.')}: ${u.doctor}`,
+                      u.createdBy?.fullName,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+                    const medSub = [tr(...categoryLabelPair(u.medicine?.category)), u.note].filter(Boolean).join(' · ');
                     return (
                       <tr
                         key={u._id}
                         onClick={() => setEditingItem(u)}
                         className={`cursor-pointer ${u.isAutoAssigned && !u.autoConfirmed ? 'bg-violet-50/35' : ''}`}
                       >
-                        <td className="whitespace-nowrap">
-                          <div className="text-xs font-medium text-slate-700 tabular-nums">{fmtDateTime(u.date)}</div>
-                          {u.shift && (
-                            <div className="mt-1">
-                              <Badge color="slate">{shiftText(u.shift)}</Badge>
-                            </div>
-                          )}
-                        </td>
+                        <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
                         <td className="whitespace-nowrap">
                           {u.patient ? (
-                            <Link className="font-medium text-brand-700 hover:underline" to={`/patients/${u.patient._id}`} onClick={(e) => e.stopPropagation()}>
+                            <Link
+                              className="text-sm font-medium text-slate-900 hover:text-[#1D2971] hover:underline"
+                              to={`/patients/${u.patient._id}`}
+                              onClick={(e) => e.stopPropagation()}
+                            >
                               {u.patient.name}
                             </Link>
                           ) : null}
-                          {pm && (
-                            <div className="mt-1">
-                              <Badge color={pm.badge}>{pm.label}</Badge>
-                            </div>
-                          )}
+                          {patientSub && <div className="mt-0.5 text-xs text-slate-500">{patientSub}</div>}
                         </td>
                         <td>
-                          <div className="font-medium text-slate-900">
-                            {medLabel(u.medicine)} <span className="text-xs font-normal text-slate-500">{u.medicine?.form}</span>
+                          <div className="text-sm font-medium text-slate-900">
+                            {medLabel(u.medicine)} {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
                           </div>
-                          <div className="mt-1">
-                            <Badge color={CAT_BADGE[u.medicine?.category] || 'slate'}>{tr(...categoryLabelPair(u.medicine?.category))}</Badge>
-                          </div>
-                        </td>
-                        <td className="text-right text-base font-semibold text-slate-900 tabular-nums">{u.quantity}</td>
-                        <td className="max-w-52 text-xs">
-                          <div className="space-y-1">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                            <span>{medSub}</span>
                             {u.isAutoAssigned && (
-                              <div>
-                                <Badge color={u.autoConfirmed ? 'green' : 'violet'}>
-                                  {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
-                                </Badge>
-                              </div>
-                            )}
-                            {u.doctor && (
-                              <div className="font-medium text-slate-700">
-                                {tr('គ្រូពេទ្យ', 'Dr.')}: {u.doctor}
-                              </div>
-                            )}
-                            {u.note && (
-                              <div className="truncate text-slate-500" title={u.note}>
-                                {u.note}
-                              </div>
+                              <span
+                                className={`inline-flex items-center rounded-md px-1.5 py-0.2 text-[11px] font-medium ring-1 ring-inset ${
+                                  u.autoConfirmed ? PILL.green : PILL.violet
+                                }`}
+                              >
+                                {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
+                              </span>
                             )}
                           </div>
                         </td>
-                        <td className="whitespace-nowrap text-xs text-slate-500" title={u.createdAt ? fmtDateTime(u.createdAt) : undefined}>
-                          {u.createdBy?.fullName || ''}
+                        <td className="text-right text-sm font-semibold text-slate-900 tabular-nums">{u.quantity}</td>
+                        <td className="whitespace-nowrap">
+                          {pm ? (
+                            <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${PILL[pm.badge] || PILL.slate}`}>
+                              {pm.label}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap">
+                          <div className="text-sm text-slate-700 tabular-nums">{fmtDateTime(u.date)}</div>
+                          {u.shift && <div className="mt-0.5 text-xs text-slate-500">{shiftText(u.shift)}</div>}
                         </td>
                         <td className="text-right text-slate-400">
                           <ChevronRight className="ml-auto h-4 w-4" />
