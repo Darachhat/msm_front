@@ -489,8 +489,7 @@ export default function Usage() {
                   <tr>
                     <th className="w-12">{tr('ល.រ', 'No.')}</th>
                     <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
-                    <th>{tr('ឱសថ', 'Medicine')}</th>
-                    <th className="text-right">{tr('ចំនួន', 'Qty')}</th>
+                    <th>{tr('ចំនួន / ឱសថ', 'Qty / Medicine')}</th>
                     <th>{tr('កាលបរិច្ឆេទ', 'Date')}</th>
                     <th className="w-10"></th>
                   </tr>
@@ -531,6 +530,8 @@ export default function Usage() {
                         </td>
                         <td>
                           <div className="text-sm font-medium text-slate-900">
+                            <span className="font-semibold text-[#1D2971] tabular-nums">{u.quantity}</span>{' '}
+                            <span className="font-normal text-slate-400">/</span>{' '}
                             {medLabel(u.medicine)} {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
@@ -546,7 +547,6 @@ export default function Usage() {
                             )}
                           </div>
                         </td>
-                        <td className="text-right text-sm font-semibold text-slate-900 tabular-nums">{u.quantity}</td>
                         <td className="whitespace-nowrap">
                           <div className="text-sm text-slate-700 tabular-nums">{fmtDateTime(u.date)}</div>
                           {u.shift && <div className="mt-0.5 text-xs text-slate-500">{shiftText(u.shift)}</div>}
