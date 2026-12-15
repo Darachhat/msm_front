@@ -38,7 +38,7 @@ function Home() {
   const { can } = useAuth();
   if (can('dashboard')) return <Dashboard />;
   const first = ['patients', 'usage', 'medicines', 'reports'].find((m) => can(m));
-  return first ? <Navigate to={`/${first}`} replace /> : <Navigate to="/settings/account" replace />;
+  return first ? <Navigate to={`/${first}`} replace /> : <Navigate to="/guide" replace />;
 }
 
 // Logged out: send every page to /login and remember where the user wanted to go.

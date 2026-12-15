@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Kantumruy Pro', 'Khmer OS Siemreap', 'Khmer OS Battambang', system-ui, sans-serif;
+  --font-sans: 'Kantumruy Pro', sans-serif, cursive;
   --font-moul: 'Khmer OS Muol Light', 'Moul', serif;
 
   /* Balanced Khmer + Latin typography scale inspired by cdcService */
@@ -193,6 +193,7 @@ body,
 }
 body {
   background: var(--app-bg);
+  font-family: var(--font-sans);
   font-size: var(--text-base);
   @apply text-slate-800 antialiased;
 }

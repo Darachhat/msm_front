@@ -96,13 +96,13 @@ export default function NotificationBell() {
           setOpen(next);
           if (next) load();
         }}
-        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full bg-slate-100/90 text-slate-600 transition hover:bg-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
         aria-label={tr('ការជូនដំណឹង', 'Notifications')}
         aria-expanded={open}
       >
         <Bell className="h-4.5 w-4.5" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-md bg-rose-600 px-1 text-[10px] font-bold text-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-900">
             {unread > 99 ? '99+' : unread}
           </span>
         )}

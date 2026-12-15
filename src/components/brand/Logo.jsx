@@ -1,4 +1,4 @@
-export const APP_NAME = 'ប្រព័ន្ធគ្រប់គ្រងឱសថ - SICU';
+export const APP_NAME = 'ប្រព័ន្ធគ្រប់គ្រងឱសថ';
 
 // App logo (public/logo.png).
 export default function Logo({ className = 'h-12 w-12' }) {

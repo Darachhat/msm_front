@@ -300,6 +300,38 @@ export const auth = {
     // The password change ends other sessions and old access tokens; get a fresh one for this device.
     await refreshSession();
   },
+  async updateMe({ fullName, fullNameKh, email }) {
+    const u = data(
+      await api.put('/auth/me', {
+        full_name: fullName.trim(),
+        full_name_kh: blankToNull(fullNameKh) ?? null,
+        email: blankToNull(email) ?? null,
+      }),
+    );
+    return mapUser(u);
+  },
+  async sessions() {
+    const items = data(await api.get('/auth/sessions')) || [];
+    return items.map((s) => ({
+      id: s.id,
+      deviceName: text(s.device_name),
+      platform: text(s.platform),
+      ip: text(s.ip_address),
+      userAgent: text(s.user_agent),
+      createdAt: utc(s.created_datetime),
+      lastUsedAt: utc(s.last_used_datetime),
+      expiresAt: utc(s.expires_at),
+      isCurrent: !!s.is_current,
+    }));
+  },
+  revokeSession: (id) => api.delete(`/auth/sessions/${id}`),
+  async logoutAll() {
+    try {
+      await api.post('/auth/logout-all');
+    } finally {
+      tokenStore.clear();
+    }
+  },
 };
 
 // ------------------------------------------------------------------ dashboard
