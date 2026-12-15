@@ -74,7 +74,6 @@ export default function Doctors() {
             className="btn-primary"
             onClick={() =>
               setEditing({
-                code: `DOC_${String(rows.length + 1).padStart(2, '0')}`,
                 name: '',
                 name_kh: '',
                 sex: 'M',
@@ -92,10 +91,8 @@ export default function Doctors() {
         <table className="table">
           <thead>
             <tr>
-              <th className="w-12">{tr('ល.រ', 'Order')}</th>
-              <th>{tr('កូដ', 'Code')}</th>
-              <th>{tr('គោត្តនាម និង នាម (ខ្មែរ)', 'Khmer name')}</th>
-              <th>{tr('ឈ្មោះអង់គ្លេស', 'English name')}</th>
+              <th className="w-12">{tr('ល.រ', 'No.')}</th>
+              <th>{tr('គ្រូពេទ្យ', 'Doctor')}</th>
               <th>{tr('ភេទ', 'Sex')}</th>
               <th>{tr('ស្ថានភាព', 'Status')}</th>
               <th className="w-24"></th>
@@ -105,10 +102,19 @@ export default function Doctors() {
             {rows.map((d) => (
               <tr key={d.id} className={d.status_code !== 'ACTIVE' ? 'opacity-50' : ''}>
                 <td className="tabular-nums text-slate-500">{d.record_order}</td>
-                <td className="font-mono text-xs font-medium text-slate-700">{d.code}</td>
-                <td className="font-medium text-slate-900">{d.name_kh}</td>
-                <td>{d.name}</td>
-                <td>{d.sex === 'F' ? tr('ស (ស្រី)', 'F') : d.sex === 'M' ? tr('ប (ប្រុស)', 'M') : '—'}</td>
+                <td>
+                  <div className="font-medium text-slate-900">{d.name_kh}</div>
+                  {d.name && d.name !== d.name_kh && <div className="text-xs text-slate-500">{d.name}</div>}
+                </td>
+                <td>
+                  {d.sex === 'F' ? (
+                    <Badge color="violet">{tr('ស (ស្រី)', 'Female')}</Badge>
+                  ) : d.sex === 'M' ? (
+                    <Badge color="blue">{tr('ប (ប្រុស)', 'Male')}</Badge>
+                  ) : (
+                    '—'
+                  )}
+                </td>
                 <td>
                   <Badge color={d.status_code === 'ACTIVE' ? 'green' : 'slate'}>
                     {d.status_code === 'ACTIVE' ? tr('សកម្ម', 'Active') : tr('បានបិទ', 'Inactive')}
@@ -174,7 +180,8 @@ function DoctorModal({ doctor, onClose, onSaved }) {
         status_code: form.status_code,
       };
       if (isNew) {
-        await doctorSettings.create({ ...payload, code: form.code.trim().toUpperCase() });
+        const autoCode = `DOC_${Date.now().toString(36).toUpperCase()}`;
+        await doctorSettings.create({ ...payload, code: autoCode });
       } else {
         await doctorSettings.update(doctor.id, payload);
       }
@@ -206,19 +213,8 @@ function DoctorModal({ doctor, onClose, onSaved }) {
       }
     >
       <form id="doctor-form" onSubmit={submit} className="grid grid-cols-2 gap-3">
-        <Field label={tr('កូដ', 'Code')} required={isNew} className="col-span-2">
-          <input
-            className="input font-mono uppercase"
-            value={form.code || ''}
-            onChange={set('code')}
-            placeholder="DOC_11"
-            disabled={!isNew}
-            required={isNew}
-            maxLength={50}
-          />
-        </Field>
         <Field label={tr('គោត្តនាម និង នាម (ខ្មែរ)', 'Khmer name')} required className="col-span-2">
-          <input className="input" value={form.name_kh || ''} onChange={set('name_kh')} placeholder="វេជ្ជ. ..." required maxLength={255} />
+          <input className="input" value={form.name_kh || ''} onChange={set('name_kh')} placeholder="វេជ្ជ. ..." required maxLength={255} autoFocus />
         </Field>
         <Field label={tr('ឈ្មោះអង់គ្លេស', 'English name')} className="col-span-2">
           <input className="input" value={form.name || ''} onChange={set('name')} placeholder="Dr. ..." maxLength={255} />
