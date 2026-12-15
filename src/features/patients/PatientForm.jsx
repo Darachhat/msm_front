@@ -118,35 +118,35 @@ export default function PatientForm({ open, onClose, patient, onSaved }) {
           </Field>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-          {patient && (
+        {patient && (
+          <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
             <Field label={tr('ថ្ងៃចូល', 'Date & time in')} required error={errors.dateIn}>
               <input type="datetime-local" className="input" value={form.dateIn} onChange={set('dateIn')} required />
             </Field>
-          )}
-          <Field label={tr('ប្រភេទនៃការចេញរបស់អ្នកជំងឺ', 'Discharge type')} error={errors.dischargeType} hint={tr('ទុកទទេ បើកំពុងសម្រាកព្យាបាល', 'Leave empty while still admitted')}>
-            <Select
-              value={form.dischargeType}
-              onChange={(v) =>
-                setForm((f) => ({
-                  ...f,
-                  dischargeType: v,
-                  dateOut: v ? f.dateOut || nowDateTimeLocalStr() : '',
-                }))
-              }
-              placeholder={tr('ជ្រើសរើសប្រភេទនៃការចេញរបស់អ្នកជំងឺ', 'Select discharge type')}
-              options={[
-                ...(!patient || patient.status === 'ADMITTED' ? [{ value: '', label: tr('— កំពុងសម្រាកព្យាបាល —', '— Still admitted —') }] : []),
-                ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
-              ]}
-            />
-          </Field>
-          {form.dischargeType && (
-            <Field label={tr('ថ្ងៃចេញ', 'Date & time out')} error={errors.dateOut}>
-              <input type="datetime-local" className="input" value={form.dateOut} min={form.dateIn} onChange={set('dateOut')} />
+            <Field label={tr('ប្រភេទនៃការចេញរបស់អ្នកជំងឺ', 'Discharge type')} error={errors.dischargeType} hint={tr('ទុកទទេ បើកំពុងសម្រាកព្យាបាល', 'Leave empty while still admitted')}>
+              <Select
+                value={form.dischargeType}
+                onChange={(v) =>
+                  setForm((f) => ({
+                    ...f,
+                    dischargeType: v,
+                    dateOut: v ? f.dateOut || nowDateTimeLocalStr() : '',
+                  }))
+                }
+                placeholder={tr('ជ្រើសរើសប្រភេទនៃការចេញរបស់អ្នកជំងឺ', 'Select discharge type')}
+                options={[
+                  ...(patient.status === 'ADMITTED' ? [{ value: '', label: tr('— កំពុងសម្រាកព្យាបាល —', '— Still admitted —') }] : []),
+                  ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
+                ]}
+              />
             </Field>
-          )}
-        </div>
+            {form.dischargeType && (
+              <Field label={tr('ថ្ងៃចេញ', 'Date & time out')} error={errors.dateOut}>
+                <input type="datetime-local" className="input" value={form.dateOut} min={form.dateIn} onChange={set('dateOut')} />
+              </Field>
+            )}
+          </div>
+        )}
 
         <Field label={tr('កំណត់សម្គាល់', 'Note')} error={errors.note}>
           <textarea rows={2} className="input" value={form.note} onChange={set('note')} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Additional note...')} maxLength={MAX.text} />
