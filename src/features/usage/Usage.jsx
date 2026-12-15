@@ -52,6 +52,21 @@ export default function Usage() {
   const [exportRows, setExportRows] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState(() => new Set());
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      return localStorage.getItem('msm_usage_view_mode') === 'flat' ? 'flat' : 'grouped';
+    } catch {
+      return 'grouped';
+    }
+  });
+  const changeViewMode = (mode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('msm_usage_view_mode', mode);
+    } catch {
+      /* ignore */
+    }
+  };
   const printTableRef = useRef(null);
   const autoCheckedDateRef = useRef('');
 
@@ -516,18 +531,38 @@ export default function Usage() {
               )}
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
               <span>
                 {tr('កំណត់ត្រា', 'Records')}: <strong className="text-slate-800 tabular-nums">{filteredItems.length}</strong>
               </span>
               <span>
                 {tr('ចំនួនសរុប', 'Total qty')}: <strong className="text-slate-800 tabular-nums">{shownQty}</strong>
               </span>
-              {multiRowKeys.length > 0 && (
+              {viewMode === 'grouped' && multiRowKeys.length > 0 && (
                 <button type="button" className="font-medium text-[#1D2971] hover:underline" onClick={toggleExpandAll}>
                   {allExpanded ? tr('បង្រួមទាំងអស់', 'Collapse all') : tr('ពង្រីកទាំងអស់', 'Expand all')}
                 </button>
               )}
+              <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => changeViewMode('grouped')}
+                  className={`rounded-md px-2.5 py-1 text-xs transition ${
+                    viewMode === 'grouped' ? 'bg-[var(--app-primary,#1D2971)] font-medium text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {tr('តាមអ្នកជំងឺ', 'Grouped')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeViewMode('flat')}
+                  className={`rounded-md px-2.5 py-1 text-xs transition ${
+                    viewMode === 'flat' ? 'bg-[var(--app-primary,#1D2971)] font-medium text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {tr('១ ជួរ ១ មុខ', '1 row / item')}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -548,7 +583,93 @@ export default function Usage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {groupedRows.map((g, idx) => {
+                  {viewMode === 'flat'
+                    ? filteredItems.map((u, idx) => {
+                        const pm = paymentBadgeInfo(u.payment);
+                        const rowNo = (page - 1) * (data.limit || 50) + idx + 1;
+                        const medSub = [tr(...categoryLabelPair(u.medicine?.category)), u.note].filter(Boolean).join(' · ');
+                        return (
+                          <tr
+                            key={u._id}
+                            onClick={() => setEditingItem(u)}
+                            className={`cursor-pointer ${u.isAutoAssigned && !u.autoConfirmed ? 'bg-violet-50/35' : ''}`}
+                          >
+                            <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
+                            <td className="whitespace-nowrap">
+                              {u.patient ? (
+                                <Link
+                                  className="text-sm font-medium text-slate-900 hover:text-[#1D2971] hover:underline"
+                                  to={`/patients/${u.patient._id}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {u.patient.name}
+                                </Link>
+                              ) : null}
+                              {(pm || u.doctor) && (
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                                  {pm && (
+                                    <span className={`inline-flex items-center font-medium ${PILL[pm.badge] || PILL.slate}`}>
+                                      {pm.label}
+                                    </span>
+                                  )}
+                                  {pm && u.doctor && <span>·</span>}
+                                  {u.doctor && (
+                                    <span>
+                                      {tr('គ្រូពេទ្យ', 'Dr.')}: {u.doctor}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+                            <td>
+                              <div className="text-sm font-medium text-slate-900">
+                                <span className="font-semibold text-[#1D2971] tabular-nums">{u.quantity}</span>{' '}
+                                <span className="font-normal text-slate-400">/</span>{' '}
+                                {medLabel(u.medicine)}{' '}
+                                {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
+                              </div>
+                              {(medSub || u.isAutoAssigned) && (
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                                  {medSub && <span>{medSub}</span>}
+                                  {u.isAutoAssigned && (
+                                    <span
+                                      className={`inline-flex items-center text-[11px] font-medium ${
+                                        u.autoConfirmed ? PILL.green : PILL.violet
+                                      }`}
+                                    >
+                                      {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div className="text-sm text-slate-700 tabular-nums">{fmtDateTime(u.date)}</div>
+                              {u.shift && <div className="mt-0.5 text-xs text-slate-500">{shiftText(u.shift)}</div>}
+                            </td>
+                            <td className="text-right text-slate-400">
+                              <div className="flex items-center justify-end gap-1">
+                                {can('usage', 'create') && u.patient?._id && !u.patient?.isDischarged && (
+                                  <button
+                                    type="button"
+                                    className="btn-icon hover:text-[#1D2971]"
+                                    title={tr('បន្ថែមឱសថសម្រាប់អ្នកជំងឺនេះ', 'Add medicine for this patient')}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setFormPatient(u.patient);
+                                      setFormOpen(true);
+                                    }}
+                                  >
+                                    <Plus className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
+                                <ChevronRight className="h-4 w-4" />
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    : groupedRows.map((g, idx) => {
                     const pm = paymentBadgeInfo(g.payment);
                     const rowNo = (page - 1) * (data.limit || 50) + idx + 1;
                     const doctorText = g.doctors.length ? `${tr('គ្រូពេទ្យ', 'Dr.')}: ${g.doctors.join(', ')}` : '';
