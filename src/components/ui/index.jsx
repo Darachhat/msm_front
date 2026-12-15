@@ -1,7 +1,8 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
+import { fmtDate } from '@/lib/dates';
 
 const openModals = new Set();
 
@@ -224,6 +225,47 @@ export function Tabs({ tabs, value, onChange }) {
           </button>
         );
       })}
+    </div>
+  );
+}
+
+export function DateInput({ value, onChange, placeholder, title, ariaLabel, className = '', onClear, bare = false }) {
+  const { tr } = useLang();
+  const ref = useRef(null);
+  const display = value ? fmtDate(value) : placeholder || tr('ថ្ងៃ/ខែ/ឆ្នាំ', 'DD/MM/YYYY');
+  return (
+    <div
+      className={
+        bare
+          ? `relative inline-flex h-9 cursor-pointer items-center gap-2 px-2.5 text-sm ${className}`
+          : `input relative inline-flex w-auto min-w-[148px] cursor-pointer items-center gap-2 ${onClear && value ? 'pr-2.5' : ''} ${className}`
+      }
+      title={title}
+      onClick={() => ref.current?.showPicker?.()}
+    >
+      <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
+      <span className={`tabular-nums ${value ? 'text-slate-800' : 'text-slate-400'}`}>{display}</span>
+      <input
+        ref={ref}
+        type="date"
+        aria-label={ariaLabel || title || tr('ថ្ងៃ/ខែ/ឆ្នាំ', 'Date')}
+        value={value || ''}
+        onChange={(e) => onChange?.(e.target.value)}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
+      {value && onClear && (
+        <button
+          type="button"
+          className="relative z-10 ml-auto text-slate-400 hover:text-slate-600"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClear();
+          }}
+          title={tr('សម្អាតកាលបរិច្ឆេទ', 'Clear date')}
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
     </div>
   );
 }

@@ -250,6 +250,11 @@ html.dark .table td {
   color: #e2e8f0;
 }
 
+html.dark[data-table-layout='classic'] .table th,
+html.dark[data-table-layout='classic'] .table td {
+  border-color: #334155;
+}
+
 html.dark .table tbody tr:hover {
   background-color: rgba(255, 255, 255, 0.04);
 }
@@ -318,6 +323,10 @@ html.dark .border-slate-100 {
   }
   .table td {
     @apply border-b border-slate-300/80 px-3.5 py-2.5 text-slate-700;
+  }
+  html[data-table-layout='classic'] .table th,
+  html[data-table-layout='classic'] .table td {
+    @apply border-x border-slate-300/80;
   }
   .table tbody tr:hover {
     @apply bg-brand-50/40;

@@ -4,6 +4,7 @@ import { categoryColor, categoryLabelPair, medicines as medicinesApi, patients a
 import { useLang } from '@/app/LangContext';
 import { fmtDate, periodRange, shiftPeriod, todayStr } from '@/lib/dates';
 import Combobox from '@/components/ui/Combobox';
+import { DateInput } from '@/components/ui';
 
 export const medLabel = (m) => [m?.name, m?.strength].filter(Boolean).join(' ');
 
@@ -82,11 +83,10 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <input
-          type="date"
-          className="h-9 bg-transparent px-2.5 text-sm text-slate-800 outline-none tabular-nums"
+        <DateInput
+          bare
           value={date}
-          onChange={(e) => e.target.value && onChange({ period, date: e.target.value })}
+          onChange={(v) => v && onChange({ period, date: v })}
         />
         <button
           type="button"

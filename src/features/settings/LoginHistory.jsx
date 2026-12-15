@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { loginHistory } from '@/lib/backend';
 import Select from '@/components/ui/Select';
-import { Badge, Empty, Loading, Pagination } from '@/components/ui';
+import { Badge, DateInput, Empty, Loading, Pagination } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
@@ -62,9 +62,31 @@ export default function LoginHistory() {
             { value: 'FAILED', label: tr('បរាជ័យ', 'Failed'), dot: '#d03b3b' },
           ]}
         />
-        <input type="date" className="input w-auto" value={filters.from} onChange={set('from')} aria-label="From" />
+        <DateInput
+          value={filters.from}
+          onChange={(v) => {
+            setFilters((f) => ({ ...f, from: v }));
+            setPage(1);
+          }}
+          onClear={() => {
+            setFilters((f) => ({ ...f, from: '' }));
+            setPage(1);
+          }}
+          ariaLabel="From"
+        />
         <span className="text-slate-400">→</span>
-        <input type="date" className="input w-auto" value={filters.to} onChange={set('to')} aria-label="To" />
+        <DateInput
+          value={filters.to}
+          onChange={(v) => {
+            setFilters((f) => ({ ...f, to: v }));
+            setPage(1);
+          }}
+          onClear={() => {
+            setFilters((f) => ({ ...f, to: '' }));
+            setPage(1);
+          }}
+          ariaLabel="To"
+        />
       </div>
       {loading ? (
         <Loading />

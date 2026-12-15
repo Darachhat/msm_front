@@ -147,6 +147,7 @@ export function PreferencesProvider({ children }) {
     root.dataset.style = prefs.style;
     root.dataset.fontSize = prefs.fontSize;
     root.dataset.menuType = prefs.menuType;
+    root.dataset.tableLayout = prefs.tableLayout;
 
     const applyTheme = () => {
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;

@@ -1,11 +1,11 @@
-import { Calendar, ChevronRight, Filter, LogOut, Pill, Plus, Search, X } from 'lucide-react';
+import { ChevronRight, Filter, LogOut, Pill, Plus, Search } from 'lucide-react';
 import Select from '@/components/ui/Select';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { dischargeTypes, notifyActivity, patients } from '@/lib/backend';
 import { useMedicines } from '@/components/pickers';
-import { Badge, Empty, Loading, PageHeader, Pagination, TableLayoutToggle } from '@/components/ui';
+import { Badge, DateInput, Empty, Loading, PageHeader, Pagination, TableLayoutToggle } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
@@ -179,32 +179,18 @@ export default function Patients() {
               { value: 'F', label: tr('ស្រី', 'Female') },
             ]}
           />
-          <div className="relative flex items-center">
-            <Calendar className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
-            <input
-              type="date"
-              className="input w-auto pl-9 pr-7"
-              value={dateFilter}
-              onChange={(e) => {
-                setDateFilter(e.target.value);
-                setPage(1);
-              }}
-              title={tr('ច្រោះតាមថ្ងៃចូល', 'Filter by admission date')}
-            />
-            {dateFilter && (
-              <button
-                type="button"
-                className="absolute right-2 text-slate-400 hover:text-slate-600"
-                onClick={() => {
-                  setDateFilter('');
-                  setPage(1);
-                }}
-                title={tr('សម្អាតកាលបរិច្ឆេទ', 'Clear date')}
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
+          <DateInput
+            value={dateFilter}
+            onChange={(v) => {
+              setDateFilter(v);
+              setPage(1);
+            }}
+            onClear={() => {
+              setDateFilter('');
+              setPage(1);
+            }}
+            title={tr('ច្រោះតាមថ្ងៃចូល', 'Filter by admission date')}
+          />
           <TableLayoutToggle className="ml-auto" />
         </div>
 
