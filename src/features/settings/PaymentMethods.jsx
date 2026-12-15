@@ -103,10 +103,8 @@ export default function PaymentMethods() {
         <table className="table">
           <thead>
             <tr>
-              <th className="w-12">{tr('ល.រ', 'Order')}</th>
-              <th>{tr('កូដ', 'Code')}</th>
-              <th>{tr('ឈ្មោះខ្មែរ', 'Khmer name')}</th>
-              <th>{tr('ឈ្មោះអង់គ្លេស', 'English name')}</th>
+              <th className="w-12">{tr('ល.រ', 'No.')}</th>
+              <th>{tr('ការបង់ប្រាក់', 'Payment method')}</th>
               <th>{tr('ពណ៌', 'Color')}</th>
               <th className="text-right">{tr('ចំនួនប្រើប្រាស់', 'Records')}</th>
               <th>{tr('ស្ថានភាព', 'Status')}</th>
@@ -114,44 +112,42 @@ export default function PaymentMethods() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((pm) => (
-              <tr key={pm.id} className={pm.status_code === 'ACTIVE' ? '' : 'opacity-50'}>
-                <td className="text-slate-400 tabular-nums">{pm.record_order}</td>
-                <td className="font-mono text-xs text-slate-600">{pm.code}</td>
-                <td className="font-medium">
-                  <div>{pm.name_kh}</div>
-                  {pm.hint_kh && <div className="text-xs font-normal text-slate-500">{pm.hint_kh}</div>}
-                </td>
-                <td>
-                  <div>{pm.name}</div>
-                  {pm.hint && <div className="text-xs text-slate-500">{pm.hint}</div>}
-                </td>
-                <td>
-                  <Badge color={pm.badge_color || 'slate'}>{tr(pm.name_kh, pm.name)}</Badge>
-                </td>
-                <td className="text-right tabular-nums">{pm.usage_count ?? 0}</td>
-                <td>
-                  {pm.status_code === 'ACTIVE' ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge>{tr('បានបិទ', 'Inactive')}</Badge>}
-                </td>
-                <td className="text-right whitespace-nowrap">
-                  {can('paymentMethods', 'update') && (
-                    <button className="btn-icon" onClick={() => setEditing(pm)} title={tr('កែប្រែ', 'Edit')}>
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                  )}
-                  {can('paymentMethods', 'delete') && (
-                    <button
-                      className="btn-icon hover:text-rose-600 disabled:opacity-30"
-                      disabled={pm.usage_count > 0}
-                      onClick={() => remove(pm)}
-                      title={pm.usage_count > 0 ? tr('មានកំណត់ត្រាប្រើប្រាស់', 'In use by usage records') : tr('លុប', 'Delete')}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {rows.map((pm) => {
+              const sub = [pm.name, pm.hint_kh || pm.hint].filter(Boolean).join(' · ');
+              return (
+                <tr key={pm.id} className={pm.status_code === 'ACTIVE' ? '' : 'opacity-50'}>
+                  <td className="text-xs text-slate-500 tabular-nums">{pm.record_order}</td>
+                  <td>
+                    <div className="text-sm font-medium text-slate-900">{pm.name_kh}</div>
+                    {sub && <div className="mt-0.5 text-xs text-slate-500">{sub}</div>}
+                  </td>
+                  <td>
+                    <Badge color={pm.badge_color || 'slate'}>{tr(pm.name_kh, pm.name)}</Badge>
+                  </td>
+                  <td className="text-right text-sm font-medium text-slate-900 tabular-nums">{pm.usage_count ?? 0}</td>
+                  <td>
+                    {pm.status_code === 'ACTIVE' ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge>{tr('បានបិទ', 'Inactive')}</Badge>}
+                  </td>
+                  <td className="text-right whitespace-nowrap">
+                    {can('paymentMethods', 'update') && (
+                      <button className="btn-icon" onClick={() => setEditing(pm)} title={tr('កែប្រែ', 'Edit')}>
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    )}
+                    {can('paymentMethods', 'delete') && (
+                      <button
+                        className="btn-icon hover:text-rose-600 disabled:opacity-30"
+                        disabled={pm.usage_count > 0}
+                        onClick={() => remove(pm)}
+                        title={pm.usage_count > 0 ? tr('មានកំណត់ត្រាប្រើប្រាស់', 'In use by usage records') : tr('លុប', 'Delete')}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

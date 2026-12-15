@@ -124,7 +124,6 @@ export default function ReportSettings() {
           <thead>
             <tr>
               <th>{tr('របាយការណ៍', 'Report')}</th>
-              <th>{tr('កូដ', 'Code')}</th>
               <th className="w-40">{tr('ម៉ោងចាប់ផ្តើម (UTC+7)', 'Start time (UTC+7)')}</th>
               <th className="w-28 text-center">{tr('បោះពុម្ព', 'Print')}</th>
               <th className="w-28 text-center">Excel</th>
@@ -135,10 +134,9 @@ export default function ReportSettings() {
             {rows.map((r) => (
               <tr key={r.code}>
                 <td>
-                  <div className="font-medium text-slate-800">{tr(r.name_kh || r.name, r.name)}</div>
-                  {r.description && <div className="text-xs text-slate-500">{r.description}</div>}
+                  <div className="text-sm font-medium text-slate-900">{tr(r.name_kh || r.name, r.name)}</div>
+                  {r.description && <div className="mt-0.5 text-xs text-slate-500">{r.description}</div>}
                 </td>
-                <td className="font-mono text-xs text-slate-500">{r.code}</td>
                 <td>
                   <input
                     type="time"

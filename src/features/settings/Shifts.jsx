@@ -92,12 +92,9 @@ export default function Shifts() {
         <table className="table">
           <thead>
             <tr>
-              <th className="w-12">{tr('ល.រ', 'Order')}</th>
-              <th>{tr('កូដ', 'Code')}</th>
-              <th>{tr('ឈ្មោះខ្មែរ', 'Khmer name')}</th>
-              <th>{tr('ឈ្មោះអង់គ្លេស', 'English name')}</th>
-              <th>{tr('ម៉ោងចាប់ផ្តើម', 'Start time')}</th>
-              <th>{tr('ម៉ោងបញ្ចប់', 'End time')}</th>
+              <th className="w-12">{tr('ល.រ', 'No.')}</th>
+              <th>{tr('វេនធ្វើការ', 'Shift')}</th>
+              <th>{tr('ម៉ោង', 'Hours')}</th>
               <th className="text-right">{tr('ចំនួនប្រើប្រាស់', 'Records')}</th>
               <th>{tr('ស្ថានភាព', 'Status')}</th>
               <th className="w-24"></th>
@@ -106,13 +103,15 @@ export default function Shifts() {
           <tbody>
             {rows.map((s) => (
               <tr key={s.id} className={s.status_code === 'ACTIVE' ? '' : 'opacity-50'}>
-                <td className="text-slate-400 tabular-nums">{s.record_order}</td>
-                <td className="font-mono text-xs text-slate-600">{s.code}</td>
-                <td className="font-medium">{s.name_kh}</td>
-                <td>{s.name}</td>
-                <td className="font-mono text-xs tabular-nums">{s.start_time || ''}</td>
-                <td className="font-mono text-xs tabular-nums">{s.end_time || ''}</td>
-                <td className="text-right tabular-nums">{s.usage_count ?? 0}</td>
+                <td className="text-xs text-slate-500 tabular-nums">{s.record_order}</td>
+                <td>
+                  <div className="text-sm font-medium text-slate-900">{s.name_kh}</div>
+                  {s.name && <div className="mt-0.5 text-xs text-slate-500">{s.name}</div>}
+                </td>
+                <td className="text-sm text-slate-700 tabular-nums">
+                  {s.start_time || s.end_time ? `${s.start_time || '—'} → ${s.end_time || '—'}` : '—'}
+                </td>
+                <td className="text-right text-sm font-medium text-slate-900 tabular-nums">{s.usage_count ?? 0}</td>
                 <td>
                   {s.status_code === 'ACTIVE' ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge>{tr('បានបិទ', 'Inactive')}</Badge>}
                 </td>

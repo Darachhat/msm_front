@@ -120,10 +120,8 @@ export default function MedicineTypes() {
           <table className="table">
             <thead>
               <tr>
-                <th className="w-12">{tr('ល.រ', 'Order')}</th>
-                <th>{tr('កូដ', 'Code')}</th>
-                <th>{tr('ឈ្មោះខ្មែរ', 'Khmer name')}</th>
-                <th>{tr('ឈ្មោះអង់គ្លេស', 'English name')}</th>
+                <th className="w-12">{tr('ល.រ', 'No.')}</th>
+                <th>{tr('ប្រភេទឱសថ', 'Medicine type')}</th>
                 <th className="text-right">{tr('ចំនួនឱសថ', 'Medicines')}</th>
                 <th>{tr('លក្ខណៈ', 'Rules')}</th>
                 <th>{tr('ស្ថានភាព', 'Status')}</th>
@@ -133,16 +131,15 @@ export default function MedicineTypes() {
             <tbody>
               {cats.map((c) => (
                 <tr key={c.id} className={c.status_code === 'ACTIVE' ? '' : 'opacity-50'}>
-                  <td className="text-slate-400 tabular-nums">{c.record_order}</td>
-                  <td className="font-mono text-xs text-slate-600">
-                    <span className="inline-flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-xs" style={{ backgroundColor: c.color || '#64748b' }} />
-                      {c.code}
-                    </span>
+                  <td className="text-xs text-slate-500 tabular-nums">{c.record_order}</td>
+                  <td>
+                    <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ backgroundColor: c.color || '#64748b' }} />
+                      <span>{c.name_kh}</span>
+                    </div>
+                    {c.name && <div className="mt-0.5 pl-4.5 text-xs text-slate-500">{c.name}</div>}
                   </td>
-                  <td className="font-medium">{c.name_kh}</td>
-                  <td>{c.name}</td>
-                  <td className="text-right tabular-nums">{c.medicine_count}</td>
+                  <td className="text-right text-sm font-medium text-slate-900 tabular-nums">{c.medicine_count}</td>
                   <td className="space-x-1">
                     {c.is_narcotic && <Badge color="violet">{tr('សារធាតុញៀន', 'Narcotic')}</Badge>}
                     {c.requires_doctor && !c.is_narcotic && <Badge color="amber">{tr('ត្រូវការគ្រូពេទ្យ', 'Doctor req.')}</Badge>}
@@ -201,10 +198,8 @@ export default function MedicineTypes() {
           <table className="table">
             <thead>
               <tr>
-                <th className="w-12">{tr('ល.រ', 'Order')}</th>
-                <th>{tr('កូដ', 'Code')}</th>
-                <th>{tr('ឈ្មោះបង្ហាញ', 'Display name')}</th>
-                <th>{tr('ឈ្មោះខ្មែរ', 'Khmer name')}</th>
+                <th className="w-12">{tr('ល.រ', 'No.')}</th>
+                <th>{tr('ទម្រង់ឱសថ', 'Form')}</th>
                 <th>{tr('ឯកតា', 'Unit')}</th>
                 <th className="text-right">{tr('ចំនួនឱសថ', 'Medicines')}</th>
                 <th>{tr('ស្ថានភាព', 'Status')}</th>
@@ -214,12 +209,13 @@ export default function MedicineTypes() {
             <tbody>
               {forms.map((f) => (
                 <tr key={f.id} className={f.status_code === 'ACTIVE' ? '' : 'opacity-50'}>
-                  <td className="text-slate-400 tabular-nums">{f.record_order}</td>
-                  <td className="font-mono text-xs text-slate-600">{f.code}</td>
-                  <td className="font-medium">{f.name}</td>
-                  <td>{f.name_kh || ''}</td>
-                  <td>{f.unit_label || ''}</td>
-                  <td className="text-right tabular-nums">{f.medicine_count}</td>
+                  <td className="text-xs text-slate-500 tabular-nums">{f.record_order}</td>
+                  <td>
+                    <div className="text-sm font-medium text-slate-900">{f.name}</div>
+                    {f.name_kh && <div className="mt-0.5 text-xs text-slate-500">{f.name_kh}</div>}
+                  </td>
+                  <td className="text-sm text-slate-700">{f.unit_label || '—'}</td>
+                  <td className="text-right text-sm font-medium text-slate-900 tabular-nums">{f.medicine_count}</td>
                   <td>
                     {f.status_code === 'ACTIVE' ? <Badge color="green">{tr('សកម្ម', 'Active')}</Badge> : <Badge>{tr('បានបិទ', 'Inactive')}</Badge>}
                   </td>

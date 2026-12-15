@@ -83,10 +83,10 @@ export default function LoginHistory() {
             <tbody>
               {data.items.map((h) => (
                 <tr key={h._id}>
-                  <td className="tabular-nums">{fmtDateTime(h.loginAt)}</td>
+                  <td className="whitespace-nowrap text-sm text-slate-700 tabular-nums">{fmtDateTime(h.loginAt)}</td>
                   <td>
-                    <div className="font-medium">{h.user?.fullName || h.username}</div>
-                    <div className="text-xs text-slate-500">@{h.username}</div>
+                    <div className="text-sm font-medium text-slate-900">{h.user?.fullName || h.username}</div>
+                    <div className="mt-0.5 text-xs text-slate-500">@{h.username}</div>
                   </td>
                   <td>
                     {h.status === 'SUCCESS' ? (
@@ -94,15 +94,15 @@ export default function LoginHistory() {
                     ) : (
                       <span title={h.reason}>
                         <Badge color="red">{tr('បរាជ័យ', 'Failed')}</Badge>
-                        <div className="text-xs text-slate-500">{h.reason}</div>
+                        {h.reason && <div className="mt-0.5 text-xs text-slate-500">{h.reason}</div>}
                       </span>
                     )}
                   </td>
-                  <td className="text-sm tabular-nums">{h.ip}</td>
-                  <td className="text-sm" title={h.userAgent}>
+                  <td className="text-sm text-slate-700 tabular-nums">{h.ip}</td>
+                  <td className="text-xs text-slate-500" title={h.userAgent}>
                     {device(h.userAgent)}
                   </td>
-                  <td className="text-sm text-slate-500 tabular-nums">{fmtDateTime(h.logoutAt) || ''}</td>
+                  <td className="whitespace-nowrap text-xs text-slate-500 tabular-nums">{fmtDateTime(h.logoutAt) || '—'}</td>
                 </tr>
               ))}
             </tbody>
