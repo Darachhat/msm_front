@@ -133,26 +133,6 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
               );
             })}
           </div>
-          <label
-            className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition ${
-              isBorrowed ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="accent-amber-600"
-                checked={isBorrowed}
-                onChange={(e) => setIsBorrowed(e.target.checked)}
-              />
-              <span>{tr('ជាឱសថខ្ចី (ខ្ចីពីខាងក្រៅ)', 'Borrowed medicine')}</span>
-            </span>
-            {isBorrowed && (
-              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                {tr('ខ្ចីពីខាងក្រៅ', 'Borrowed')}
-              </span>
-            )}
-          </label>
         </div>
         {isSingle ? (
           (() => {
@@ -250,6 +230,10 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
                   <Field label={tr('កំណត់សម្គាល់', 'Note')} className="sm:col-span-2">
                     <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Additional note...')} maxLength={MAX.text} />
                   </Field>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 sm:col-span-2">
+                    <input type="checkbox" className="accent-[#1D2971]" checked={isBorrowed} onChange={(e) => setIsBorrowed(e.target.checked)} />
+                    <span>{tr('ខ្ចីពីខាងក្រៅ', 'Borrowed')}</span>
+                  </label>
                 </div>
               </>
             );
@@ -283,6 +267,10 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
                 <span className="label">{tr('កំណត់សម្គាល់', 'Note')}</span>
                 <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Additional note...')} maxLength={MAX.text} />
               </div>
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+                <input type="checkbox" className="accent-[#1D2971]" checked={isBorrowed} onChange={(e) => setIsBorrowed(e.target.checked)} />
+                <span>{tr('ខ្ចីពីខាងក្រៅ', 'Borrowed')}</span>
+              </label>
             </div>
 
             <div className="space-y-3">
