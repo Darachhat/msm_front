@@ -591,17 +591,7 @@ export default function Usage() {
                             >
                               <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
                               <td className="whitespace-nowrap">
-                                {g.patient ? (
-                                  <Link
-                                    className="text-sm font-medium text-slate-900 hover:text-[#1D2971] hover:underline"
-                                    to={`/patients/${g.patient._id}`}
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    {g.patient.name}
-                                  </Link>
-                                ) : (
-                                  '—'
-                                )}
+                                <span className="text-sm font-medium text-slate-900">{g.patient?.name || '—'}</span>
                               </td>
                               <td className="whitespace-nowrap text-xs">
                                 {paymentBadges.length ? (
@@ -731,15 +721,7 @@ export default function Usage() {
                         >
                           <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
                           <td className="whitespace-nowrap">
-                            {g.patient ? (
-                              <Link
-                                className="text-sm font-medium text-slate-900 hover:text-[#1D2971] hover:underline"
-                                to={`/patients/${g.patient._id}`}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                {g.patient.name}
-                              </Link>
-                            ) : null}
+                            {g.patient ? <span className="text-sm font-medium text-slate-900">{g.patient.name}</span> : null}
                             {(paymentBadges.length > 0 || doctorText) && (
                               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                                 {paymentBadges.map((pm, pIdx) => (
