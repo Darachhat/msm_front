@@ -112,7 +112,7 @@ export default function WeeklyReport() {
         <Loading />
       ) : data ? (
         <Sheet>
-          <ReportHeader left="short" title="របាយការណ៍ចំណូលចំណាយ និងសំណើឱសថ" subtitle={`ចាប់ពី${khDate(data.from)} ដល់${khDate(data.to)}`} />
+          <ReportHeader kingdom left="short" title="របាយការណ៍ចំណូលចំណាយ និងសំណើឱសថ" subtitle={`ចាប់ពី${khDate(data.from)} ដល់${khDate(data.to)}`} />
           <table className="report-table" ref={tableRef}>
             <thead>
               <tr>
