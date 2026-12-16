@@ -381,6 +381,7 @@ export default function Medicines() {
       />
       <MedicineForm
         medicine={editing}
+        stockScope={stockScope}
         onClose={() => setEditing(null)}
         onSaved={(updated) => {
           if (updated && detail?._id === updated._id) setDetail((d) => (d ? { ...d, ...updated } : d));
@@ -400,7 +401,7 @@ export default function Medicines() {
   );
 }
 
-function MedicineForm({ medicine, onClose, onSaved }) {
+function MedicineForm({ medicine, stockScope = 'DAILY', onClose, onSaved }) {
   const { tr } = useLang();
   const toast = useToast();
   const [form, setForm] = useState({});
@@ -424,10 +425,11 @@ function MedicineForm({ medicine, onClose, onSaved }) {
         expiryDate: '',
         batchNo: '',
         source: '',
+        isBorrowed: stockScope === 'DAILY',
         ...medicine,
       });
     }
-  }, [medicine, setErrors]);
+  }, [medicine, stockScope, setErrors]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
@@ -454,9 +456,10 @@ function MedicineForm({ medicine, onClose, onSaved }) {
                 batchNo: form.batchNo || '',
                 source: form.source || '',
                 note: form.note || '',
+                isBorrowed: !!form.isBorrowed,
               },
             ],
-            'WEEKLY',
+            stockScope,
           );
           notifyActivity();
         }
@@ -525,12 +528,26 @@ function MedicineForm({ medicine, onClose, onSaved }) {
           <input className="input" value={form.note || ''} onChange={set('note')} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Additional note...')} maxLength={MAX.text} />
         </Field>
         {isNew && (
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:col-span-6">
-            <div className="flex items-center justify-between gap-2">
+          <div
+            className={`space-y-3 rounded-xl border p-4 sm:col-span-6 ${
+              form.isBorrowed && hasInitialStock ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-slate-50/60'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-semibold text-slate-800">
-                {tr('ស្តុកដំបូង — ស្តុកប្រចាំសប្តាហ៍ (ជាជម្រើស)', 'Initial weekly stock (optional)')}
+                {stockScope === 'WEEKLY'
+                  ? tr('ស្តុកដំបូង — ស្តុកប្រចាំសប្តាហ៍ (ជាជម្រើស)', 'Initial weekly stock (optional)')
+                  : tr('ស្តុកដំបូង — ស្តុកប្រចាំថ្ងៃ (ជាជម្រើស)', 'Initial daily stock (optional)')}
               </span>
-              <span className="text-xs text-slate-400">{tr('ទុកទទេ បើមិនទាន់បញ្ចូលស្តុក', 'Leave empty to add stock later')}</span>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
+                <input
+                  type="checkbox"
+                  className="accent-amber-600"
+                  checked={!!form.isBorrowed}
+                  onChange={set('isBorrowed')}
+                />
+                <span>{tr('ជាឱសថខ្ចី (ខ្ចីពីខាងក្រៅ)', 'Borrowed medicine')}</span>
+              </label>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label={tr('ចំនួនស្តុកដំបូង', 'Initial quantity')}>
@@ -538,7 +555,7 @@ function MedicineForm({ medicine, onClose, onSaved }) {
                   type="number"
                   min="0"
                   step="1"
-                  className="input"
+                  className={`input ${form.isBorrowed && hasInitialStock ? 'border-amber-400' : ''}`}
                   value={form.initialQty ?? ''}
                   onChange={set('initialQty')}
                   placeholder="0"
@@ -570,12 +587,12 @@ function MedicineForm({ medicine, onClose, onSaved }) {
                       maxLength={MAX.code}
                     />
                   </Field>
-                  <Field label={tr('ប្រភព', 'Source')} className="sm:col-span-2">
+                  <Field label={form.isBorrowed ? tr('ខ្ចីពី / ប្រភព', 'Borrowed from / source') : tr('ប្រភព', 'Source')} className="sm:col-span-2">
                     <input
                       className="input"
                       value={form.source || ''}
                       onChange={set('source')}
-                      placeholder={tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')}
+                      placeholder={form.isBorrowed ? tr('ផ្នែកផ្សេង / ខាងក្រៅ', 'Other ward / external') : tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')}
                       maxLength={MAX.label}
                     />
                   </Field>

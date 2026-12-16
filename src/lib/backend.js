@@ -580,6 +580,7 @@ export const stock = {
           source: blankToNull(l.source),
           note: blankToNull(l.note),
           stock_scope: (l.stockScope || scope).toUpperCase(),
+          is_borrowed: l.isBorrowed ? true : undefined,
         }),
       ),
     });
