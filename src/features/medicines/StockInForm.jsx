@@ -240,7 +240,7 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
           })()
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
                 <span className="label">{tr('ប្រភេទឱសថ', 'Medicine type')}</span>
                 <Select
@@ -254,20 +254,30 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
                 />
               </div>
               <div>
-                <span className="label">{tr('ប្រភព', 'Source / supplier')}</span>
+                <span className="label">{tr('ថ្ងៃបញ្ចូល', 'Received date')} *</span>
+                <DateInput className="w-full" value={receivedDate} onChange={(v) => v && setReceivedDate(v)} />
+              </div>
+              <div className="sm:col-span-2">
+                <span className="label">{isBorrowed ? tr('ខ្ចីពី / ប្រភព', 'Borrowed from / source') : tr('ប្រភព', 'Source / supplier')}</span>
                 <input
                   className="input"
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
                   maxLength={MAX.label}
-                  placeholder={scope === 'DAILY' ? tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') : tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')}
+                  placeholder={
+                    isBorrowed
+                      ? tr('ផ្នែកផ្សេង / ខាងក្រៅ', 'Other ward / external')
+                      : scope === 'DAILY'
+                        ? tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock')
+                        : tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')
+                  }
                 />
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <span className="label">{tr('កំណត់សម្គាល់', 'Note')}</span>
                 <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Additional note...')} maxLength={MAX.text} />
               </div>
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 sm:col-span-2">
                 <input type="checkbox" className="accent-[#1D2971]" checked={isBorrowed} onChange={(e) => setIsBorrowed(e.target.checked)} />
                 <span>{tr('ខ្ចីពីខាងក្រៅ', 'Borrowed')}</span>
               </label>
@@ -291,7 +301,7 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
                     : 0;
                 const lineAvail = scope === 'DAILY' && l.medicine ? Math.max(0, availableFromWeekly(l.medicine) - otherTaken) : null;
                 const lineQty = Number(l.quantity || 0);
-                const lineBorrowed = scope === 'DAILY' && !!l.medicine && (lineAvail <= 0 || lineQty > lineAvail);
+                const lineBorrowed = !!l.medicine && (isBorrowed || (scope === 'DAILY' && (lineAvail <= 0 || lineQty > lineAvail)));
                 return (
                   <div
                     key={l.key}
@@ -316,17 +326,21 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
-                    {scope === 'DAILY' && l.medicine && (
+                    {(scope === 'DAILY' || isBorrowed) && l.medicine && (
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                        <span>
-                          {tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock')}:{' '}
-                          <b className={`tabular-nums ${lineBorrowed ? 'text-amber-700' : 'text-slate-800'}`}>{lineAvail}</b>
-                        </span>
+                        {scope === 'DAILY' && (
+                          <span>
+                            {tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock')}:{' '}
+                            <b className={`tabular-nums ${lineBorrowed ? 'text-amber-700' : 'text-slate-800'}`}>{lineAvail}</b>
+                          </span>
+                        )}
                         {lineBorrowed && (
                           <span className="rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-800 ring-1 ring-amber-200">
-                            {lineAvail > 0
-                              ? tr(`លើសស្តុក · ខ្ចីពីខាងក្រៅ (${lineQty - lineAvail})`, `Exceeds Weekly · borrowed (${lineQty - lineAvail})`)
-                              : tr('គ្មានស្តុក · ខ្ចីពីខាងក្រៅ', 'Out of stock · borrowed')}
+                            {isBorrowed
+                              ? tr('ជាឱសថខ្ចី · ខ្ចីពីខាងក្រៅ', 'Borrowed medicine')
+                              : lineAvail > 0
+                                ? tr(`លើសស្តុក · ខ្ចីពីខាងក្រៅ (${lineQty - lineAvail})`, `Exceeds Weekly · borrowed (${lineQty - lineAvail})`)
+                                : tr('គ្មានស្តុក · ខ្ចីពីខាងក្រៅ', 'Out of stock · borrowed')}
                           </span>
                         )}
                       </div>

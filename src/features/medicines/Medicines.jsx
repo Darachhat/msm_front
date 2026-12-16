@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Plus, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, PackagePlus, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
@@ -154,11 +154,18 @@ export default function Medicines() {
         title={stockScope === 'WEEKLY' ? tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') : tr('ស្តុកប្រចាំថ្ងៃ', 'Daily stock')}
         subtitle={tr('គ្រប់គ្រងបញ្ជីឱសថ ចំនួនសល់ និងថ្ងៃផុតកំណត់ (ដកចេញតាមលំដាប់ផុតកំណត់មុន)', 'Manage the medicine list, balances and expiry (dispensed first-expiry-first-out)')}
         actions={
-          can('medicines', 'create') && (
-            <button className="btn-primary" onClick={() => setEditing({ category })}>
-              <Plus className="h-4 w-4" /> {tr('បន្ថែមឱសថ', 'Add medicine')}
-            </button>
-          )
+          <>
+            {can('stock', 'create') && (
+              <button className="btn-secondary" onClick={() => setStockIn({ category })}>
+                <PackagePlus className="h-4 w-4" /> {tr('បញ្ចូលស្តុក', 'Add stock')}
+              </button>
+            )}
+            {can('medicines', 'create') && (
+              <button className="btn-primary" onClick={() => setEditing({ category })}>
+                <Plus className="h-4 w-4" /> {tr('បន្ថែមឱសថ', 'Add medicine')}
+              </button>
+            )}
+          </>
         }
       />
 
