@@ -1,10 +1,10 @@
-import { CheckCircle2, Plus, Trash2, Wallet } from 'lucide-react';
+import { Plus, Trash2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryRequiresDoctor, doctors, paymentMethods, shifts, usage as usageApi } from '@/lib/backend';
 import { MedicineSelect, useMedicines } from '@/components/pickers';
-import { Badge, Field, Modal } from '@/components/ui';
+import { Field, Modal } from '@/components/ui';
 import Select, { AutoComplete } from '@/components/ui/Select';
 import { PAYMENT_LABELS, useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
@@ -16,8 +16,6 @@ export default function EditUsageItemModal({
   canEdit = true,
   canDelete,
   canAdd = false,
-  confirmingAuto = false,
-  onConfirmAuto,
   onAddMedicine,
   onClose,
   onRemove,
@@ -122,11 +120,6 @@ export default function EditUsageItemModal({
                   ) : (
                     <span className="font-semibold text-slate-800">{item.patient?.name}</span>
                   )}
-                  {item.isAutoAssigned && (
-                    <Badge color={item.autoConfirmed ? 'green' : 'violet'}>
-                      {item.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
-                    </Badge>
-                  )}
                 </div>
                 <div className="mt-1 text-xs text-slate-500 tabular-nums">
                   {[
@@ -138,16 +131,6 @@ export default function EditUsageItemModal({
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {item.isAutoAssigned && !item.autoConfirmed && canEdit && item.dispensingId && onConfirmAuto && (
-                  <button
-                    type="button"
-                    disabled={confirmingAuto}
-                    onClick={() => onConfirmAuto(item.dispensingId)}
-                    className="btn-secondary px-2.5 py-1 text-xs text-emerald-700 hover:bg-emerald-50"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> {tr('បញ្ជាក់', 'Confirm')}
-                  </button>
-                )}
                 {canAdd && item.patient?._id && !item.patient?.isDischarged && onAddMedicine && (
                   <button
                     type="button"

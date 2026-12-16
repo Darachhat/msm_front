@@ -14,13 +14,11 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
 import { LANGS } from '@/components/brand/Flags';
-import { notifyActivity, usage as usageApi } from '@/lib/backend';
-import { todayStr } from '@/lib/dates';
 import { useProfileMedia } from '@/lib/profileMedia';
 import NotificationBell from './NotificationBell';
 import PreferencesDrawer from './PreferencesDrawer';
@@ -113,8 +111,6 @@ export default function Layout() {
   const [open, setOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
-  const [pendingAutoCount, setPendingAutoCount] = useState(0);
-  const autoRanRef = useRef('');
 
   // Close the flyout on route change / Escape
   useEffect(() => {
@@ -127,40 +123,12 @@ export default function Layout() {
     return () => document.removeEventListener('keydown', onKey);
   }, [flyout]);
 
-  const refreshAutoCount = useCallback(() => {
-    if (!can('usage')) return;
-    usageApi
-      .autoAssignStatus(todayStr())
-      .then((s) => setPendingAutoCount(s?.pending_review_count || 0))
-      .catch(() => {});
-  }, [can]);
-
-  useEffect(() => {
-    const today = todayStr();
-    if (!can('usage')) return;
-    if (can('usage', 'create') && autoRanRef.current !== today) {
-      autoRanRef.current = today;
-      usageApi
-        .autoAssign(today)
-        .then((res) => {
-          setPendingAutoCount(res?.pending_review_count || 0);
-          if (res?.created_count > 0) notifyActivity();
-        })
-        .catch(() => refreshAutoCount());
-    } else {
-      refreshAutoCount();
-    }
-    const onEvent = () => refreshAutoCount();
-    window.addEventListener('msm:notifications', onEvent);
-    return () => window.removeEventListener('msm:notifications', onEvent);
-  }, [can, refreshAutoCount]);
-
   const canSettings = ['users', 'roles', 'medicineTypes', 'shifts', 'paymentMethods', 'reportSettings', 'loginHistory'].some((m) => can(m));
 
   const nav = [
     { to: '/', icon: LayoutDashboard, label: tr('ផ្ទាំងគ្រប់គ្រង', 'Dashboard'), show: can('dashboard') },
     { to: '/patients', icon: Users, label: tr('អ្នកជំងឺ', 'Patients'), show: can('patients') },
-    { to: '/usage', icon: ClipboardList, label: tr('ឱសថប្រើប្រាស់', 'Usage'), show: can('usage'), badge: pendingAutoCount },
+    { to: '/usage', icon: ClipboardList, label: tr('ឱសថប្រើប្រាស់', 'Usage'), show: can('usage') },
     {
       to: '/medicines',
       icon: Pill,
