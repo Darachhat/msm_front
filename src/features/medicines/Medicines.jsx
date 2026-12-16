@@ -5,7 +5,7 @@ import { errMsg } from '@/lib/api';
 import { categoryColor, categoryDefaultForm, medicineCategories, medicineForms, medicines as medicinesApi } from '@/lib/backend';
 import { Badge, Empty, Field, Loading, Modal, PageHeader, Pagination, TableLayoutToggle, Tabs, usePaged } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
-import Select from '@/components/ui/Select';
+import Select, { AutoComplete } from '@/components/ui/Select';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
@@ -381,6 +381,7 @@ export default function Medicines() {
       />
       <MedicineForm
         medicine={editing}
+        existingMedicines={items}
         onClose={() => setEditing(null)}
         onSaved={(updated) => {
           if (updated && detail?._id === updated._id) setDetail((d) => (d ? { ...d, ...updated } : d));
@@ -400,13 +401,40 @@ export default function Medicines() {
   );
 }
 
-function MedicineForm({ medicine, onClose, onSaved }) {
+function MedicineForm({ medicine, existingMedicines = [], onClose, onSaved }) {
   const { tr } = useLang();
   const toast = useToast();
   const [form, setForm] = useState({});
   const isNew = !medicine?._id;
   const [busy, setBusy] = useState(false);
   const { errors, setErrors } = useFieldErrors();
+
+  const nameSuggestions = useMemo(() => {
+    const byName = new Map();
+    const catMap = new Map(medicineCategories().map((c) => [c.code, tr(c.name_kh, c.name)]));
+    for (const m of existingMedicines) {
+      const name = (m.name || '').trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      const entry = byName.get(key) || { value: name, label: name, dot: categoryColor(m.category), details: new Set(), sameCat: false };
+      if (m.category === form.category) {
+        entry.dot = categoryColor(m.category);
+        entry.sameCat = true;
+      }
+      const catLabel = catMap.get(m.category);
+      const detail = [catLabel, m.strength, m.form].filter(Boolean).join(' · ');
+      if (detail) entry.details.add(detail);
+      byName.set(key, entry);
+    }
+    return [...byName.values()]
+      .sort((a, b) => Number(b.sameCat) - Number(a.sameCat) || a.label.localeCompare(b.label))
+      .map((e) => ({
+        value: e.value,
+        label: e.label,
+        dot: e.dot,
+        hint: [...e.details].slice(0, 2).join(' / ') || undefined,
+      }));
+  }, [existingMedicines, form.category, tr]);
 
   useEffect(() => {
     setErrors({});
@@ -464,7 +492,17 @@ function MedicineForm({ medicine, onClose, onSaved }) {
     >
       <form id="med-form" onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-6">
         <Field label={tr('ឈ្មោះឱសថ', 'Name')} required error={errors.name} className="sm:col-span-4">
-          <input className="input" value={form.name || ''} onChange={set('name')} placeholder={tr('បញ្ចូលឈ្មោះឱសថ', 'Enter medicine name')} required maxLength={MAX.name} autoFocus />
+          <AutoComplete
+            value={form.name || ''}
+            onChange={(v) => setForm((f) => ({ ...f, name: v }))}
+            suggestions={nameSuggestions}
+            openOnFocus={false}
+            showToggle={false}
+            placeholder={tr('បញ្ចូលឈ្មោះឱសថ', 'Enter medicine name')}
+            required
+            maxLength={MAX.name}
+            autoFocus
+          />
         </Field>
         <Field label={tr('ប្រភេទឱសថ', 'Category')} required error={errors.category} className="sm:col-span-2">
           <Select
