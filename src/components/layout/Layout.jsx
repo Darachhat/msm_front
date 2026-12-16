@@ -144,7 +144,7 @@ export default function Layout() {
     { to: '/patients', icon: Users, label: tr('អ្នកជំងឺ', 'Patients'), show: can('patients') },
     { to: '/usage', icon: ClipboardList, label: tr('ឱសថប្រើប្រាស់', 'Usage'), show: can('usage'), badge: pendingAutoCount },
     { to: '/medicines', icon: Pill, label: tr('ស្តុកឱសថ', 'Medicines'), show: can('medicines') },
-    { to: '/reports', icon: FileText, label: tr('របាយការណ៍', 'Reports'), show: can('reports') },
+    { to: '/reports', icon: FileText, label: tr('របាយការណ៍ឱសថ', 'Reports'), show: can('reports') },
     { to: '/settings', icon: Settings, label: tr('ការកំណត់', 'Settings'), show: canSettings },
     { to: '/guide', icon: BookOpen, label: tr('មគ្គុទ្ទេសក៍', 'Guide'), show: true },
   ].filter((n) => n.show);

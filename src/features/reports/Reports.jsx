@@ -33,19 +33,19 @@ export default function Reports() {
     }
   };
   const tabs = [
-    { value: 'weekly', label: tr('ចំណូលចំណាយ និងសំណើឱសថ', 'Weekly request'), el: <WeeklyReport /> },
-    { value: 'stock', label: tr('ចំណូល-ចំណាយ សម្ភារៈបរិក្ខាពេទ្យ-ឱសថប្រចាំថ្ងៃ', 'Daily stock'), el: <DailyStock /> },
-    { value: 'daily-sheet', label: tr('ឱសថ បរិក្ខាពេទ្យ សំរាប់ឱសថយាម/ផ្នែកបច្ចេកទេស', 'Daily sheet (per patient)'), el: <DailySheet /> },
-    { value: 'narcotic', label: tr('ប្រើប្រាស់ឱសថមានសារធាតុញៀន', 'Narcotics'), el: <NarcoticReport /> },
-    { value: 'medicine', label: tr('ប្រើប្រាស់ឱសថ', 'By medicine'), el: <MedicineReport /> },
-    { value: 'patient', label: tr('ប្រើប្រាស់ឱសថតាមអ្នកជំងឺ', 'By patient'), el: <PatientReport /> },
+    { value: 'weekly', label: tr('ចំណូល-ចំណាយឱសថប្រចាំសប្តាហ៍', 'Weekly request'), el: <WeeklyReport /> },
+    { value: 'stock', label: tr('ចំណូល-ចំណាយឱសថប្រចាំថ្ងៃ', 'Daily stock'), el: <DailyStock /> },
+    { value: 'daily-sheet', label: tr('ឱសថយាម/ផ្នែកបច្ចេកទេស', 'Daily sheet (per patient)'), el: <DailySheet /> },
+    { value: 'narcotic', label: tr('ឱសថមានសារធាតុញៀន', 'Narcotics'), el: <NarcoticReport /> },
+    { value: 'medicine', label: tr('ចំនួនឱសថសរុប', 'Total medicines'), el: <MedicineReport /> },
+    { value: 'patient', label: tr('ឱសថអ្នកជំងឺនីមួយៗ', 'By patient'), el: <PatientReport /> },
   ];
   const current = tabs.find((t) => t.value === tab) || tabs[0];
   return (
     <ReportLogoProvider value={showLogo}>
       <div>
         <PageHeader
-          title={tr('របាយការណ៍', 'Reports')}
+          title={tr('របាយការណ៍ឱសថ', 'Reports')}
           actions={
             <button
               type="button"
@@ -74,7 +74,7 @@ export default function Reports() {
             </button>
           }
         />
-        <Tabs tabs={tabs} value={current.value} onChange={(v) => navigate(`/reports/${v}`)} />
+        <Tabs tabs={tabs} value={current.value} onChange={(v) => navigate(`/reports/${v}`)} compact />
         {current.el}
       </div>
     </ReportLogoProvider>

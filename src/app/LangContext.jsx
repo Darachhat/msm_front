@@ -45,7 +45,7 @@ export const MODULE_LABELS = {
   PATIENT: ['អ្នកជំងឺ', 'Patients'],
   DISPENSING: ['ឱសថប្រើប្រាស់', 'Usage'],
   STOCK: ['ស្តុក និងបញ្ជីឱសថ', 'Stock & medicine list'],
-  REPORT: ['របាយការណ៍', 'Reports'],
+  REPORT: ['របាយការណ៍ឱសថ', 'Reports'],
   SETTING: ['ការកំណត់ (អ្នកប្រើប្រាស់ តួនាទី ប្រវត្តិចូល)', 'Settings (users, roles, login history)'],
 };
 
