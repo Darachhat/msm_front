@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
@@ -15,7 +15,6 @@ import PatientForm from './PatientForm';
 import ReadmitModal from './ReadmitModal';
 import { CAT_BADGE } from '@/features/usage/Usage';
 import EditUsageItemModal from '@/features/usage/EditUsageItemModal';
-import UsageForm from '@/features/usage/UsageForm';
 
 export default function PatientDetail() {
   const { id } = useParams();
@@ -29,7 +28,6 @@ export default function PatientDetail() {
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
   const [readmitOpen, setReadmitOpen] = useState(false);
-  const [usageOpen, setUsageOpen] = useState(false);
   const [editingUsageItem, setEditingUsageItem] = useState(null);
 
   const load = useCallback(async () => {
@@ -121,11 +119,6 @@ export default function PatientDetail() {
           {can('patients', 'update') && (
             <button className="btn-secondary" onClick={() => setEditOpen(true)}>
               <Pencil className="h-4 w-4" /> {tr('កែប្រែ', 'Edit')}
-            </button>
-          )}
-          {patient.status === 'ADMITTED' && can('usage', 'create') && (
-            <button className="btn-primary" onClick={() => setUsageOpen(true)}>
-              <Plus className="h-4 w-4" /> {tr('កត់ត្រាការប្រើប្រាស់', 'Record usage')}
             </button>
           )}
         </div>
@@ -256,15 +249,6 @@ export default function PatientDetail() {
 
       <PatientForm open={editOpen} patient={patient} onClose={() => setEditOpen(false)} onSaved={load} />
       <ReadmitModal open={readmitOpen} patient={patient} onClose={() => setReadmitOpen(false)} onSaved={load} />
-      <UsageForm
-        open={usageOpen}
-        patient={patient}
-        onClose={() => setUsageOpen(false)}
-        onSaved={() => {
-          notifyActivity();
-          load();
-        }}
-      />
       <EditUsageItemModal
         item={editingUsageItem}
         canDelete={can('usage', 'delete')}

@@ -1,6 +1,6 @@
-import { ChevronRight, Filter, Plus, Search } from 'lucide-react';
+import { ChevronRight, Filter, LogOut, Pill, Plus, Search } from 'lucide-react';
 import Select from '@/components/ui/Select';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { dischargeTypes, notifyActivity, patients } from '@/lib/backend';
@@ -38,18 +38,8 @@ export default function Patients() {
   const [readmitting, setReadmitting] = useState(null); // null | patient
   const [quickUsage, setQuickUsage] = useState(null); // null | { patient, medicineId }
   const [savingId, setSavingId] = useState('');
-  const { items: allMedicines, reload: reloadMedicines } = useMedicines({ withStock: true });
-  const narcoticOptions = useMemo(
-    () =>
-      allMedicines
-        .filter((m) => m.isActive !== false && m.category === 'NARCOTIC')
-        .map((m) => ({
-          value: m._id,
-          label: [m.name, m.strength, m.form].filter(Boolean).join(' '),
-          hint: `${tr('ស្តុក', 'Stock')}: ${m.usable ?? 0}`,
-        })),
-    [allMedicines, tr],
-  );
+  const canCreateUsage = can('usage', 'create');
+  const { reload: reloadMedicines } = useMedicines({ withStock: true });
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -207,11 +197,12 @@ export default function Patients() {
                     <th className="w-12">{tr('ល.រ', 'No.')}</th>
                     <th className="w-24">{tr('លេខគ្រែ', 'Bed')}</th>
                     <th>{tr('អ្នកជំងឺ', 'Patient')}</th>
-                    <th className="w-20">{tr('ភេទ', 'Sex')}</th>
-                    <th className="w-16">{tr('អាយុ', 'Age')}</th>
+                    <th className="w-16">{tr('ភេទ', 'Sex')}</th>
+                    <th className="w-14">{tr('អាយុ', 'Age')}</th>
                     <th>{tr('រោគវិនិច្ឆ័យ', 'Diagnosis')}</th>
                     <th>{tr('ថ្ងៃចូល', 'Date in')}</th>
                     <th>{tr('ស្ថានភាព', 'Status')}</th>
+                    {canCreateUsage && <th>{tr('ប្រើឱសថ', 'Medicine')}</th>}
                     <th className="w-10"></th>
                   </tr>
                 ) : (
@@ -222,6 +213,7 @@ export default function Patients() {
                     <th>{tr('រោគវិនិច្ឆ័យ / ខេត្ត', 'Diagnosis / Province')}</th>
                     <th>{tr('ថ្ងៃចូល / ចេញ', 'Dates')}</th>
                     <th>{tr('ស្ថានភាព', 'Status')}</th>
+                    {canCreateUsage && <th>{tr('ប្រើឱសថ', 'Medicine')}</th>}
                     <th className="w-10"></th>
                   </tr>
                 )}
@@ -236,6 +228,41 @@ export default function Patients() {
                         ? tr(p.dischargeTypeNameKh || p.dischargeType, p.dischargeTypeName || p.dischargeType)
                         : tr('ចេញ', 'Discharged');
                   const rowNo = (page - 1) * (data.limit || 10) + idx + 1;
+                  const statusCell = (
+                    <td onClick={(e) => e.stopPropagation()} className="whitespace-nowrap">
+                      {p.status === 'ADMITTED' && can('patients', 'update') ? (
+                        <Select
+                          className="w-40"
+                          icon={LogOut}
+                          disabled={savingId === p._id}
+                          value={p.dischargeType || ''}
+                          onChange={(v) => updateDischarge(p, v)}
+                          menuWidth={220}
+                          options={[
+                            { value: '', label: tr('កំពុងព្យាបាល', 'Admitted') },
+                            ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
+                          ]}
+                        />
+                      ) : (
+                        <Badge color={p.status === 'ADMITTED' ? 'green' : 'slate'}>{statusLabel}</Badge>
+                      )}
+                    </td>
+                  );
+                  const usageCell = canCreateUsage ? (
+                    <td onClick={(e) => e.stopPropagation()} className="whitespace-nowrap">
+                      {p.status === 'ADMITTED' ? (
+                        <button
+                          type="button"
+                          className="btn-secondary whitespace-nowrap px-2.5 py-1 text-xs"
+                          onClick={() => setQuickUsage({ patient: p, medicineId: '' })}
+                        >
+                          <Pill className="h-3.5 w-3.5 text-[#1D2971]" /> {tr('ប្រើឱសថ', 'Use medicine')}
+                        </button>
+                      ) : (
+                        <span className="text-xs text-slate-300">—</span>
+                      )}
+                    </td>
+                  ) : null;
                   if (isClassic) {
                     return (
                       <tr key={p._id} className="cursor-pointer" onClick={() => setDetail(p)}>
@@ -255,13 +282,12 @@ export default function Patients() {
                         </td>
                         <td className="whitespace-nowrap text-xs text-slate-700">{sexLabel}</td>
                         <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">{p.age ?? '—'}</td>
-                        <td className="max-w-52 truncate text-xs text-slate-700" title={p.diagnosis || ''}>{p.diagnosis || '—'}</td>
+                        <td className="max-w-44 truncate text-xs text-slate-700" title={p.diagnosis || ''}>{p.diagnosis || '—'}</td>
                         <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">
                           {fmtDateTimePeriod(p.dateIn, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM'))}
                         </td>
-                        <td className="whitespace-nowrap">
-                          <Badge color={p.status === 'ADMITTED' ? 'green' : 'slate'}>{statusLabel}</Badge>
-                        </td>
+                        {statusCell}
+                        {usageCell}
                         <td className="text-right text-slate-400">
                           <ChevronRight className="ml-auto h-4 w-4" />
                         </td>
@@ -309,9 +335,8 @@ export default function Patients() {
                           </div>
                         )}
                       </td>
-                      <td className="whitespace-nowrap">
-                        <Badge color={p.status === 'ADMITTED' ? 'green' : 'slate'}>{statusLabel}</Badge>
-                      </td>
+                      {statusCell}
+                      {usageCell}
                       <td className="text-right text-slate-400">
                         <ChevronRight className="ml-auto h-4 w-4" />
                       </td>
@@ -330,11 +355,6 @@ export default function Patients() {
         onClose={() => setDetail(null)}
         onEdit={(p) => setEditing(p)}
         onReadmit={(p) => setReadmitting(p)}
-        onRecordUsage={(p) => setQuickUsage({ patient: p, medicineId: '' })}
-        onDischarge={(p, code) => updateDischarge(p, code)}
-        discharging={savingId === detail?._id}
-        narcoticOptions={narcoticOptions}
-        onQuickNarcotic={(p, medicineId) => setQuickUsage({ patient: p, medicineId })}
         onDelete={(p) => remove(p)}
       />
       <PatientForm
