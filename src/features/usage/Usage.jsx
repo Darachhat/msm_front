@@ -528,7 +528,7 @@ export default function Usage() {
               <span>
                 {tr('ចំនួនសរុប', 'Total qty')}: <strong className="text-slate-800 tabular-nums">{shownQty}</strong>
               </span>
-              {!isClassic && multiRowKeys.length > 0 && (
+              {multiRowKeys.length > 0 && (
                 <button type="button" className="font-medium text-[#1D2971] hover:underline" onClick={toggleExpandAll}>
                   {allExpanded ? tr('បង្រួមទាំងអស់', 'Collapse all') : tr('ពង្រីកទាំងអស់', 'Expand all')}
                 </button>
@@ -570,60 +570,143 @@ export default function Usage() {
                 </thead>
                 <tbody>
                   {isClassic
-                    ? filteredItems.map((u, idx) => {
-                        const pm = paymentBadgeInfo(u.payment);
+                    ? groupedRows.map((g, idx) => {
+                        const paymentBadges = g.payments.map(paymentBadgeInfo).filter(Boolean);
                         const rowNo = (page - 1) * (data.limit || 50) + idx + 1;
+                        const distinctDays = new Set(g.items.map((x) => fmtDate(x.date)).filter(Boolean));
+                        const isMulti = g.items.length > 1;
+                        const isExpanded = isMulti && expandedKeys.has(g.key);
+                        const totalQty = g.items.reduce((s, x) => s + Number(x.quantity || 0), 0);
+                        const single = !isMulti ? g.items[0] : null;
+                        const categoriesText = [...new Set(g.items.map((x) => tr(...categoryLabelPair(x.medicine?.category))).filter(Boolean))].join(', ');
+                        const previewItems = g.items
+                          .slice(0, 2)
+                          .map((x) => `${medLabel(x.medicine)} (${x.quantity})`)
+                          .join(', ');
                         return (
-                          <tr
-                            key={u._id}
-                            onClick={() => setEditingItem(u)}
-                            className={`cursor-pointer ${u.isAutoAssigned && !u.autoConfirmed ? 'bg-violet-50/35' : ''}`}
-                          >
-                            <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
-                            <td className="whitespace-nowrap">
-                              {u.patient ? (
-                                <Link
-                                  className="text-sm font-medium text-slate-900 hover:text-[#1D2971] hover:underline"
-                                  to={`/patients/${u.patient._id}`}
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  {u.patient.name}
-                                </Link>
-                              ) : (
-                                '—'
-                              )}
-                            </td>
-                            <td className="whitespace-nowrap text-xs">
-                              {pm ? <span className={`font-medium ${PILL[pm.badge] || PILL.slate}`}>{pm.label}</span> : <span className="text-slate-400">—</span>}
-                            </td>
-                            <td className="whitespace-nowrap text-xs text-slate-600">{u.doctor || '—'}</td>
-                            <td className="whitespace-nowrap text-sm font-medium text-slate-900">
-                              {medLabel(u.medicine)} {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
-                            </td>
-                            <td className="whitespace-nowrap text-xs text-slate-600">{tr(...categoryLabelPair(u.medicine?.category))}</td>
-                            <td className="text-right text-sm font-semibold text-[#1D2971] tabular-nums">{u.quantity}</td>
-                            <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">{fmtDateTime(u.date)}</td>
-                            <td className="whitespace-nowrap text-xs text-slate-600">{u.shift ? shiftText(u.shift) : '—'}</td>
-                            <td className="text-right text-slate-400">
-                              <div className="flex items-center justify-end gap-1">
-                                {can('usage', 'create') && u.patient?._id && !u.patient?.isDischarged && (
-                                  <button
-                                    type="button"
-                                    className="btn-icon hover:text-[#1D2971]"
-                                    title={tr('បន្ថែមឱសថសម្រាប់អ្នកជំងឺនេះ', 'Add medicine for this patient')}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setFormPatient(u.patient);
-                                      setFormOpen(true);
-                                    }}
+                          <Fragment key={g.key}>
+                            <tr
+                              onClick={() => (isMulti ? toggleExpand(g.key) : setEditingItem(single))}
+                              className={`cursor-pointer ${g.hasUnconfirmedAuto ? 'bg-violet-50/35' : ''}`}
+                            >
+                              <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
+                              <td className="whitespace-nowrap">
+                                {g.patient ? (
+                                  <Link
+                                    className="text-sm font-medium text-slate-900 hover:text-[#1D2971] hover:underline"
+                                    to={`/patients/${g.patient._id}`}
+                                    onClick={(e) => e.stopPropagation()}
                                   >
-                                    <Plus className="h-3.5 w-3.5" />
-                                  </button>
+                                    {g.patient.name}
+                                  </Link>
+                                ) : (
+                                  '—'
                                 )}
-                                <ChevronRight className="h-4 w-4" />
-                              </div>
-                            </td>
-                          </tr>
+                              </td>
+                              <td className="whitespace-nowrap text-xs">
+                                {paymentBadges.length ? (
+                                  <span className="inline-flex flex-wrap items-center gap-1">
+                                    {paymentBadges.map((pm, i) => (
+                                      <span key={pm.label} className={`font-medium ${PILL[pm.badge] || PILL.slate}`}>
+                                        {pm.label}
+                                        {i < paymentBadges.length - 1 ? ',' : ''}
+                                      </span>
+                                    ))}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-400">—</span>
+                                )}
+                              </td>
+                              <td className="whitespace-nowrap text-xs text-slate-600">{g.doctors.join(', ') || '—'}</td>
+                              <td className="text-sm font-medium text-slate-900">
+                                {isMulti ? (
+                                  <div>
+                                    <span className="font-semibold text-[#1D2971] tabular-nums">
+                                      {g.items.length} {tr('មុខ', 'items')}
+                                    </span>{' '}
+                                    <span className="text-xs font-normal text-slate-500">
+                                      ({previewItems}
+                                      {g.items.length > 2 ? ` +${g.items.length - 2}` : ''})
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <span className="whitespace-nowrap">
+                                    {medLabel(single.medicine)}{' '}
+                                    {single.medicine?.form && <span className="text-xs font-normal text-slate-500">{single.medicine.form}</span>}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="whitespace-nowrap text-xs text-slate-600">{categoriesText || '—'}</td>
+                              <td className="text-right text-sm font-semibold text-[#1D2971] tabular-nums">{totalQty}</td>
+                              <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">{fmtDateTime(g.date)}</td>
+                              <td className="whitespace-nowrap text-xs text-slate-600">
+                                {g.shifts.length ? g.shifts.map(shiftText).join(', ') : '—'}
+                              </td>
+                              <td className="text-right text-slate-400">
+                                <div className="flex items-center justify-end gap-1">
+                                  {can('usage', 'create') && g.patient?._id && !g.patient?.isDischarged && (
+                                    <button
+                                      type="button"
+                                      className="btn-icon hover:text-[#1D2971]"
+                                      title={tr('បន្ថែមឱសថសម្រាប់អ្នកជំងឺនេះ', 'Add medicine for this patient')}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setFormPatient(g.patient);
+                                        setFormOpen(true);
+                                      }}
+                                    >
+                                      <Plus className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
+                                  {isMulti ? (
+                                    <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180 text-[#1D2971]' : ''}`} />
+                                  ) : (
+                                    <ChevronRight className="h-4 w-4" />
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                            {isExpanded &&
+                              g.items.map((u) => {
+                                const itemPm = paymentBadgeInfo(u.payment);
+                                return (
+                                  <tr
+                                    key={u._id}
+                                    onClick={() => setEditingItem(u)}
+                                    className="cursor-pointer bg-slate-50/70 hover:bg-slate-100/80"
+                                  >
+                                    <td></td>
+                                    <td></td>
+                                    <td className="whitespace-nowrap text-xs">
+                                      {itemPm ? <span className={`font-medium ${PILL[itemPm.badge] || PILL.slate}`}>{itemPm.label}</span> : '—'}
+                                    </td>
+                                    <td className="whitespace-nowrap text-xs text-slate-600">{u.doctor || '—'}</td>
+                                    <td className="whitespace-nowrap text-sm font-medium text-slate-900">
+                                      {medLabel(u.medicine)}{' '}
+                                      {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
+                                      {u.isAutoAssigned && (
+                                        <span
+                                          className={`ml-2 inline-flex items-center text-[11px] font-medium ${
+                                            u.autoConfirmed ? PILL.green : PILL.violet
+                                          }`}
+                                        >
+                                          {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td className="whitespace-nowrap text-xs text-slate-600">{tr(...categoryLabelPair(u.medicine?.category))}</td>
+                                    <td className="text-right text-sm font-semibold text-[#1D2971] tabular-nums">{u.quantity}</td>
+                                    <td className="whitespace-nowrap text-xs text-slate-500 tabular-nums">
+                                      {distinctDays.size > 1 ? fmtDateTime(u.date) : fmtTime(u.date)}
+                                    </td>
+                                    <td className="whitespace-nowrap text-xs text-slate-600">{u.shift ? shiftText(u.shift) : '—'}</td>
+                                    <td className="text-right text-slate-400">
+                                      <ChevronRight className="ml-auto h-4 w-4" />
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                          </Fragment>
                         );
                       })
                     : groupedRows.map((g, idx) => {
