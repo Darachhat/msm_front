@@ -4,7 +4,7 @@ import { errMsg } from '@/lib/api';
 import { categoryColor, categoryLabelPair, notifyActivity, stock } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
 import Select from '@/components/ui/Select';
-import { Badge, Empty, Field, Loading, Modal, Tabs } from '@/components/ui';
+import { Badge, DateInput, Empty, Field, Loading, Modal, Tabs } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { OUT_TYPE_LABELS, useLang } from '@/app/LangContext';
@@ -92,7 +92,26 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
     );
 
   return (
-    <Modal open={!!medicine} onClose={onClose} size="md" title={`${medLabel(medicine)} ${medicine.form ? `(${medicine.form})` : ''}`}>
+    <Modal
+      open={!!medicine}
+      onClose={onClose}
+      size="md"
+      title={`${medLabel(medicine)} ${medicine.form ? `(${medicine.form})` : ''}`}
+      footer={
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          {can('medicines', 'delete') && medicine.isActive && onDelete ? (
+            <button type="button" className="btn-secondary text-rose-600 hover:bg-rose-50" onClick={() => onDelete(medicine)}>
+              <Trash2 className="h-4 w-4" /> {tr('លុប', 'Delete')}
+            </button>
+          ) : (
+            <span />
+          )}
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            {tr('បិទ', 'Close')}
+          </button>
+        </div>
+      }
+    >
       <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -107,11 +126,6 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
             {can('medicines', 'update') && onEdit && (
               <button type="button" className="btn-secondary px-2.5 py-1 text-xs" onClick={() => onEdit(medicine)}>
                 <Pencil className="h-3.5 w-3.5" /> {tr('កែប្រែ', 'Edit')}
-              </button>
-            )}
-            {can('medicines', 'delete') && medicine.isActive && onDelete && (
-              <button type="button" className="btn-secondary px-2.5 py-1 text-xs text-rose-600 hover:bg-rose-50" onClick={() => onDelete(medicine)}>
-                <Trash2 className="h-3.5 w-3.5" /> {tr('លុប', 'Delete')}
               </button>
             )}
             {can('stock', 'create') && medicine.isActive && onAddStock && (
@@ -312,10 +326,15 @@ function BatchEdit({ batch, onClose, onSaved }) {
           <input type="number" min="1" className="input" value={form.quantity ?? ''} onChange={set('quantity')} placeholder="0" required />
         </Field>
         <Field label={tr('ថ្ងៃបញ្ចូល', 'Input date')} error={errors.receivedDate}>
-          <input type="date" className="input" value={form.receivedDate || ''} onChange={set('receivedDate')} required />
+          <DateInput className="w-full" value={form.receivedDate || ''} onChange={(v) => setForm((f) => ({ ...f, receivedDate: v }))} />
         </Field>
         <Field label={tr('ថ្ងៃផុតកំណត់', 'Expiry')} error={errors.expiryDate}>
-          <input type="date" className="input" value={form.expiryDate || ''} onChange={set('expiryDate')} />
+          <DateInput
+            className="w-full"
+            value={form.expiryDate || ''}
+            onChange={(v) => setForm((f) => ({ ...f, expiryDate: v }))}
+            onClear={() => setForm((f) => ({ ...f, expiryDate: '' }))}
+          />
         </Field>
         <Field label={tr('លេខឡូត៍', 'Batch no.')} error={errors.batchNo}>
           <input className="input" value={form.batchNo || ''} onChange={set('batchNo')} placeholder={tr('លេខឡូត៍', 'Batch no.')} maxLength={MAX.code} />
@@ -383,7 +402,7 @@ function WriteOff({ batch, onClose, onSaved }) {
           <input type="number" min="1" max={batch?.remaining} className="input" value={form.quantity ?? ''} onChange={set('quantity')} placeholder="0" required />
         </Field>
         <Field label={tr('កាលបរិច្ឆេទ', 'Date')} error={errors.date}>
-          <input type="date" className="input" value={form.date || ''} onChange={set('date')} required />
+          <DateInput className="w-full" value={form.date || ''} onChange={(v) => setForm((f) => ({ ...f, date: v }))} />
         </Field>
         <Field label={tr('កំណត់សម្គាល់', 'Note')} className="sm:col-span-2" error={errors.note}>
           <input className="input" value={form.note || ''} onChange={set('note')} placeholder={tr('មូលហេតុ ឬកំណត់សម្គាល់...', 'Reason or note...')} maxLength={MAX.text} />

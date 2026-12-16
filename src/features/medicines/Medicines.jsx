@@ -2,15 +2,15 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Plus, Search } from 'luc
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
-import { categoryColor, categoryDefaultForm, medicineCategories, medicineForms, medicines as medicinesApi } from '@/lib/backend';
-import { Badge, Empty, Field, Loading, Modal, PageHeader, Pagination, TableLayoutToggle, Tabs, usePaged } from '@/components/ui';
+import { categoryColor, categoryDefaultForm, medicineCategories, medicineForms, medicines as medicinesApi, notifyActivity, stock } from '@/lib/backend';
+import { Badge, DateInput, Empty, Field, Loading, Modal, PageHeader, Pagination, TableLayoutToggle, Tabs, usePaged } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import Select from '@/components/ui/Select';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
-import { fmtDate } from '@/lib/dates';
+import { fmtDate, todayStr } from '@/lib/dates';
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
 import { MAX, medicineSchema, medicineUpdateSchema } from '@shared/schemas/index.js';
 import MedicineStockDetail, { ExpiryBadge } from './MedicineStockDetail';
@@ -360,12 +360,26 @@ export default function Medicines() {
         medicine={detail}
         onClose={() => setDetail(null)}
         onChanged={load}
-        onAddStock={(m) => setStockIn({ medicineId: m._id, category: m.category })}
+        onAddStock={(m) => setStockIn({ medicine: m, medicineId: m._id, category: m.category })}
         onEdit={(m) => setEditing(m)}
         onDelete={(m) => remove(m)}
       />
-      <MedicineForm medicine={editing} onClose={() => setEditing(null)} onSaved={load} />
-      <StockInForm open={!!stockIn} category={stockIn?.category || category} medicineId={stockIn?.medicineId} onClose={() => setStockIn(null)} onSaved={load} />
+      <MedicineForm
+        medicine={editing}
+        onClose={() => setEditing(null)}
+        onSaved={(updated) => {
+          if (updated && detail?._id === updated._id) setDetail((d) => (d ? { ...d, ...updated } : d));
+          load();
+        }}
+      />
+      <StockInForm
+        open={!!stockIn}
+        category={stockIn?.category || category}
+        medicine={stockIn?.medicine}
+        medicineId={stockIn?.medicineId}
+        onClose={() => setStockIn(null)}
+        onSaved={load}
+      />
     </div>
   );
 }
@@ -375,11 +389,28 @@ function MedicineForm({ medicine, onClose, onSaved }) {
   const toast = useToast();
   const [form, setForm] = useState({});
   const isNew = !medicine?._id;
+  const [busy, setBusy] = useState(false);
   const { errors, setErrors } = useFieldErrors();
 
   useEffect(() => {
     setErrors({});
-    if (medicine) setForm({ name: '', formCode: categoryDefaultForm(medicine.category), strength: '', minStock: 10, order: '', note: '', isActive: true, ...medicine });
+    if (medicine) {
+      setForm({
+        name: '',
+        formCode: categoryDefaultForm(medicine.category),
+        strength: '',
+        minStock: 10,
+        order: '',
+        note: '',
+        isActive: true,
+        initialQty: '',
+        receivedDate: todayStr(),
+        expiryDate: '',
+        batchNo: '',
+        source: '',
+        ...medicine,
+      });
+    }
   }, [medicine, setErrors]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
@@ -390,17 +421,41 @@ function MedicineForm({ medicine, onClose, onSaved }) {
     const check = checkForm(isNew ? medicineSchema : medicineUpdateSchema, body);
     setErrors(check.errors);
     if (!check.ok) return toast.error(check.message);
+    setBusy(true);
     try {
-      if (isNew) await medicinesApi.create(body);
-      else await medicinesApi.update(medicine, body);
+      let saved;
+      if (isNew) {
+        saved = await medicinesApi.create(body);
+        const initQty = Number(form.initialQty || 0);
+        if (initQty > 0 && saved?._id) {
+          await stock.receive([
+            {
+              medicine: saved._id,
+              quantity: initQty,
+              receivedDate: form.receivedDate || todayStr(),
+              expiryDate: form.expiryDate || '',
+              batchNo: form.batchNo || '',
+              source: form.source || '',
+              note: form.note || '',
+            },
+          ]);
+          notifyActivity();
+        }
+      } else {
+        saved = await medicinesApi.update(medicine, body);
+      }
       toast(tr('បានរក្សាទុក', 'Saved'));
-      onSaved();
+      onSaved(saved);
       onClose();
     } catch (err) {
       setErrors(serverFieldErrors(err));
       toast.error(errMsg(err));
+    } finally {
+      setBusy(false);
     }
   };
+
+  const hasInitialStock = isNew && Number(form.initialQty || 0) > 0;
 
   return (
     <Modal
@@ -412,7 +467,7 @@ function MedicineForm({ medicine, onClose, onSaved }) {
           <button type="button" className="btn-secondary" onClick={onClose}>
             {tr('បោះបង់', 'Cancel')}
           </button>
-          <button className="btn-primary" form="med-form">
+          <button className="btn-primary" form="med-form" disabled={busy}>
             {tr('រក្សាទុក', 'Save')}
           </button>
         </>
@@ -450,6 +505,64 @@ function MedicineForm({ medicine, onClose, onSaved }) {
         <Field label={tr('កំណត់សម្គាល់', 'Note')} error={errors.note} className="sm:col-span-6">
           <input className="input" value={form.note || ''} onChange={set('note')} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Additional note...')} maxLength={MAX.text} />
         </Field>
+        {isNew && (
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:col-span-6">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-slate-800">{tr('ស្តុកដំបូង (ជាជម្រើស)', 'Initial stock (optional)')}</span>
+              <span className="text-xs text-slate-400">{tr('ទុកទទេ បើមិនទាន់បញ្ចូលស្តុក', 'Leave empty to add stock later')}</span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label={tr('ចំនួនស្តុកដំបូង', 'Initial quantity')}>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  className="input"
+                  value={form.initialQty ?? ''}
+                  onChange={set('initialQty')}
+                  placeholder="0"
+                />
+              </Field>
+              {hasInitialStock && (
+                <>
+                  <Field label={tr('ថ្ងៃបញ្ចូល', 'Received date')}>
+                    <DateInput
+                      className="w-full"
+                      value={form.receivedDate || ''}
+                      onChange={(v) => setForm((f) => ({ ...f, receivedDate: v }))}
+                    />
+                  </Field>
+                  <Field label={tr('ថ្ងៃផុតកំណត់', 'Expiry date')}>
+                    <DateInput
+                      className="w-full"
+                      value={form.expiryDate || ''}
+                      onChange={(v) => setForm((f) => ({ ...f, expiryDate: v }))}
+                      onClear={() => setForm((f) => ({ ...f, expiryDate: '' }))}
+                    />
+                  </Field>
+                  <Field label={tr('លេខឡូត៍', 'Batch no.')}>
+                    <input
+                      className="input"
+                      value={form.batchNo || ''}
+                      onChange={set('batchNo')}
+                      placeholder={tr('លេខឡូត៍', 'Batch no.')}
+                      maxLength={MAX.code}
+                    />
+                  </Field>
+                  <Field label={tr('ប្រភព', 'Source')} className="sm:col-span-2">
+                    <input
+                      className="input"
+                      value={form.source || ''}
+                      onChange={set('source')}
+                      placeholder={tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')}
+                      maxLength={MAX.label}
+                    />
+                  </Field>
+                </>
+              )}
+            </div>
+          </div>
+        )}
         {!isNew && (
           <label className="flex items-center gap-2 text-sm sm:col-span-6">
             <input type="checkbox" checked={!!form.isActive} onChange={set('isActive')} /> {tr('សកម្ម (បង្ហាញក្នុងបញ្ជី)', 'Active (shown in lists)')}
