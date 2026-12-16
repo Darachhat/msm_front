@@ -86,7 +86,7 @@ export default function WeeklyReport() {
           <CategorySelect value={categories} onChange={setCategories} options={REPORT_CATEGORIES.slice(0, 2)} />
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100">
             <input type="checkbox" className="accent-[#1D2971]" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
-            {tr('លាក់ឱសថគ្មានចលនា', 'Hide rows without movement')}
+            {tr('បិទឱសថមិនប្រើ', 'Hide rows without movement')}
           </label>
         </div>
         <ReportActions
