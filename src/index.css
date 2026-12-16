@@ -250,9 +250,17 @@ html.dark .table td {
   color: #e2e8f0;
 }
 
-html.dark[data-table-layout='classic'] .table th,
+html.dark[data-table-layout='classic'] .table th {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
 html.dark[data-table-layout='classic'] .table td {
   border-color: #334155;
+}
+
+html.dark[data-table-layout='classic'] .table tbody tr:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.02);
 }
 
 html.dark .table tbody tr:hover {
@@ -324,9 +332,25 @@ html.dark .border-slate-100 {
   .table td {
     @apply border-b border-slate-300/80 px-3.5 py-2.5 text-slate-700;
   }
-  html[data-table-layout='classic'] .table th,
+  html[data-table-layout='classic'] .table th {
+    @apply whitespace-nowrap border-x border-slate-300/80 bg-slate-100/85 text-slate-700;
+  }
   html[data-table-layout='classic'] .table td {
-    @apply border-x border-slate-300/80;
+    @apply border-x border-slate-200/90;
+  }
+  html[data-table-layout='classic'] .table th:first-child,
+  html[data-table-layout='classic'] .table td:first-child {
+    @apply border-l-0;
+  }
+  html[data-table-layout='classic'] .table th:last-child,
+  html[data-table-layout='classic'] .table td:last-child {
+    @apply border-r-0;
+  }
+  html[data-table-layout='classic'] .table tbody tr:nth-child(even) {
+    @apply bg-slate-50/45;
+  }
+  html[data-table-layout='classic'] .table tbody tr:hover {
+    @apply bg-brand-50/55;
   }
   .table tbody tr:hover {
     @apply bg-brand-50/40;

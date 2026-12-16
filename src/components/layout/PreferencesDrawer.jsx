@@ -438,8 +438,8 @@ export default function PreferencesDrawer({ open, onClose }) {
                 className="flex items-center gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
               >
                 {[
-                  { id: 'compact', label: tr('សង្ខេប', 'Compact') },
                   { id: 'classic', label: tr('តារាងពេញ', 'Columns') },
+                  { id: 'compact', label: tr('សង្ខេប', 'Compact') },
                 ].map(({ id, label }) => {
                   const active = tableLayout === id;
                   return (

@@ -101,7 +101,7 @@ const DEFAULTS = {
   style: 'navy',
   fontSize: 'sm', // 'xs' (13px) | 'sm' (16px) | 'md' (20px) | 'lg' (24px)
   menuType: 'compact', // 'compact' | 'expanded' | 'top'
-  tableLayout: 'compact', // 'compact' | 'classic'
+  tableLayout: 'classic', // 'classic' | 'compact'
 };
 
 const VALID_THEMES = new Set(['light', 'system', 'dark']);

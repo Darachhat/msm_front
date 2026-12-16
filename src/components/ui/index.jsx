@@ -286,21 +286,21 @@ export function TableLayoutToggle({ className = '' }) {
     <div className={`inline-flex rounded-lg border border-slate-200 bg-white p-0.5 ${className}`}>
       <button
         type="button"
-        onClick={() => setTableLayout('compact')}
-        className={`rounded-md px-2.5 py-1 text-xs transition ${
-          tableLayout === 'compact' ? 'bg-[var(--app-primary,#1D2971)] font-medium text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-        }`}
-      >
-        {tr('សង្ខេប', 'Compact')}
-      </button>
-      <button
-        type="button"
         onClick={() => setTableLayout('classic')}
         className={`rounded-md px-2.5 py-1 text-xs transition ${
           tableLayout === 'classic' ? 'bg-[var(--app-primary,#1D2971)] font-medium text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
         }`}
       >
         {tr('តារាងពេញ', 'Columns')}
+      </button>
+      <button
+        type="button"
+        onClick={() => setTableLayout('compact')}
+        className={`rounded-md px-2.5 py-1 text-xs transition ${
+          tableLayout === 'compact' ? 'bg-[var(--app-primary,#1D2971)] font-medium text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+        }`}
+      >
+        {tr('សង្ខេប', 'Compact')}
       </button>
     </div>
   );
