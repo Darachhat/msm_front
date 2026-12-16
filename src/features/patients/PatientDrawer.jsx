@@ -1,10 +1,11 @@
-import { ChevronRight, ExternalLink, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { ChevronRight, ExternalLink, LogOut, Pencil, Pill, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
-import { categoryLabelPair, notifyActivity, patients as patientsApi, shiftLabelPair, usage as usageApi } from '@/lib/backend';
+import { categoryLabelPair, dischargeTypes, notifyActivity, patients as patientsApi, shiftLabelPair, usage as usageApi } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
 import { Badge, Loading, Modal } from '@/components/ui';
+import Select from '@/components/ui/Select';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
@@ -14,7 +15,18 @@ import { khNum } from '@/lib/khmer';
 import EditUsageItemModal from '@/features/usage/EditUsageItemModal';
 
 /** Side drawer showing patient summary & admission history, with consolidated actions. */
-export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onRecordUsage, onDelete }) {
+export default function PatientDrawer({
+  patient,
+  onClose,
+  onEdit,
+  onReadmit,
+  onRecordUsage,
+  onDischarge,
+  discharging = false,
+  narcoticOptions = [],
+  onQuickNarcotic,
+  onDelete,
+}) {
   const { tr } = useLang();
   const { can } = useAuth();
   const toast = useToast();
@@ -194,6 +206,38 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onR
               </div>
             )}
           </div>
+
+          {patient.status === 'ADMITTED' && ((can('patients', 'update') && onDischarge) || (can('usage', 'create') && onQuickNarcotic && narcoticOptions.length > 0)) && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+              {can('patients', 'update') && onDischarge && (
+                <Select
+                  className="min-w-44 flex-1"
+                  icon={LogOut}
+                  disabled={discharging}
+                  value={patient.dischargeType || ''}
+                  onChange={(v) => onDischarge(patient, v)}
+                  menuWidth={220}
+                  options={[
+                    { value: '', label: tr('កំពុងសម្រាកព្យាបាល', 'Admitted') },
+                    ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
+                  ]}
+                />
+              )}
+              {can('usage', 'create') && onQuickNarcotic && narcoticOptions.length > 0 && (
+                <Select
+                  className="min-w-44 flex-1"
+                  icon={Pill}
+                  value=""
+                  onChange={(medicineId) => {
+                    if (medicineId) onQuickNarcotic(patient, medicineId);
+                  }}
+                  placeholder={tr('ប្រើឱសថញៀនរហ័ស...', 'Quick narcotic...')}
+                  menuWidth={280}
+                  options={narcoticOptions}
+                />
+              )}
+            </div>
+          )}
         </div>
 
         <div>
