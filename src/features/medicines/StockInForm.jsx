@@ -14,14 +14,21 @@ import { MAX, stockInSchema } from '@shared/schemas/index.js';
 const newLine = (medicine = '') => ({ key: Math.random().toString(36).slice(2), medicine, quantity: '', expiryDate: '', batchNo: '' });
 
 /** Insert new stock (ចំណូល) — focused single-medicine mode when `medicine`/`medicineId` is given, or multi-line bulk mode. */
-export default function StockInForm({ open, onClose, category, medicine, medicineId, onSaved }) {
+export default function StockInForm({ open, onClose, category, medicine, medicineId, stockScope = 'DAILY', onSaved }) {
   const { tr } = useLang();
   const toast = useToast();
-  const { items: medicines } = useMedicines();
+  const { items: dailyMeds, reload: reloadDaily } = useMedicines({ withStock: true, stockScope: 'DAILY' });
+  const { items: weeklyMeds, reload: reloadWeekly } = useMedicines({ withStock: true, stockScope: 'WEEKLY' });
+  const [scope, setScope] = useState((stockScope || 'DAILY').toUpperCase());
+  const medicines = scope === 'WEEKLY' ? weeklyMeds : dailyMeds;
+  const dailyMap = useMemo(() => new Map(dailyMeds.map((m) => [m._id, m])), [dailyMeds]);
+  const weeklyMap = useMemo(() => new Map(weeklyMeds.map((m) => [m._id, m])), [weeklyMeds]);
+  const availableFromWeekly = (medId) => weeklyMap.get(medId)?.usable ?? weeklyMap.get(medId)?.balance ?? 0;
   const isSingle = !!(medicine || medicineId);
+  const lockedMedId = medicine?._id || medicineId || '';
   const lockedMed = useMemo(
-    () => medicine || (medicineId ? medicines.find((m) => m._id === medicineId) : null),
-    [medicine, medicineId, medicines],
+    () => (lockedMedId ? medicines.find((m) => m._id === lockedMedId) || medicine : null),
+    [lockedMedId, medicines, medicine],
   );
   const [filter, setFilter] = useState(category || '');
   const [receivedDate, setReceivedDate] = useState(todayStr());
@@ -33,15 +40,28 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
 
   useEffect(() => {
     if (!open) return;
+    reloadDaily();
+    reloadWeekly();
     setErrors({});
+    setScope((stockScope || 'DAILY').toUpperCase());
     setFilter(category || '');
     setReceivedDate(todayStr());
     setSource('');
     setNote('');
     setLines([newLine(medicine?._id || medicineId || '')]);
-  }, [open, category, medicine, medicineId, setErrors]);
+  }, [open, category, medicine, medicineId, stockScope, setErrors, reloadDaily, reloadWeekly]);
 
-  const options = useMemo(() => medicines.filter((m) => m.isActive !== false && (!filter || m.category === filter)), [medicines, filter]);
+  const options = useMemo(
+    () =>
+      medicines
+        .filter((m) => m.isActive !== false && (!filter || m.category === filter))
+        .map((m) => {
+          if (scope !== 'DAILY') return m;
+          const avail = availableFromWeekly(m._id);
+          return { ...m, usable: avail, balance: avail };
+        }),
+    [medicines, filter, scope, weeklyMap, dailyMap], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const update = (key, patch) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
   const submit = async (e) => {
@@ -53,10 +73,32 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
     const check = checkForm(stockInSchema, { items });
     setErrors(check.errors);
     if (!check.ok) return toast.error(check.message);
+    if (scope === 'DAILY') {
+      const totals = new Map();
+      for (const it of items) {
+        totals.set(it.medicine, (totals.get(it.medicine) || 0) + Number(it.quantity || 0));
+      }
+      for (const [mid, qty] of totals.entries()) {
+        const avail = availableFromWeekly(mid);
+        if (qty > avail) {
+          const medName = dailyMap.get(mid)?.name || weeklyMap.get(mid)?.name || '';
+          return toast.error(
+            tr(
+              `ស្តុកប្រចាំសប្តាហ៍មិនគ្រប់គ្រាន់សម្រាប់ ${medName} (អាចដកបានអតិបរមា ${avail})`,
+              `Not enough Weekly stock for ${medName} (max available: ${avail})`,
+            ),
+          );
+        }
+      }
+    }
     setBusy(true);
     try {
-      await stock.receive(items);
-      toast(tr(`បានបញ្ចូលស្តុក ${items.length} មុខ`, `${items.length} item(s) added to stock`));
+      await stock.receive(items, scope);
+      toast(
+        scope === 'WEEKLY'
+          ? tr(`បានបញ្ចូលស្តុកប្រចាំសប្តាហ៍ ${items.length} មុខ`, `${items.length} item(s) added to weekly stock`)
+          : tr(`បានបញ្ចូលស្តុកប្រចាំថ្ងៃ ${items.length} មុខ`, `${items.length} item(s) added to daily stock`),
+      );
       notifyActivity();
       onSaved?.();
       onClose();
@@ -86,6 +128,29 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
       }
     >
       <form id="stockin-form" onSubmit={submit} className="space-y-4">
+        <div className="space-y-1.5">
+          <span className="label">{tr('ប្រភេទស្តុក', 'Stock pool')}</span>
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-1">
+            {[
+              { value: 'DAILY', label: tr('ស្តុកប្រចាំថ្ងៃ', 'Daily stock') },
+              { value: 'WEEKLY', label: tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') },
+            ].map((opt) => {
+              const active = scope === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setScope(opt.value)}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                    active ? 'bg-[var(--app-primary,#1D2971)] text-white shadow-xs' : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         {isSingle ? (
           <>
             {lockedMed && (
@@ -96,9 +161,18 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
                   </div>
                   <div className="mt-0.5 text-xs text-slate-500">{tr(...categoryLabelPair(lockedMed.category))}</div>
                 </div>
-                <span className="text-xs font-medium text-slate-600 tabular-nums">
-                  {tr('ស្តុកបច្ចុប្បន្ន', 'Current stock')}: <strong className="text-slate-900">{lockedMed.usable ?? lockedMed.balance ?? 0}</strong>
-                </span>
+                <div className="text-right text-xs font-medium text-slate-600 tabular-nums">
+                  <div>
+                    {scope === 'WEEKLY' ? tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') : tr('ស្តុកប្រចាំថ្ងៃ', 'Daily stock')}:{' '}
+                    <strong className="text-slate-900">{lockedMed.usable ?? lockedMed.balance ?? 0}</strong>
+                  </div>
+                  {scope === 'DAILY' && (
+                    <div className="mt-0.5 text-indigo-700">
+                      {tr('អាចដកពីប្រចាំសប្តាហ៍', 'Available from Weekly')}:{' '}
+                      <strong>{availableFromWeekly(lockedMed._id)}</strong>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -106,6 +180,7 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
                 <input
                   type="number"
                   min="1"
+                  max={scope === 'DAILY' && lockedMed ? availableFromWeekly(lockedMed._id) : undefined}
                   step="1"
                   className="input"
                   value={lines[0]?.quantity || ''}
@@ -136,7 +211,13 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
                 />
               </Field>
               <Field label={tr('ប្រភព', 'Source / supplier')} className="sm:col-span-2">
-                <input className="input" value={source} onChange={(e) => setSource(e.target.value)} maxLength={MAX.label} placeholder={tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')} />
+                <input
+                  className="input"
+                  value={source}
+                  onChange={(e) => setSource(e.target.value)}
+                  maxLength={MAX.label}
+                  placeholder={scope === 'DAILY' ? tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') : tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')}
+                />
               </Field>
               <Field label={tr('កំណត់សម្គាល់', 'Note')} className="sm:col-span-2">
                 <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Additional note...')} maxLength={MAX.text} />
@@ -160,7 +241,13 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
               </div>
               <div>
                 <span className="label">{tr('ប្រភព', 'Source / supplier')}</span>
-                <input className="input" value={source} onChange={(e) => setSource(e.target.value)} maxLength={MAX.label} placeholder={tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')} />
+                <input
+                  className="input"
+                  value={source}
+                  onChange={(e) => setSource(e.target.value)}
+                  maxLength={MAX.label}
+                  placeholder={scope === 'DAILY' ? tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') : tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')}
+                />
               </div>
               <div>
                 <span className="label">{tr('កំណត់សម្គាល់', 'Note')}</span>
@@ -187,7 +274,13 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
                         {i + 1}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <MedicineSelect medicines={options} value={l.medicine} onChange={(v) => update(l.key, { medicine: v })} autoFocus={i > 0 && !l.medicine} />
+                        <MedicineSelect
+                          medicines={options}
+                          value={l.medicine}
+                          showStock
+                          onChange={(v) => update(l.key, { medicine: v })}
+                          autoFocus={i > 0 && !l.medicine}
+                        />
                       </div>
                       <button type="button" className="btn-icon shrink-0 hover:text-rose-600" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} aria-label="Remove">
                         <Trash2 className="h-4 w-4" />
@@ -199,6 +292,7 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
                         <input
                           type="number"
                           min="1"
+                          max={scope === 'DAILY' && l.medicine ? availableFromWeekly(l.medicine) : undefined}
                           step="1"
                           className={`input ${err('quantity') ? 'border-rose-400' : ''}`}
                           value={l.quantity}

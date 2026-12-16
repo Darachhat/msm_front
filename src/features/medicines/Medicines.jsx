@@ -30,6 +30,7 @@ export default function Medicines() {
   const catCodes = useMemo(() => (cats.length ? cats.map((c) => c.code) : ['INJECTION', 'TABLET', 'NARCOTIC']), [cats]);
   const category = catCodes.includes(params.category?.toUpperCase()) ? params.category.toUpperCase() : catCodes[0];
   const status = searchParams.get('status') || '';
+  const stockScope = (searchParams.get('scope') || 'daily').toUpperCase() === 'WEEKLY' ? 'WEEKLY' : 'DAILY';
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -39,17 +40,26 @@ export default function Medicines() {
   const [detail, setDetail] = useState(null);
   const [stockIn, setStockIn] = useState(null); // { medicineId?, category? }
 
+  const buildQuery = (overrides = {}) => {
+    const next = {};
+    const nextScope = overrides.scope !== undefined ? overrides.scope : stockScope.toLowerCase();
+    const nextStatus = overrides.status !== undefined ? overrides.status : status;
+    if (nextScope === 'weekly') next.scope = 'weekly';
+    if (nextStatus) next.status = nextStatus;
+    return next;
+  };
+
   const load = () => {
     setLoading(true);
     return medicinesApi
-      .list({ active: 'all', withStock: true })
+      .list({ active: 'all', withStock: true, stockScope })
       .then(setItems)
       .catch((e) => toast.error(errMsg(e)))
       .finally(() => setLoading(false));
   };
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stockScope]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // keep the open detail in sync after reloads, and support ?medicine=<id> deep-link
   const medicineParam = searchParams.get('medicine');
@@ -141,7 +151,7 @@ export default function Medicines() {
   return (
     <div>
       <PageHeader
-        title={tr('ស្តុកឱសថ', 'Medicines')}
+        title={stockScope === 'WEEKLY' ? tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') : tr('ស្តុកប្រចាំថ្ងៃ', 'Daily stock')}
         subtitle={tr('គ្រប់គ្រងបញ្ជីឱសថ ចំនួនសល់ និងថ្ងៃផុតកំណត់ (ដកចេញតាមលំដាប់ផុតកំណត់មុន)', 'Manage the medicine list, balances and expiry (dispensed first-expiry-first-out)')}
         actions={
           can('medicines', 'create') && (
@@ -151,9 +161,13 @@ export default function Medicines() {
           )
         }
       />
+
       <Tabs
         value={category}
-        onChange={(c) => navigate(`/medicines/${c.toLowerCase()}${status ? `?status=${status}` : ''}`)}
+        onChange={(c) => {
+          const qs = new URLSearchParams(buildQuery()).toString();
+          navigate(`/medicines/${c.toLowerCase()}${qs ? `?${qs}` : ''}`);
+        }}
         tabs={cats.map((c) => ({ value: c.code, label: tr(c.name_kh, c.name), count: counts[c.code] || 0 }))}
       />
       <div className="card">
@@ -186,7 +200,7 @@ export default function Medicines() {
                 <button
                   key={opt.value || 'ALL'}
                   type="button"
-                  onClick={() => setSearchParams(opt.value ? { status: opt.value } : {})}
+                  onClick={() => setSearchParams(buildQuery({ status: opt.value }))}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition ${
                     active ? 'bg-[var(--app-primary,#1D2971)] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
@@ -358,6 +372,7 @@ export default function Medicines() {
       </div>
       <MedicineStockDetail
         medicine={detail}
+        stockScope={stockScope}
         onClose={() => setDetail(null)}
         onChanged={load}
         onAddStock={(m) => setStockIn({ medicine: m, medicineId: m._id, category: m.category })}
@@ -377,6 +392,7 @@ export default function Medicines() {
         category={stockIn?.category || category}
         medicine={stockIn?.medicine}
         medicineId={stockIn?.medicineId}
+        stockScope={stockScope}
         onClose={() => setStockIn(null)}
         onSaved={load}
       />
@@ -428,17 +444,20 @@ function MedicineForm({ medicine, onClose, onSaved }) {
         saved = await medicinesApi.create(body);
         const initQty = Number(form.initialQty || 0);
         if (initQty > 0 && saved?._id) {
-          await stock.receive([
-            {
-              medicine: saved._id,
-              quantity: initQty,
-              receivedDate: form.receivedDate || todayStr(),
-              expiryDate: form.expiryDate || '',
-              batchNo: form.batchNo || '',
-              source: form.source || '',
-              note: form.note || '',
-            },
-          ]);
+          await stock.receive(
+            [
+              {
+                medicine: saved._id,
+                quantity: initQty,
+                receivedDate: form.receivedDate || todayStr(),
+                expiryDate: form.expiryDate || '',
+                batchNo: form.batchNo || '',
+                source: form.source || '',
+                note: form.note || '',
+              },
+            ],
+            'WEEKLY',
+          );
           notifyActivity();
         }
       } else {
@@ -508,7 +527,9 @@ function MedicineForm({ medicine, onClose, onSaved }) {
         {isNew && (
           <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:col-span-6">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-slate-800">{tr('ស្តុកដំបូង (ជាជម្រើស)', 'Initial stock (optional)')}</span>
+              <span className="text-sm font-semibold text-slate-800">
+                {tr('ស្តុកដំបូង — ស្តុកប្រចាំសប្តាហ៍ (ជាជម្រើស)', 'Initial weekly stock (optional)')}
+              </span>
               <span className="text-xs text-slate-400">{tr('ទុកទទេ បើមិនទាន់បញ្ចូលស្តុក', 'Leave empty to add stock later')}</span>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

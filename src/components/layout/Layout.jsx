@@ -1,6 +1,10 @@
 import {
   BookOpen,
+  CalendarDays,
+  CalendarRange,
   Check,
+  ChevronDown,
+  ChevronRight,
   ClipboardList,
   FileText,
   LayoutDashboard,
@@ -11,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
 import { LANGS } from '@/components/brand/Flags';
@@ -103,11 +107,25 @@ export default function Layout() {
   const { can } = useAuth();
   const { tr } = useLang();
   const { menuType } = usePreferences();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [flyout, setFlyout] = useState(null);
   const [open, setOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [pendingAutoCount, setPendingAutoCount] = useState(0);
   const autoRanRef = useRef('');
+
+  // Close the flyout on route change / Escape
+  useEffect(() => {
+    setFlyout(null);
+  }, [location.pathname, location.search]);
+  useEffect(() => {
+    if (!flyout) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setFlyout(null);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [flyout]);
 
   const refreshAutoCount = useCallback(() => {
     if (!can('usage')) return;
@@ -143,42 +161,134 @@ export default function Layout() {
     { to: '/', icon: LayoutDashboard, label: tr('ផ្ទាំងគ្រប់គ្រង', 'Dashboard'), show: can('dashboard') },
     { to: '/patients', icon: Users, label: tr('អ្នកជំងឺ', 'Patients'), show: can('patients') },
     { to: '/usage', icon: ClipboardList, label: tr('ឱសថប្រើប្រាស់', 'Usage'), show: can('usage'), badge: pendingAutoCount },
-    { to: '/medicines', icon: Pill, label: tr('ស្តុកឱសថ', 'Medicines'), show: can('medicines') },
+    {
+      to: '/medicines',
+      icon: Pill,
+      label: tr('ស្តុកឱសថ', 'Medicines'),
+      show: can('medicines'),
+      children: [
+        { to: '/medicines?scope=daily', icon: CalendarDays, label: tr('ស្តុកប្រចាំថ្ងៃ', 'Daily stock') },
+        { to: '/medicines?scope=weekly', icon: CalendarRange, label: tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') },
+      ],
+    },
     { to: '/reports', icon: FileText, label: tr('របាយការណ៍ឱសថ', 'Reports'), show: can('reports') },
     { to: '/settings', icon: Settings, label: tr('ការកំណត់', 'Settings'), show: canSettings },
     { to: '/guide', icon: BookOpen, label: tr('មគ្គុទ្ទេសក៍', 'Guide'), show: true },
   ].filter((n) => n.show);
 
-  // Compact icon-on-top left rail (mirrors cdcService's 125px compact sidebar)
-  const compactSidebar = (
-    <aside className="flex h-full w-[116px] shrink-0 flex-col text-blue-100 shadow-lg backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
-      <div className="flex flex-col items-center justify-center gap-2 border-b border-white/10 px-2 py-3.5 text-center">
-        <Logo className="h-12 w-12 rounded-2xl shadow-md shadow-black/25 ring-2 ring-white/15" />
-        <span className="text-[0.6875rem] leading-snug font-semibold text-white/95">{ORG.hospital}</span>
+  const isParentActive = (to) => (to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(`${to}/`));
+  const isChildActive = (to) => {
+    const [path, query] = to.split('?');
+    if (query) {
+      const want = new URLSearchParams(query);
+      const have = new URLSearchParams(location.search);
+      const onPath = location.pathname === path || location.pathname.startsWith(`${path}/`);
+      return onPath && [...want.entries()].every(([k, v]) => (have.get(k) || (k === 'scope' ? 'daily' : '')) === v);
+    }
+    return location.pathname === path;
+  };
+  const flyoutItem = nav.find((n) => n.to === flyout && n.children?.length);
+  const railOffset = menuType === 'expanded' ? 'left-60' : 'left-[92px]';
+
+  // Shared NexTask-style flyout mini-sidebar panel (works for both compact & expanded sidebars)
+  const flyoutMiniSidebar = (
+    <>
+      <button
+        type="button"
+        aria-label="Close sub-menu"
+        aria-hidden={!flyoutItem}
+        tabIndex={flyoutItem ? 0 : -1}
+        onClick={() => setFlyout(null)}
+        className={`fixed inset-y-0 right-0 ${railOffset} z-40 bg-slate-900/35 transition-opacity duration-200 ${flyoutItem ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+      />
+      <div
+        className={`fixed inset-y-0 ${railOffset} z-50 flex w-[264px] flex-col border-l border-white/15 text-blue-100 shadow-2xl backdrop-blur-md transition-all duration-200 ease-out ${
+          flyoutItem ? 'translate-x-0 opacity-100' : 'pointer-events-none -translate-x-full opacity-0'
+        }`}
+        style={{ background: 'var(--app-sidebar)' }}
+      >
+        {flyoutItem && (
+          <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 pt-7 pb-4">
+            {flyoutItem.children.map(({ to, icon: Icon, label, hint }) => {
+              const active = isChildActive(to);
+              return (
+                <button
+                  key={to}
+                  type="button"
+                  onClick={() => {
+                    const [path, query] = to.split('?');
+                    const target =
+                      path === '/medicines' && location.pathname.startsWith('/medicines/')
+                        ? `${location.pathname}${query ? `?${query}` : ''}`
+                        : to;
+                    navigate(target);
+                    setFlyout(null);
+                  }}
+                  className={`group flex w-full items-center gap-3.5 rounded-xl px-3.5 py-3 text-left transition ${
+                    active ? 'bg-white/16 text-white shadow-xs' : 'text-blue-100/90 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1 transition ${
+                      active ? 'bg-white/20 text-white ring-white/50' : 'text-blue-100/85 ring-white/30 group-hover:ring-white/60'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[0.925rem] leading-snug font-medium">{label}</span>
+                    {hint && <span className="mt-0.5 block text-[0.72rem] text-white/55">{hint}</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3">
-        {nav.map(({ to, icon: Icon, label, badge }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            className={({ isActive }) =>
-              `relative flex flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-center text-xs leading-tight font-medium transition ${
-                isActive
-                  ? 'bg-white/16 text-white shadow-xs before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
-                  : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
-              }`
-            }
-          >
-            <Icon className="h-5.5 w-5.5 shrink-0" />
-            <span className="line-clamp-2">{label}</span>
-            {badge > 0 && (
-              <span className="absolute top-1.5 right-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-md bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
-                {badge}
-              </span>
-            )}
-          </NavLink>
-        ))}
+    </>
+  );
+
+  // Slim icon rail (icon above label)
+  const compactSidebar = (
+    <aside
+      className="relative z-[60] flex h-full w-[92px] shrink-0 flex-col text-blue-100 shadow-lg backdrop-blur-md"
+      style={{ background: 'var(--app-sidebar)' }}
+    >
+      <div className="flex items-center justify-center py-3">
+        <Logo className="h-12 w-12 rounded-full bg-white p-1 shadow-md shadow-black/25 ring-2 ring-white/20" />
+      </div>
+      <nav className="flex-1 space-y-1 overflow-y-auto px-2 pb-2">
+        {nav.map((item) => {
+          const { to, icon: Icon, label, badge, children } = item;
+          const active = isParentActive(to);
+          const opened = flyout === to;
+          const cls = `relative flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-center text-[0.76rem] leading-tight font-medium transition ${
+            active || opened ? 'bg-white/15 text-white shadow-xs' : 'text-blue-100/85 hover:bg-white/10 hover:text-white'
+          }`;
+          const inner = (
+            <>
+              <Icon className="h-5.5 w-5.5 shrink-0" />
+              <span className="line-clamp-2 break-words">{label}</span>
+              {badge > 0 && (
+                <span className="absolute top-1.5 right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-md bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
+                  {badge}
+                </span>
+              )}
+            </>
+          );
+          if (children?.length) {
+            return (
+              <button key={to} type="button" className={cls} aria-expanded={opened} onClick={() => setFlyout((f) => (f === to ? null : to))}>
+                {inner}
+              </button>
+            );
+          }
+          return (
+            <NavLink key={to} to={to} end={to === '/'} className={cls} onClick={() => setFlyout(null)}>
+              {inner}
+            </NavLink>
+          );
+        })}
       </nav>
       <div className="border-t border-white/10 py-2.5 text-center text-[0.6875rem] text-white/50">v1.0.0</div>
     </aside>
@@ -186,34 +296,42 @@ export default function Layout() {
 
   // Expanded sidebar (icon + label side-by-side)
   const expandedSidebar = (
-    <aside className="flex h-full w-60 shrink-0 flex-col text-blue-100 shadow-lg backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
+    <aside className="relative z-[60] flex h-full w-60 shrink-0 flex-col text-blue-100 shadow-lg backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
       <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
         <Logo className="h-10 w-10 shrink-0 rounded-xl shadow-md shadow-black/25 ring-2 ring-white/15" />
         <span className="text-sm leading-snug font-bold tracking-tight text-white">{ORG.hospital}</span>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
-        {nav.map(({ to, icon: Icon, label, badge }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            className={({ isActive }) =>
-              `relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
-                isActive
-                  ? 'bg-white/16 text-white shadow-xs before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
-                  : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
-              }`
-            }
-          >
-            <Icon className="h-5 w-5 shrink-0" />
-            <span className="flex-1 truncate">{label}</span>
-            {badge > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-amber-400 px-1.5 text-[0.6875rem] font-bold text-slate-900">
-                {badge}
-              </span>
-            )}
-          </NavLink>
-        ))}
+        {nav.map((item) => {
+          const { to, icon: Icon, label, badge, children } = item;
+          const active = isParentActive(to);
+          const opened = flyout === to;
+          const cls = `relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition ${
+            active || opened
+              ? 'bg-white/16 text-white shadow-xs before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
+              : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+          }`;
+          if (children?.length) {
+            return (
+              <button key={to} type="button" className={cls} aria-expanded={opened} onClick={() => setFlyout((f) => (f === to ? null : to))}>
+                <Icon className="h-5 w-5 shrink-0" />
+                <span className="flex-1 truncate">{label}</span>
+                <ChevronRight className={`h-4 w-4 shrink-0 text-white/70 transition-transform ${opened ? 'rotate-180' : ''}`} />
+              </button>
+            );
+          }
+          return (
+            <NavLink key={to} to={to} end={to === '/'} className={cls} onClick={() => setFlyout(null)}>
+              <Icon className="h-5 w-5 shrink-0" />
+              <span className="flex-1 truncate">{label}</span>
+              {badge > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-amber-400 px-1.5 text-[0.6875rem] font-bold text-slate-900">
+                  {badge}
+                </span>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
       <div className="border-t border-white/10 px-4 py-2.5 text-xs text-white/50">v1.0.0</div>
     </aside>
@@ -232,29 +350,68 @@ export default function Layout() {
         </button>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
-        {nav.map(({ to, icon: Icon, label, badge }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            onClick={() => setOpen(false)}
-            className={({ isActive }) =>
-              `relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
-                isActive
-                  ? 'bg-white/16 text-white before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
-                  : 'text-blue-100/85 hover:bg-white/10 hover:text-white'
-              }`
-            }
-          >
-            <Icon className="h-5 w-5 shrink-0" />
-            <span className="flex-1">{label}</span>
-            {badge > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-amber-400 px-1.5 text-[0.6875rem] font-bold text-slate-900">
-                {badge}
-              </span>
-            )}
-          </NavLink>
-        ))}
+        {nav.map((item) => {
+          const { to, icon: Icon, label, badge, children } = item;
+          if (children?.length) {
+            const active = isParentActive(to);
+            return (
+              <div key={to} className="space-y-1">
+                <div
+                  className={`relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium ${
+                    active ? 'bg-white/12 text-white' : 'text-blue-100/85'
+                  }`}
+                >
+                  <Icon className="h-5 w-5 shrink-0" />
+                  <span className="flex-1">{label}</span>
+                </div>
+                <div className="ml-4 space-y-1 border-l border-white/15 pl-3">
+                  {children.map(({ to: cTo, icon: CIcon, label: cLabel }) => {
+                    const cActive = isChildActive(cTo);
+                    return (
+                      <button
+                        key={cTo}
+                        type="button"
+                        onClick={() => {
+                          navigate(cTo);
+                          setOpen(false);
+                        }}
+                        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition ${
+                          cActive ? 'bg-white/18 font-semibold text-white' : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <CIcon className="h-4 w-4 shrink-0" />
+                        <span>{cLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          }
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              onClick={() => setOpen(false)}
+              className={({ isActive }) =>
+                `relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
+                  isActive
+                    ? 'bg-white/16 text-white before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
+                    : 'text-blue-100/85 hover:bg-white/10 hover:text-white'
+                }`
+              }
+            >
+              <Icon className="h-5 w-5 shrink-0" />
+              <span className="flex-1">{label}</span>
+              {badge > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-amber-400 px-1.5 text-[0.6875rem] font-bold text-slate-900">
+                  {badge}
+                </span>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
       <div className="border-t border-white/10 px-4 py-3 text-xs text-white/50">v1.0.0</div>
     </aside>
@@ -263,7 +420,10 @@ export default function Layout() {
   return (
     <div className="flex h-full">
       {menuType !== 'top' && (
-        <div className="no-print hidden lg:block">{menuType === 'expanded' ? expandedSidebar : compactSidebar}</div>
+        <div className="no-print hidden lg:block">
+          {menuType === 'expanded' ? expandedSidebar : compactSidebar}
+          {flyoutMiniSidebar}
+        </div>
       )}
       {open && (
         <div className="no-print fixed inset-0 z-40 flex lg:hidden">
@@ -289,29 +449,83 @@ export default function Layout() {
         </header>
 
         {menuType === 'top' && (
-          <nav className="no-print hidden border-b border-white/10 px-5 backdrop-blur-md lg:flex lg:items-center lg:gap-1" style={{ background: 'var(--app-sidebar)' }}>
-            {nav.map(({ to, icon: Icon, label, badge }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
-                className={({ isActive }) =>
-                  `relative flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium transition ${
-                    isActive
-                      ? 'bg-white/15 text-white after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-t-sm after:bg-[var(--app-accent)]'
-                      : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
-                  }`
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{label}</span>
-                {badge > 0 && (
-                  <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-md bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
-                    {badge}
-                  </span>
-                )}
-              </NavLink>
-            ))}
+          <nav className="no-print relative hidden border-b border-white/10 px-5 backdrop-blur-md lg:flex lg:items-center lg:gap-1" style={{ background: 'var(--app-sidebar)' }}>
+            {nav.map((item) => {
+              const { to, icon: Icon, label, badge, children } = item;
+              if (children?.length) {
+                const active = isParentActive(to);
+                const opened = flyout === to;
+                return (
+                  <div key={to} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setFlyout((f) => (f === to ? null : to))}
+                      className={`relative flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium transition ${
+                        active || opened
+                          ? 'bg-white/15 text-white after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-t-sm after:bg-[var(--app-accent)]'
+                          : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{label}</span>
+                      <ChevronDown className={`h-3.5 w-3.5 transition-transform ${opened ? 'rotate-180' : ''}`} />
+                    </button>
+                    {opened && (
+                      <div
+                        className="absolute top-full left-0 z-50 mt-1 w-60 overflow-hidden rounded-xl border border-white/15 p-1.5 text-blue-100 shadow-2xl"
+                        style={{ background: 'var(--app-sidebar)' }}
+                      >
+                        {children.map(({ to: cTo, icon: CIcon, label: cLabel, hint }) => {
+                          const cActive = isChildActive(cTo);
+                          return (
+                            <button
+                              key={cTo}
+                              type="button"
+                              onClick={() => {
+                                navigate(cTo);
+                                setFlyout(null);
+                              }}
+                              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition ${
+                                cActive ? 'bg-white/16 text-white' : 'text-blue-100/90 hover:bg-white/10 hover:text-white'
+                              }`}
+                            >
+                              <CIcon className="h-4 w-4 shrink-0" />
+                              <div>
+                                <div className="text-sm font-medium">{cLabel}</div>
+                                {hint && <div className="text-[11px] text-white/55">{hint}</div>}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to === '/'}
+                  onClick={() => setFlyout(null)}
+                  className={({ isActive }) =>
+                    `relative flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium transition ${
+                      isActive
+                        ? 'bg-white/15 text-white after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-t-sm after:bg-[var(--app-accent)]'
+                        : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                    }`
+                  }
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{label}</span>
+                  {badge > 0 && (
+                    <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-md bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
+                      {badge}
+                    </span>
+                  )}
+                </NavLink>
+              );
+            })}
           </nav>
         )}
 

@@ -20,7 +20,7 @@ export default function DailyStock() {
   const [hideEmpty, setHideEmpty] = useState(false);
   const tableRef = useRef(null);
   const { from, to } = periodRange(pp.period, pp.date);
-  const { data, loading } = useReport(reports.stockSummary, { from, to, categories });
+  const { data, loading } = useReport(reports.stockSummary, { from, to, categories, stockScope: 'DAILY' });
   const kd = khDateParts(from);
   const isPill = categories === 'TABLET';
   const rows = (data?.rows || []).filter((r) => !hideEmpty || r.opening || r.received || r.used || r.writeOff);
