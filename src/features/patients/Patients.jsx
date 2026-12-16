@@ -1,6 +1,6 @@
 import { ChevronRight, Filter, LogOut, Pill, Plus, Search } from 'lucide-react';
 import Select from '@/components/ui/Select';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { dischargeTypes, notifyActivity, patients } from '@/lib/backend';
@@ -39,7 +39,18 @@ export default function Patients() {
   const [quickUsage, setQuickUsage] = useState(null); // null | { patient, medicineId }
   const [savingId, setSavingId] = useState('');
   const canCreateUsage = can('usage', 'create');
-  const { reload: reloadMedicines } = useMedicines({ withStock: true });
+  const { items: allMedicines, reload: reloadMedicines } = useMedicines({ withStock: true });
+  const narcoticOptions = useMemo(
+    () =>
+      allMedicines
+        .filter((m) => m.isActive !== false && m.category === 'NARCOTIC')
+        .map((m) => ({
+          value: m._id,
+          label: [m.name, m.strength, m.form].filter(Boolean).join(' '),
+          hint: `${tr('ស្តុក', 'Stock')}: ${m.usable ?? 0}`,
+        })),
+    [allMedicines, tr],
+  );
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -202,7 +213,7 @@ export default function Patients() {
                     <th>{tr('រោគវិនិច្ឆ័យ', 'Diagnosis')}</th>
                     <th>{tr('ថ្ងៃចូល', 'Date in')}</th>
                     <th>{tr('ស្ថានភាព', 'Status')}</th>
-                    {canCreateUsage && <th>{tr('ប្រើឱសថ', 'Medicine')}</th>}
+                    {canCreateUsage && <th>{tr('ប្រើឱសថមានសារធាតុញៀន', 'Narcotic medicine')}</th>}
                     <th className="w-10"></th>
                   </tr>
                 ) : (
@@ -213,7 +224,7 @@ export default function Patients() {
                     <th>{tr('រោគវិនិច្ឆ័យ / ខេត្ត', 'Diagnosis / Province')}</th>
                     <th>{tr('ថ្ងៃចូល / ចេញ', 'Dates')}</th>
                     <th>{tr('ស្ថានភាព', 'Status')}</th>
-                    {canCreateUsage && <th>{tr('ប្រើឱសថ', 'Medicine')}</th>}
+                    {canCreateUsage && <th>{tr('ប្រើឱសថមានសារធាតុញៀន', 'Narcotic medicine')}</th>}
                     <th className="w-10"></th>
                   </tr>
                 )}
@@ -251,13 +262,17 @@ export default function Patients() {
                   const usageCell = canCreateUsage ? (
                     <td onClick={(e) => e.stopPropagation()} className="whitespace-nowrap">
                       {p.status === 'ADMITTED' ? (
-                        <button
-                          type="button"
-                          className="btn-secondary whitespace-nowrap px-2.5 py-1 text-xs"
-                          onClick={() => setQuickUsage({ patient: p, medicineId: '' })}
-                        >
-                          <Pill className="h-3.5 w-3.5 text-[#1D2971]" /> {tr('ប្រើឱសថ', 'Use medicine')}
-                        </button>
+                        <Select
+                          className="w-44"
+                          icon={Pill}
+                          value=""
+                          onChange={(medicineId) => {
+                            if (medicineId) setQuickUsage({ patient: p, medicineId });
+                          }}
+                          placeholder={tr('ជ្រើសរើសឱសថញៀន...', 'Select narcotic...')}
+                          menuWidth={280}
+                          options={narcoticOptions}
+                        />
                       ) : (
                         <span className="text-xs text-slate-300">—</span>
                       )}
