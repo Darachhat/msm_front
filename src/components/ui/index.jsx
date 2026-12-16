@@ -213,7 +213,7 @@ export function Tabs({ tabs, value, onChange, compact = false }) {
   return (
     <div
       className={`no-print mb-4 flex pb-2 shadow-[inset_0_-1px_0_var(--color-slate-200)] ${
-        compact ? 'flex-wrap gap-1' : 'gap-1.5 overflow-x-auto overflow-y-hidden'
+        compact ? 'flex-wrap gap-1.5' : 'gap-1.5 overflow-x-auto overflow-y-hidden'
       }`}
     >
       {tabs.map((t) => {
@@ -222,7 +222,7 @@ export function Tabs({ tabs, value, onChange, compact = false }) {
           <button
             key={t.value}
             type="button"
-            className={`tab ${compact ? 'px-3 py-1.5 text-[13px]' : ''} ${active ? 'tab-active' : ''}`}
+            className={`tab ${compact ? 'px-3.5 py-2 text-[0.9375rem]' : ''} ${active ? 'tab-active' : ''}`}
             onClick={() => onChange(t.value)}
           >
             {t.label}
