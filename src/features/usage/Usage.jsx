@@ -265,22 +265,24 @@ export default function Usage() {
   const groupedRows = useMemo(() => {
     const map = new Map();
     for (const u of filteredItems) {
-      const day = (u.date || '').slice(0, 10);
-      const key = `${u.patient?._id || u._id}__${day}__${u.shift || ''}__${u.payment || ''}`;
+      const key = u.patient?._id || u._id;
       let g = map.get(key);
       if (!g) {
         g = {
           key,
           patient: u.patient,
           date: u.date,
-          shift: u.shift,
-          payment: u.payment,
+          shifts: [],
+          payments: [],
           doctors: [],
           hasUnconfirmedAuto: false,
           items: [],
         };
         map.set(key, g);
       }
+      if (u.date && (!g.date || u.date > g.date)) g.date = u.date;
+      if (u.shift && !g.shifts.includes(u.shift)) g.shifts.push(u.shift);
+      if (u.payment && !g.payments.includes(u.payment)) g.payments.push(u.payment);
       if (u.doctor && !g.doctors.includes(u.doctor)) g.doctors.push(u.doctor);
       if (u.isAutoAssigned && !u.autoConfirmed) g.hasUnconfirmedAuto = true;
       g.items.push(u);
@@ -331,7 +333,7 @@ export default function Usage() {
     <div>
       <div className="no-print space-y-4">
         <PageHeader
-          title={tr('ការប្រើប្រាស់', 'Usage')}
+          title={tr('ឱសថប្រើប្រាស់', 'Usage')}
           subtitle={tr('កត់ត្រាឱសថដែលបានផ្តល់ឱ្យអ្នកជំងឺ', 'Medicines given to patients')}
           actions={
             <div className="flex flex-wrap items-center gap-2">
@@ -625,11 +627,10 @@ export default function Usage() {
                         );
                       })
                     : groupedRows.map((g, idx) => {
-                    const pm = paymentBadgeInfo(g.payment);
+                    const paymentBadges = g.payments.map(paymentBadgeInfo).filter(Boolean);
                     const rowNo = (page - 1) * (data.limit || 50) + idx + 1;
                     const doctorText = g.doctors.length ? `${tr('គ្រូពេទ្យ', 'Dr.')}: ${g.doctors.join(', ')}` : '';
-                    const distinctTimes = new Set(g.items.map((x) => fmtTime(x.date)).filter(Boolean));
-                    const showItemTime = distinctTimes.size > 1;
+                    const distinctDays = new Set(g.items.map((x) => fmtDate(x.date)).filter(Boolean));
                     const isMulti = g.items.length > 1;
                     const isExpanded = isMulti && expandedKeys.has(g.key);
                     const totalQty = g.items.reduce((s, x) => s + Number(x.quantity || 0), 0);
@@ -656,14 +657,17 @@ export default function Usage() {
                                 {g.patient.name}
                               </Link>
                             ) : null}
-                            {(pm || doctorText) && (
+                            {(paymentBadges.length > 0 || doctorText) && (
                               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                                {pm && (
-                                  <span className={`inline-flex items-center font-medium ${PILL[pm.badge] || PILL.slate}`}>
-                                    {pm.label}
-                                  </span>
-                                )}
-                                {pm && doctorText && <span>·</span>}
+                                {paymentBadges.map((pm, pIdx) => (
+                                  <Fragment key={pm.label}>
+                                    {pIdx > 0 && <span>·</span>}
+                                    <span className={`inline-flex items-center font-medium ${PILL[pm.badge] || PILL.slate}`}>
+                                      {pm.label}
+                                    </span>
+                                  </Fragment>
+                                ))}
+                                {paymentBadges.length > 0 && doctorText && <span>·</span>}
                                 {doctorText && <span>{doctorText}</span>}
                               </div>
                             )}
@@ -717,7 +721,9 @@ export default function Usage() {
                           </td>
                           <td className="whitespace-nowrap">
                             <div className="text-sm text-slate-700 tabular-nums">{fmtDateTime(g.date)}</div>
-                            {g.shift && <div className="mt-0.5 text-xs text-slate-500">{shiftText(g.shift)}</div>}
+                            {g.shifts.length > 0 && (
+                              <div className="mt-0.5 text-xs text-slate-500">{g.shifts.map(shiftText).join(' · ')}</div>
+                            )}
                           </td>
                           <td className="text-right text-slate-400">
                             <div className="flex items-center justify-end gap-1">
@@ -745,8 +751,8 @@ export default function Usage() {
                         </tr>
                         {isExpanded &&
                           g.items.map((u) => {
+                            const itemPm = g.payments.length > 1 ? paymentBadgeInfo(u.payment) : null;
                             const medSub = [
-                              showItemTime && fmtTime(u.date),
                               tr(...categoryLabelPair(u.medicine?.category)),
                               u.note,
                             ]
@@ -767,8 +773,14 @@ export default function Usage() {
                                     {medLabel(u.medicine)}{' '}
                                     {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
                                   </div>
-                                  {(medSub || u.isAutoAssigned) && (
+                                  {(itemPm || medSub || u.isAutoAssigned) && (
                                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                                      {itemPm && (
+                                        <span className={`inline-flex items-center font-medium ${PILL[itemPm.badge] || PILL.slate}`}>
+                                          {itemPm.label}
+                                        </span>
+                                      )}
+                                      {itemPm && medSub && <span>·</span>}
                                       {medSub && <span>{medSub}</span>}
                                       {u.isAutoAssigned && (
                                         <span
@@ -782,8 +794,11 @@ export default function Usage() {
                                     </div>
                                   )}
                                 </td>
-                                <td className="whitespace-nowrap text-xs text-slate-500 tabular-nums">
-                                  {showItemTime ? fmtTime(u.date) : ''}
+                                <td className="whitespace-nowrap">
+                                  <div className="text-xs font-medium text-slate-600 tabular-nums">
+                                    {distinctDays.size > 1 ? fmtDateTime(u.date) : fmtTime(u.date)}
+                                  </div>
+                                  {u.shift && <div className="mt-0.5 text-[11px] text-slate-400">{shiftText(u.shift)}</div>}
                                 </td>
                                 <td className="text-right text-slate-400">
                                   <ChevronRight className="ml-auto h-4 w-4" />

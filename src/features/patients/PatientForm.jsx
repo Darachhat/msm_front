@@ -87,14 +87,14 @@ export default function PatientForm({ open, onClose, patient, onSaved }) {
       }
     >
       <form id="patient-form" onSubmit={submit} className="space-y-5">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
-          <Field label={tr('ឈ្មោះអ្នកជំងឺ', 'Patient name')} required error={errors.name} className="sm:col-span-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+          <Field label={tr('ឈ្មោះអ្នកជំងឺ', 'Patient name')} required error={errors.name} className="sm:col-span-8">
             <input className="input" value={form.name} onChange={set('name')} placeholder={tr('បញ្ចូលឈ្មោះអ្នកជំងឺ', 'Enter patient name')} required maxLength={MAX.name} autoFocus />
           </Field>
-          <Field label={tr('លេខកូដ', 'Patient ID')} error={errors.code} className="sm:col-span-2">
+          <Field label={tr('លេខកូដ', 'Patient ID')} error={errors.code} className="sm:col-span-4">
             <input className="input" value={form.code} onChange={set('code')} placeholder={tr('ឧ. P-001', 'e.g. P-001')} maxLength={MAX.code} />
           </Field>
-          <Field label={tr('ភេទ', 'Sex')} required error={errors.sex} className="sm:col-span-2">
+          <Field label={tr('ភេទ', 'Sex')} required error={errors.sex} className="sm:col-span-4">
             <Select
               value={form.sex}
               onChange={(v) => setForm((f) => ({ ...f, sex: v }))}
@@ -104,16 +104,16 @@ export default function PatientForm({ open, onClose, patient, onSaved }) {
               ]}
             />
           </Field>
-          <Field label={tr('អាយុ', 'Age')} error={errors.age} className="sm:col-span-2">
+          <Field label={tr('អាយុ', 'Age')} error={errors.age} className="sm:col-span-3">
             <input type="number" min="0" max="150" step="1" className="input" value={form.age} onChange={set('age')} placeholder={tr('អាយុ', 'Age')} />
           </Field>
-          <Field label={tr('លេខគ្រែអ្នកជំងឺ', 'Bed number')} error={errors.bedNo} className="sm:col-span-2">
+          <Field label={tr('លេខគ្រែអ្នកជំងឺ', 'Bed number')} error={errors.bedNo} className="sm:col-span-5">
             <input className="input" value={form.bedNo} onChange={set('bedNo')} placeholder={tr('ឧ. B-01', 'e.g. B-01')} maxLength={50} />
           </Field>
-          <Field label={tr('រោគវិនិច្ឆ័យ', 'Diagnosis')} error={errors.diagnosis} className="sm:col-span-6">
+          <Field label={tr('រោគវិនិច្ឆ័យ', 'Diagnosis')} error={errors.diagnosis} className="sm:col-span-12">
             <input className="input" value={form.diagnosis} onChange={set('diagnosis')} placeholder={tr('បញ្ចូលរោគវិនិច្ឆ័យ', 'Enter diagnosis')} maxLength={MAX.text} />
           </Field>
-          <Field label={tr('អាសយដ្ឋាន / ខេត្ត', 'Address / Province')} error={errors.province} className="sm:col-span-6">
+          <Field label={tr('អាសយដ្ឋាន / ខេត្ត', 'Address / Province')} error={errors.province} className="sm:col-span-12">
             <AutoComplete value={form.province} onChange={(v) => setForm((f) => ({ ...f, province: v }))} suggestions={PROVINCES} placeholder={tr('ជ្រើសរើស ឬវាយបញ្ចូល', 'Pick or type')} />
           </Field>
         </div>

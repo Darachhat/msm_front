@@ -307,8 +307,8 @@ function BatchEdit({ batch, onClose, onSaved }) {
         </>
       }
     >
-      <form id="batch-form" onSubmit={submit} className="grid grid-cols-2 gap-3">
-        <Field label={tr('ចំនួនបញ្ចូល', 'Quantity')} className="col-span-2" error={errors.quantity} hint={batch && `${tr('បានប្រើ', 'Already used')}: ${batch.quantity - batch.remaining}`}>
+      <form id="batch-form" onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label={tr('ចំនួនបញ្ចូល', 'Quantity')} className="sm:col-span-2" error={errors.quantity} hint={batch && `${tr('បានប្រើ', 'Already used')}: ${batch.quantity - batch.remaining}`}>
           <input type="number" min="1" className="input" value={form.quantity ?? ''} onChange={set('quantity')} placeholder="0" required />
         </Field>
         <Field label={tr('ថ្ងៃបញ្ចូល', 'Input date')} error={errors.receivedDate}>
@@ -371,8 +371,8 @@ function WriteOff({ batch, onClose, onSaved }) {
         </>
       }
     >
-      <form id="wo-form" onSubmit={submit} className="grid grid-cols-2 gap-3">
-        <Field label={tr('មូលហេតុ', 'Reason')} className="col-span-2">
+      <form id="wo-form" onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label={tr('មូលហេតុ', 'Reason')} className="sm:col-span-2">
           <Select
             value={form.type || ''}
             onChange={(v) => setForm((f) => ({ ...f, type: v }))}
@@ -385,7 +385,7 @@ function WriteOff({ batch, onClose, onSaved }) {
         <Field label={tr('កាលបរិច្ឆេទ', 'Date')} error={errors.date}>
           <input type="date" className="input" value={form.date || ''} onChange={set('date')} required />
         </Field>
-        <Field label={tr('កំណត់សម្គាល់', 'Note')} className="col-span-2" error={errors.note}>
+        <Field label={tr('កំណត់សម្គាល់', 'Note')} className="sm:col-span-2" error={errors.note}>
           <input className="input" value={form.note || ''} onChange={set('note')} placeholder={tr('មូលហេតុ ឬកំណត់សម្គាល់...', 'Reason or note...')} maxLength={MAX.text} />
         </Field>
       </form>

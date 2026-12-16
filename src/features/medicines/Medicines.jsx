@@ -141,7 +141,7 @@ export default function Medicines() {
   return (
     <div>
       <PageHeader
-        title={tr('ឱសថ', 'Medicines')}
+        title={tr('ស្តុកឱសថ', 'Medicines')}
         subtitle={tr('គ្រប់គ្រងបញ្ជីឱសថ ចំនួនសល់ និងថ្ងៃផុតកំណត់ (ដកចេញតាមលំដាប់ផុតកំណត់មុន)', 'Manage the medicine list, balances and expiry (dispensed first-expiry-first-out)')}
         actions={
           can('medicines', 'create') && (
@@ -430,7 +430,7 @@ function MedicineForm({ medicine, onClose, onSaved }) {
             options={medicineCategories().map((c) => ({ value: c.code, label: tr(c.name_kh, c.name), dot: categoryColor(c.code) }))}
           />
         </Field>
-        <Field label={tr('ទម្រង់', 'Form')} required error={errors.formCode} className="sm:col-span-2">
+        <Field label={tr('ទម្រង់', 'Form')} required error={errors.formCode} className="sm:col-span-3">
           <Select
             value={form.formCode || ''}
             onChange={(v) => setForm((f) => ({ ...f, formCode: v }))}
@@ -438,13 +438,13 @@ function MedicineForm({ medicine, onClose, onSaved }) {
             options={medicineForms().map((f) => ({ value: f.code, label: f.name, hint: f.name_kh && f.name_kh !== f.name ? f.name_kh : undefined }))}
           />
         </Field>
-        <Field label={tr('កម្រិត', 'Strength')} error={errors.strength} className="sm:col-span-2">
+        <Field label={tr('កម្រិត', 'Strength')} error={errors.strength} className="sm:col-span-3">
           <input className="input" value={form.strength || ''} onChange={set('strength')} maxLength={MAX.short} placeholder="500mg" />
         </Field>
-        <Field label={tr('ស្តុកអប្បបរមា', 'Min stock')} error={errors.minStock} className="sm:col-span-1">
+        <Field label={tr('ស្តុកអប្បបរមា', 'Min stock')} error={errors.minStock} className="sm:col-span-3">
           <input type="number" min="0" step="1" className="input" value={form.minStock ?? ''} onChange={set('minStock')} placeholder="10" />
         </Field>
-        <Field label={tr('ល.រ', 'Order')} error={errors.order} className="sm:col-span-1">
+        <Field label={tr('ល.រ', 'Order')} error={errors.order} className="sm:col-span-3">
           <input type="number" min="0" step="1" className="input" value={form.order ?? ''} onChange={set('order')} placeholder="auto" />
         </Field>
         <Field label={tr('កំណត់សម្គាល់', 'Note')} error={errors.note} className="sm:col-span-6">

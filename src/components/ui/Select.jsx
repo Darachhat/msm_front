@@ -7,7 +7,7 @@ import { useLang } from '@/app/LangContext';
  * Positions a floating menu under (or above, when there is no room) an anchor element.
  * Rendered in a portal with position: fixed so it is never clipped by modals or scroll areas.
  */
-export function useFloating(open, anchorRef, { maxHeight = 300, minWidth = 0 } = {}) {
+export function useFloating(open, anchorRef, { maxHeight = 360, minWidth = 0, estimatedHeight = 0 } = {}) {
   const [style, setStyle] = useState(null);
 
   const update = useCallback(() => {
@@ -16,7 +16,8 @@ export function useFloating(open, anchorRef, { maxHeight = 300, minWidth = 0 } =
     const r = el.getBoundingClientRect();
     const below = window.innerHeight - r.bottom - 8;
     const above = r.top - 8;
-    const up = below < Math.min(maxHeight, 220) && above > below;
+    const flipThreshold = estimatedHeight > 0 ? Math.min(estimatedHeight, 220) : Math.min(maxHeight, 220);
+    const up = below < flipThreshold && above > below;
     const width = Math.max(r.width, minWidth);
     const left = Math.min(r.left, window.innerWidth - width - 8);
     setStyle({
@@ -27,7 +28,7 @@ export function useFloating(open, anchorRef, { maxHeight = 300, minWidth = 0 } =
       ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
       zIndex: 70,
     });
-  }, [anchorRef, maxHeight, minWidth]);
+  }, [anchorRef, maxHeight, minWidth, estimatedHeight]);
 
   useLayoutEffect(() => {
     if (!open) return undefined;
@@ -110,7 +111,9 @@ export default function Select({ value, onChange, options, placeholder, disabled
   const [active, setActive] = useState(0);
   const btnRef = useRef(null);
   const listRef = useRef(null);
-  const style = useFloating(open, btnRef, { minWidth: menuWidth });
+  const hasHints = options.some((o) => o.hint);
+  const estimatedHeight = Math.max(1, options.length) * (hasHints ? 60 : 40) + 12;
+  const style = useFloating(open, btnRef, { minWidth: menuWidth, estimatedHeight });
   const close = useCallback(() => setOpen(false), []);
   useClickOutside(open, [btnRef, listRef], close);
 

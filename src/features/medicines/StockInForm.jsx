@@ -82,7 +82,7 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
     >
       <form id="stockin-form" onSubmit={submit} className="space-y-4">
         <div className="grid grid-cols-1 gap-4">
-          <label>
+          <div>
             <span className="label">{tr('ប្រភេទឱសថ', 'Medicine type')}</span>
             <Select
               value={filter}
@@ -93,15 +93,15 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
                 ...medicineCategories().map((c) => ({ value: c.code, label: tr(c.name_kh, c.name), dot: categoryColor(c.code) })),
               ]}
             />
-          </label>
-          <label>
+          </div>
+          <div>
             <span className="label">{tr('ប្រភព', 'Source / supplier')}</span>
             <input className="input" value={source} onChange={(e) => setSource(e.target.value)} maxLength={MAX.label} placeholder={tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')} />
-          </label>
-          <label>
+          </div>
+          <div>
             <span className="label">{tr('កំណត់សម្គាល់', 'Note')}</span>
             <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Additional note...')} maxLength={MAX.text} />
-          </label>
+          </div>
         </div>
 
         <div className="space-y-3">
@@ -129,8 +129,8 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  <label className="block">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+                  <div className="block sm:col-span-3">
                     <span className="mb-1 block text-xs font-medium text-slate-600">{tr('ចំនួនសរុប', 'Total')} *</span>
                     <input
                       type="number"
@@ -142,8 +142,8 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
                       placeholder="0"
                       required={!!l.medicine}
                     />
-                  </label>
-                  <label className="block">
+                  </div>
+                  <div className="block sm:col-span-5">
                     <span className="mb-1 block text-xs font-medium text-slate-600">{tr('ថ្ងៃផុតកំណត់', 'Expire date')}</span>
                     <input
                       type="date"
@@ -152,8 +152,8 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
                       value={l.expiryDate}
                       onChange={(e) => update(l.key, { expiryDate: e.target.value })}
                     />
-                  </label>
-                  <label className="block">
+                  </div>
+                  <div className="block sm:col-span-4">
                     <span className="mb-1 block text-xs font-medium text-slate-600">{tr('លេខឡូត៍', 'Batch no.')}</span>
                     <input
                       className="input"
@@ -162,7 +162,7 @@ export default function StockInForm({ open, onClose, category, medicineId, onSav
                       placeholder={tr('លេខឡូត៍', 'Batch no.')}
                       maxLength={MAX.code}
                     />
-                  </label>
+                  </div>
                 </div>
                 {lineError && <div className="text-xs text-rose-600">{lineError}</div>}
               </div>

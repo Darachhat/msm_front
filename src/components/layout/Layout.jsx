@@ -21,7 +21,7 @@ import { useProfileMedia } from '@/lib/profileMedia';
 import NotificationBell from './NotificationBell';
 import PreferencesDrawer from './PreferencesDrawer';
 import ProfileDrawer from './ProfileDrawer';
-import Logo, { APP_NAME } from '@/components/brand/Logo';
+import Logo from '@/components/brand/Logo';
 import { Loading } from '@/components/ui';
 import { ORG } from '@/config/org';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -142,8 +142,8 @@ export default function Layout() {
   const nav = [
     { to: '/', icon: LayoutDashboard, label: tr('ផ្ទាំងគ្រប់គ្រង', 'Dashboard'), show: can('dashboard') },
     { to: '/patients', icon: Users, label: tr('អ្នកជំងឺ', 'Patients'), show: can('patients') },
-    { to: '/usage', icon: ClipboardList, label: tr('ការប្រើប្រាស់', 'Usage'), show: can('usage'), badge: pendingAutoCount },
-    { to: '/medicines', icon: Pill, label: tr('ឱសថ', 'Medicines'), show: can('medicines') },
+    { to: '/usage', icon: ClipboardList, label: tr('ឱសថប្រើប្រាស់', 'Usage'), show: can('usage'), badge: pendingAutoCount },
+    { to: '/medicines', icon: Pill, label: tr('ស្តុកឱសថ', 'Medicines'), show: can('medicines') },
     { to: '/reports', icon: FileText, label: tr('របាយការណ៍', 'Reports'), show: can('reports') },
     { to: '/settings', icon: Settings, label: tr('ការកំណត់', 'Settings'), show: canSettings },
     { to: '/guide', icon: BookOpen, label: tr('មគ្គុទ្ទេសក៍', 'Guide'), show: true },
@@ -152,10 +152,11 @@ export default function Layout() {
   // Compact icon-on-top left rail (mirrors cdcService's 125px compact sidebar)
   const compactSidebar = (
     <aside className="flex h-full w-[116px] shrink-0 flex-col text-blue-100 shadow-lg backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
-      <div className="flex flex-col items-center justify-center px-2 py-4">
+      <div className="flex flex-col items-center justify-center gap-2 border-b border-white/10 px-2 py-3.5 text-center">
         <Logo className="h-12 w-12 rounded-2xl shadow-md shadow-black/25 ring-2 ring-white/15" />
+        <span className="text-[0.6875rem] leading-snug font-semibold text-white/95">{ORG.hospital}</span>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto px-2 pb-3">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3">
         {nav.map(({ to, icon: Icon, label, badge }) => (
           <NavLink
             key={to}
@@ -186,9 +187,9 @@ export default function Layout() {
   // Expanded sidebar (icon + label side-by-side)
   const expandedSidebar = (
     <aside className="flex h-full w-60 shrink-0 flex-col text-blue-100 shadow-lg backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
-      <div className="flex items-center gap-3 border-b border-white/10 px-4 py-4">
-        <Logo className="h-10 w-10 rounded-xl shadow-md shadow-black/25 ring-2 ring-white/15" />
-        <span className="truncate text-base font-bold tracking-tight text-white">{APP_NAME}</span>
+      <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
+        <Logo className="h-10 w-10 shrink-0 rounded-xl shadow-md shadow-black/25 ring-2 ring-white/15" />
+        <span className="text-sm leading-snug font-bold tracking-tight text-white">{ORG.hospital}</span>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
         {nav.map(({ to, icon: Icon, label, badge }) => (
@@ -222,9 +223,9 @@ export default function Layout() {
   const mobileDrawer = (
     <aside className="flex h-full w-68 flex-col text-blue-100 shadow-2xl backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
-        <div className="flex items-center gap-3">
-          <Logo className="h-10 w-10 rounded-xl shadow-md" />
-          <span className="text-lg font-bold tracking-tight text-white">{APP_NAME}</span>
+        <div className="flex min-w-0 items-center gap-3">
+          <Logo className="h-10 w-10 shrink-0 rounded-xl shadow-md" />
+          <span className="text-sm leading-snug font-bold tracking-tight text-white">{ORG.hospital}</span>
         </div>
         <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10" aria-label="Close menu">
           <X className="h-5 w-5" />

@@ -13,7 +13,7 @@ import { fmtDate, localDateTimeToIso, nowDateTimeLocalStr, todayStr } from '@/li
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
 import { MAX, PAYMENT_TYPES, usageSchema } from '@shared/schemas/index.js';
 
-const newLine = () => ({ key: Math.random().toString(36).slice(2), medicine: '', quantity: 1 });
+const newLine = (focus = false) => ({ key: Math.random().toString(36).slice(2), medicine: '', quantity: 1, focus });
 
 /** Record the medicines given to one patient on one day. */
 export default function UsageForm({ open, onClose, patient, defaultDate, defaultMedicine, onSaved }) {
@@ -45,7 +45,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
     setPayment('');
     setDoctor('');
     setNote('');
-    setLines([{ ...newLine(), medicine: defaultMedicine || '' }]);
+    setLines(defaultMedicine ? [{ ...newLine(), medicine: defaultMedicine }, newLine()] : [newLine()]);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pre-select the payment type used for this patient last time (it can still be changed)
@@ -68,7 +68,15 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
   const active = useMemo(() => medicines.filter((m) => m.isActive !== false), [medicines]);
   const needsDoctor = lines.some((l) => categoryRequiresDoctor(medMap.get(l.medicine)?.category));
 
-  const update = (key, patch) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const update = (key, patch) =>
+    setLines((ls) => {
+      const next = ls.map((l) => (l.key === key ? { ...l, ...patch } : l));
+      const last = next[next.length - 1];
+      if (patch.medicine && last?.key === key && last.medicine) {
+        return [...next, newLine(false)];
+      }
+      return next;
+    });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -161,7 +169,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-slate-700">{tr('បញ្ជីឱសថ', 'Medicines')}</span>
-            <button type="button" className="btn-secondary" onClick={() => setLines((ls) => [...ls, newLine()])}>
+            <button type="button" className="btn-secondary" onClick={() => setLines((ls) => [...ls, newLine(true)])}>
               <Plus className="h-4 w-4" /> {tr('បន្ថែមឱសថ', 'Add medicine')}
             </button>
           </div>
@@ -188,7 +196,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
                     {idx + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <MedicineSelect medicines={active} value={l.medicine} onChange={(v) => update(l.key, { medicine: v })} showStock autoFocus={idx > 0 && !l.medicine} />
+                    <MedicineSelect medicines={active} value={l.medicine} onChange={(v) => update(l.key, { medicine: v })} showStock autoFocus={!!l.focus && !l.medicine} />
                   </div>
                   <button type="button" className="btn-icon shrink-0 hover:text-rose-600" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} aria-label="Remove">
                     <Trash2 className="h-4 w-4" />
