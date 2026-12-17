@@ -2,7 +2,7 @@ import { Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { loadReference, medicineTypes } from '@/lib/backend';
-import { Badge, Field, Loading, Modal } from '@/components/ui';
+import { Badge, Field, Modal, TableSkeleton } from '@/components/ui';
 import Select from '@/components/ui/Select';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
@@ -83,7 +83,7 @@ export default function MedicineTypes() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <TableSkeleton rows={5} cols={5} />;
   const activeForms = forms.filter((f) => f.status_code === 'ACTIVE');
 
   return (

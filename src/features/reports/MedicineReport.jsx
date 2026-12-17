@@ -2,7 +2,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Fragment, useRef, useState } from 'react';
 import { PeriodPicker } from '@/components/pickers';
 import { ReportActions, ReportHeader, Sheet } from './ReportParts';
-import { Empty, Loading } from '@/components/ui';
+import { Empty, ReportSheetSkeleton } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate } from '@/lib/khmer';
@@ -43,7 +43,7 @@ export default function MedicineReport() {
         />
       </div>
       {loading && !data ? (
-        <Loading />
+        <ReportSheetSkeleton rows={8} cols={5} />
       ) : data ? (
         <Sheet>
           <ReportHeader

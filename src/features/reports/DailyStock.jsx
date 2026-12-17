@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { PeriodPicker } from '@/components/pickers';
 import { ReportActions, ReportHeader, Sheet, Signatures } from './ReportParts';
-import { Loading } from '@/components/ui';
+import { ReportSheetSkeleton } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate, khDateParts, pad2 } from '@/lib/khmer';
@@ -45,7 +45,7 @@ export default function DailyStock() {
       </div>
 
       {loading && !data ? (
-        <Loading />
+        <ReportSheetSkeleton rows={10} cols={8} />
       ) : data ? (
         <Sheet>
           <ReportHeader

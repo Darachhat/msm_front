@@ -23,6 +23,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
+import { DetailSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import usePasswordPolicy from '@/features/auth/usePasswordPolicy';
 import { errMsg } from '@/lib/api';
@@ -604,7 +605,7 @@ export function DevicesView({ onBack, onSignedOutAll }) {
 
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-slate-50/60 p-4 dark:bg-slate-950/30">
         {loading ? (
-          <div className="py-10 text-center text-xs text-slate-400">{tr('កំពុងផ្ទុក...', 'Loading...')}</div>
+          <div className="p-2"><DetailSkeleton rows={3} /></div>
         ) : !sessions.length ? (
           <div className="py-10 text-center text-xs text-slate-400">{tr('មិនមានឧបករណ៍សកម្មទេ', 'No active sessions')}</div>
         ) : (
@@ -715,7 +716,7 @@ export function LoginHistoryView({ onBack }) {
 
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-slate-50/60 p-4 dark:bg-slate-950/30">
         {loading ? (
-          <div className="py-10 text-center text-xs text-slate-400">{tr('កំពុងផ្ទុក...', 'Loading...')}</div>
+          <div className="p-2"><DetailSkeleton rows={3} /></div>
         ) : !rows.length ? (
           <div className="py-10 text-center text-xs text-slate-400">{tr('មិនមានប្រវត្តិចូលទេ', 'No login history')}</div>
         ) : (

@@ -4,7 +4,7 @@ import { errMsg } from '@/lib/api';
 import { reports } from '@/lib/backend';
 import { PeriodPicker } from '@/components/pickers';
 import { ReportActions, ReportHeader, Sheet, Signatures } from './ReportParts';
-import { Loading } from '@/components/ui';
+import { ReportSheetSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
@@ -109,7 +109,7 @@ export default function WeeklyReport() {
       )}
 
       {loading && !data ? (
-        <Loading />
+        <ReportSheetSkeleton rows={10} cols={9} />
       ) : data ? (
         <Sheet>
           <ReportHeader kingdom left="short" title="របាយការណ៍ចំណូលចំណាយ និងសំណើឱសថ" subtitle={`ចាប់ពី${khDate(data.from)} ដល់${khDate(data.to)}`} />

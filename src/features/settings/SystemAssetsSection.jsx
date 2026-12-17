@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { loadPublicAssets } from '@/lib/assets';
 import { systemAssetSettings } from '@/lib/backend';
-import { Loading } from '@/components/ui';
+import { CardGridSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
@@ -180,7 +180,7 @@ export default function SystemAssetsSection() {
       </div>
 
       {loading ? (
-        <Loading />
+        <CardGridSkeleton count={3} />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((asset) => (

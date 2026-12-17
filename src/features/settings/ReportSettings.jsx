@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { loadReference, reportSettings } from '@/lib/backend';
 import { allReportCategoryOptions } from '@/features/reports/Reports';
-import { Loading } from '@/components/ui';
+import { TableSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
@@ -107,7 +107,7 @@ export default function ReportSettings() {
     saveOne(r, { category_options: normalized });
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <TableSkeleton rows={6} cols={5} />;
 
   return (
     <div className="space-y-6">

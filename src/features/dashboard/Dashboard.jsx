@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { errMsg } from '@/lib/api';
 import { categoryColor, categoryLabelPair, getDashboard, medicineCategories } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
-import { Badge, Empty, Loading, PageHeader, StatCard } from '@/components/ui';
+import { Badge, DashboardSkeleton, Empty, PageHeader, StatCard } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import StockInForm from '@/features/medicines/StockInForm';
 import UsageForm from '@/features/usage/UsageForm';
@@ -51,7 +51,7 @@ export default function Dashboard() {
   };
   useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <DashboardSkeleton />;
   if (!data) return <Empty />;
   const k = data.kpis;
   const cats = medicineCategories();

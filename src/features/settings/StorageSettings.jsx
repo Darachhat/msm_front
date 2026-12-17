@@ -2,7 +2,7 @@ import { CheckCircle2, Cloud, Pencil, Plus, PlugZap, Star, Trash2 } from 'lucide
 import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { storageAccountSettings } from '@/lib/backend';
-import { Empty, Field, Loading, Modal } from '@/components/ui';
+import { Empty, Field, Modal, TableSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
@@ -164,7 +164,7 @@ export default function StorageSettings() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <TableSkeleton rows={3} cols={5} />;
 
   return (
     <div className="space-y-4">

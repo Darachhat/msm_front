@@ -2,7 +2,7 @@ import { Pencil, Plus, Stethoscope, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { doctorSettings, loadReference } from '@/lib/backend';
-import { Badge, Field, Loading, Modal } from '@/components/ui';
+import { Badge, Field, Modal, TableSkeleton } from '@/components/ui';
 import Select from '@/components/ui/Select';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
@@ -55,7 +55,7 @@ export default function Doctors() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <TableSkeleton rows={6} cols={4} />;
 
   return (
     <div className="space-y-4">

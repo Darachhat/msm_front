@@ -2,7 +2,7 @@ import { ChevronRight, Lock, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { roles as rolesApi, SERVICES } from '@/lib/backend';
-import { Badge, Field, Loading, Modal } from '@/components/ui';
+import { Badge, Field, Modal, TableSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { ACTION_LABELS, MODULE_LABELS, useLang } from '@/app/LangContext';
@@ -52,7 +52,7 @@ export default function Roles() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <TableSkeleton rows={5} cols={4} />;
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">

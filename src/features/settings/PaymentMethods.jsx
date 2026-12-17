@@ -2,7 +2,7 @@ import { Pencil, Plus, Trash2, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { loadReference, paymentMethodSettings } from '@/lib/backend';
-import { Badge, Field, Loading, Modal } from '@/components/ui';
+import { Badge, Field, Modal, TableSkeleton } from '@/components/ui';
 import Select from '@/components/ui/Select';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
@@ -64,7 +64,7 @@ export default function PaymentMethods() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <TableSkeleton rows={5} cols={5} />;
 
   return (
     <div className="space-y-4">

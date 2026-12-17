@@ -328,3 +328,15 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'brand', onClic
     </Tag>
   );
 }
+
+export {
+  AppShellSkeleton,
+  CardGridSkeleton,
+  DashboardSkeleton,
+  DetailSkeleton,
+  LoginSkeleton,
+  PageSkeleton,
+  ReportSheetSkeleton,
+  Skeleton,
+  TableSkeleton,
+} from './Skeleton';

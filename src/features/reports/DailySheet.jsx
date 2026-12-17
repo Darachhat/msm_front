@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { medLabel, PeriodPicker } from '@/components/pickers';
 import { ReportActions, Sheet, Signatures } from './ReportParts';
-import { Empty, Loading } from '@/components/ui';
+import { Empty, ReportSheetSkeleton } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate, khDateParts, pad2 } from '@/lib/khmer';
@@ -46,7 +46,7 @@ export default function DailySheet() {
       </div>
 
       {loading && !data ? (
-        <Loading />
+        <ReportSheetSkeleton rows={8} cols={7} />
       ) : data ? (
         <Sheet>
           <div className="mb-3 text-center">

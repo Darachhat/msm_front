@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryColor, categoryDefaultForm, medicineCategories, medicineForms, medicines as medicinesApi, notifyActivity, stock } from '@/lib/backend';
-import { Badge, Empty, Field, Loading, Modal, PageHeader, Pagination, TableLayoutToggle, Tabs, usePaged } from '@/components/ui';
+import { Badge, Empty, Field, Modal, PageHeader, Pagination, TableLayoutToggle, TableSkeleton, Tabs, usePaged } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import Select, { AutoComplete } from '@/components/ui/Select';
 import { useConfirm } from '@/app/ConfirmContext';
@@ -311,7 +311,7 @@ export default function Medicines() {
           </div>
         </div>
         {loading ? (
-          <Loading />
+          <TableSkeleton rows={8} cols={7} className="border-0 shadow-none" />
         ) : !rows.length ? (
           <Empty />
         ) : (

@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryLabelPair, notifyActivity, patients, paymentMethod, shiftLabelPair, usage as usageApi } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
-import { Badge, Empty, Loading } from '@/components/ui';
+import { Badge, DetailSkeleton, Empty } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { PAYMENT_LABELS, useLang } from '@/app/LangContext';
@@ -83,7 +83,7 @@ export default function PatientDetail() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <DetailSkeleton rows={6} />;
   if (!patient) return <Empty />;
 
   const info = [

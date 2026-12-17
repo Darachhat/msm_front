@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { dischargeTypes, notifyActivity, patients } from '@/lib/backend';
 import { useMedicines } from '@/components/pickers';
-import { Badge, DateInput, Empty, Loading, PageHeader, Pagination, TableLayoutToggle } from '@/components/ui';
+import { Badge, DateInput, Empty, PageHeader, Pagination, TableLayoutToggle, TableSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
@@ -196,7 +196,7 @@ export default function Patients() {
         </div>
 
         {loading ? (
-          <Loading />
+          <TableSkeleton rows={6} cols={8} className="border-0 shadow-none" />
         ) : data.items.length === 0 ? (
           <Empty />
         ) : (

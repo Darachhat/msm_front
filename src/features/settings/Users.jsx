@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { users as usersApi } from '@/lib/backend';
 import Select from '@/components/ui/Select';
-import { Badge, Empty, Field, Loading, Modal } from '@/components/ui';
+import { Badge, Empty, Field, Modal, TableSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
@@ -70,7 +70,7 @@ export default function Users() {
         )}
       </div>
       {loading ? (
-        <Loading />
+        <TableSkeleton rows={6} cols={5} className="border-0 shadow-none" />
       ) : !users.length ? (
         <Empty />
       ) : (

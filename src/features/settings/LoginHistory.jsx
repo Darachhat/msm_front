@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { loginHistory } from '@/lib/backend';
 import Select from '@/components/ui/Select';
-import { Badge, DateInput, Empty, Loading, Pagination } from '@/components/ui';
+import { Badge, DateInput, Empty, Pagination, TableSkeleton } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
@@ -89,7 +89,7 @@ export default function LoginHistory() {
         />
       </div>
       {loading ? (
-        <Loading />
+        <TableSkeleton rows={8} cols={5} className="border-0 shadow-none" />
       ) : !data.items.length ? (
         <Empty />
       ) : (

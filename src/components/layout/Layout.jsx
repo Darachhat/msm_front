@@ -23,7 +23,7 @@ import NotificationBell from './NotificationBell';
 import PreferencesDrawer from './PreferencesDrawer';
 import ProfileDrawer from './ProfileDrawer';
 import Logo from '@/components/brand/Logo';
-import { Loading } from '@/components/ui';
+import { PageSkeleton } from '@/components/ui';
 import { ORG } from '@/config/org';
 import { useAuth } from '@/features/auth/AuthContext';
 
@@ -143,7 +143,6 @@ export default function Layout() {
     },
     { to: '/reports', icon: FileText, label: tr('របាយការណ៍ឱសថ', 'Reports'), show: can('reports') },
     { to: '/settings', icon: Settings, label: tr('ការកំណត់', 'Settings'), show: canSettings },
-    { to: '/guide', icon: BookOpen, label: tr('មគ្គុទ្ទេសក៍', 'Guide'), show: true },
   ].filter((n) => n.show);
 
   const isParentActive = (to) => (to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(`${to}/`));
@@ -417,6 +416,21 @@ export default function Layout() {
             <span className="truncate text-sm font-medium text-slate-700">{ORG.hospital} - {ORG.department}</span>
           </div>
           <div className="flex items-center gap-2">
+            <NavLink
+              to="/guide"
+              title={tr('មគ្គុទ្ទេសក៍', 'Guide')}
+              aria-label={tr('មគ្គុទ្ទេសក៍', 'Guide')}
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition ${
+                  isActive
+                    ? 'bg-slate-100 text-[#1D2971] dark:bg-slate-800 dark:text-white'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`
+              }
+            >
+              <BookOpen className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">{tr('មគ្គុទ្ទេសក៍', 'Guide')}</span>
+            </NavLink>
             <NotificationBell />
             <LanguageMenu />
             <UserMenu open={profileOpen} onOpen={() => setProfileOpen(true)} />
@@ -506,7 +520,7 @@ export default function Layout() {
 
         <main className="print-area flex-1 overflow-y-auto p-3 lg:p-4">
           <div className="app-shell-surface mx-auto min-h-full rounded-xl bg-white p-4 lg:p-5 print:rounded-none print:p-0 print:shadow-none">
-            <Suspense fallback={<Loading />}>
+            <Suspense fallback={<PageSkeleton />}>
               <Outlet />
             </Suspense>
           </div>

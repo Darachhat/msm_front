@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryLabelPair, notifyActivity, patients as patientsApi, shiftLabelPair, usage as usageApi } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
-import { Badge, Loading, Modal } from '@/components/ui';
+import { Badge, Modal, TableSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
@@ -194,7 +194,7 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onD
             <span className="text-xs text-slate-500 tabular-nums">{admissions.length}</span>
           </div>
           {loading ? (
-            <Loading />
+            <TableSkeleton rows={3} cols={4} className="shadow-none" />
           ) : admissions.length ? (
             <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
               {admissions.map((a) => (
@@ -243,7 +243,7 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onD
             )}
           </div>
           {loading ? (
-            <Loading />
+            <TableSkeleton rows={3} cols={3} className="shadow-none" />
           ) : usageByDay.length ? (
             <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
               {usageByDay.map(([day, entries]) => (

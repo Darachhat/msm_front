@@ -2,7 +2,7 @@ import { Clock, Save, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { appSettings } from '@/lib/backend';
-import { Field, Loading } from '@/components/ui';
+import { DetailSkeleton, Field } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
@@ -54,7 +54,7 @@ export default function SecuritySettings() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <DetailSkeleton rows={3} />;
 
   return (
     <div className="space-y-4">

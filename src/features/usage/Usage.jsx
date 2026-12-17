@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryColor, categoryLabelPair, medicineCategories, notifyActivity, paymentMethod, paymentMethods, reportTypeConfig, shiftLabelPair, shifts, usage as usageApi } from '@/lib/backend';
 import { medLabel, PeriodPicker } from '@/components/pickers';
-import { Empty, Loading, PageHeader, Pagination, TableLayoutToggle } from '@/components/ui';
+import { Empty, PageHeader, Pagination, TableLayoutToggle, TableSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import Select from '@/components/ui/Select';
 import { useConfirm } from '@/app/ConfirmContext';
@@ -366,7 +366,7 @@ export default function Usage() {
           </div>
 
           {loading ? (
-            <Loading />
+            <TableSkeleton rows={7} cols={8} className="border-0 shadow-none" />
           ) : !filteredItems.length ? (
             <Empty />
           ) : (

@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import Layout from '@/components/layout/Layout';
-import { Loading } from '@/components/ui';
+import { AppShellSkeleton, LoginSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { safeRedirect } from '@shared/safeRedirect';
 import { useLang } from './LangContext';
@@ -56,7 +56,8 @@ function LeaveLogin() {
 
 export default function App() {
   const { user, loading } = useAuth();
-  if (loading) return <Loading />;
+  const location = useLocation();
+  if (loading) return location.pathname === '/login' ? <LoginSkeleton /> : <AppShellSkeleton />;
   if (!user) {
     return (
       <Routes>

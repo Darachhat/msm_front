@@ -4,7 +4,7 @@ import { errMsg } from '@/lib/api';
 import { categoryColor, categoryLabelPair, notifyActivity, stock } from '@/lib/backend';
 import { medLabel } from '@/components/pickers';
 import Select from '@/components/ui/Select';
-import { Badge, DateInput, Empty, Field, Loading, Modal, Tabs } from '@/components/ui';
+import { Badge, DateInput, DetailSkeleton, Empty, Field, Modal, Tabs } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { OUT_TYPE_LABELS, useLang } from '@/app/LangContext';
@@ -175,7 +175,7 @@ export default function MedicineStockDetail({ medicine, stockScope = 'DAILY', on
       </div>
 
       {loading ? (
-        <Loading />
+        <DetailSkeleton rows={4} />
       ) : tab === 'batches' ? (
         batches.length ? (
           <div className="overflow-x-auto rounded-lg border border-slate-200">

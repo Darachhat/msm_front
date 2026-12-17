@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { medLabel, PeriodPicker, useMedicines } from '@/components/pickers';
 import Select from '@/components/ui/Select';
 import { ReportActions, ReportHeader, Sheet, Signatures } from './ReportParts';
-import { Loading } from '@/components/ui';
+import { ReportSheetSkeleton } from '@/components/ui';
 import { ORG } from '@/config/org';
 import { useLang } from '@/app/LangContext';
 import { fmtDate, periodRange, todayStr } from '@/lib/dates';
@@ -53,7 +53,7 @@ export default function NarcoticReport() {
       </div>
 
       {loading && !data ? (
-        <Loading />
+        <ReportSheetSkeleton rows={8} cols={7} />
       ) : (
         sheets.map(({ medicine: m, items }, idx) => {
           const total = items.reduce((s, i) => s + i.quantity, 0);
