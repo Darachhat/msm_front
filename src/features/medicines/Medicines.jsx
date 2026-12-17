@@ -1,8 +1,8 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, PackagePlus, Plus, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, PackagePlus, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
-import { categoryColor, categoryDefaultForm, medicineCategories, medicineForms, medicines as medicinesApi, notifyActivity, stock } from '@/lib/backend';
+import { categoryColor, categoryDefaultForm, medicineCategories, medicineForms, medicines as medicinesApi } from '@/lib/backend';
 import { Badge, Empty, Field, Loading, Modal, PageHeader, Pagination, TableLayoutToggle, Tabs, usePaged } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import Select, { AutoComplete } from '@/components/ui/Select';
@@ -10,7 +10,7 @@ import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
-import { fmtDate, todayStr } from '@/lib/dates';
+import { fmtDate } from '@/lib/dates';
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
 import { MAX, medicineSchema, medicineUpdateSchema } from '@shared/schemas/index.js';
 import MedicineStockDetail, { ExpiryBadge } from './MedicineStockDetail';
@@ -39,8 +39,6 @@ export default function Medicines() {
   const [editing, setEditing] = useState(null);
   const [detail, setDetail] = useState(null);
   const [stockIn, setStockIn] = useState(null); // { medicineId?, category? }
-  const [quickAdd, setQuickAdd] = useState(null); // { id, qty }
-  const [quickBusy, setQuickBusy] = useState(false);
 
   const buildQuery = (overrides = {}) => {
     const next = {};
@@ -60,13 +58,8 @@ export default function Medicines() {
       .finally(() => setLoading(false));
   };
   useEffect(() => {
-    setQuickAdd(null);
     load();
   }, [stockScope]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    setQuickAdd(null);
-  }, [category]);
 
   // keep the open detail in sync after reloads, and support ?medicine=<id> deep-link
   const medicineParam = searchParams.get('medicine');
@@ -136,86 +129,6 @@ export default function Medicines() {
 
   const statusBadge = (m) =>
     !m.isActive ? <Badge>{tr('បានបិទ', 'Inactive')}</Badge> : m.status === 'OUT' ? <Badge color="red">{tr('អស់ស្តុក', 'Out')}</Badge> : m.status === 'LOW' ? <Badge color="amber">{tr('ជិតអស់', 'Low')}</Badge> : <Badge color="green">{tr('គ្រប់គ្រាន់', 'OK')}</Badge>;
-
-  const submitQuickAdd = async (m) => {
-    const qty = Number(quickAdd?.qty);
-    if (!Number.isInteger(qty) || qty <= 0) {
-      return toast.error(tr('សូមបញ្ចូលចំនួនត្រឹមត្រូវ (> 0)', 'Please enter a valid quantity (> 0)'));
-    }
-    setQuickBusy(true);
-    try {
-      await stock.receive([{ medicine: m._id, quantity: qty, receivedDate: todayStr() }], stockScope);
-      toast(
-        stockScope === 'WEEKLY'
-          ? tr(`បានបញ្ចូលស្តុកប្រចាំសប្តាហ៍ +${qty} · ${m.name}`, `Added +${qty} to weekly stock · ${m.name}`)
-          : tr(`បានបញ្ចូលស្តុកប្រចាំថ្ងៃ +${qty} · ${m.name}`, `Added +${qty} to daily stock · ${m.name}`),
-      );
-      notifyActivity();
-      setQuickAdd(null);
-      load();
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setQuickBusy(false);
-    }
-  };
-
-  const renderQuickAction = (m) => {
-    if (quickAdd?.id === m._id) {
-      return (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submitQuickAdd(m);
-          }}
-          onClick={(e) => e.stopPropagation()}
-          className="inline-flex items-center justify-end gap-1.5"
-        >
-          <input
-            type="number"
-            min="1"
-            step="1"
-            autoFocus
-            disabled={quickBusy}
-            value={quickAdd.qty}
-            onChange={(e) => setQuickAdd({ id: m._id, qty: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.stopPropagation();
-                setQuickAdd(null);
-              }
-            }}
-            placeholder={tr('ចំនួន', 'Qty')}
-            className="input h-8 w-20 px-2 py-1 text-right text-sm tabular-nums"
-          />
-          <button type="submit" disabled={quickBusy || !(Number(quickAdd.qty) > 0)} className="btn-primary h-8 px-2.5 py-1 text-xs">
-            <Check className="h-3.5 w-3.5" /> {tr('រក្សាទុក', 'Save')}
-          </button>
-          <button type="button" disabled={quickBusy} onClick={() => setQuickAdd(null)} className="btn-icon h-8 w-8" title={tr('បោះបង់', 'Cancel')}>
-            <X className="h-4 w-4" />
-          </button>
-        </form>
-      );
-    }
-    return (
-      <div className="inline-flex items-center justify-end gap-1.5">
-        {can('stock', 'create') && m.isActive && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setQuickAdd({ id: m._id, qty: '' });
-            }}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-brand-200 bg-brand-50/70 px-2.5 text-xs font-medium text-[#1D2971] transition hover:border-[#1D2971] hover:bg-[#1D2971] hover:text-white"
-            title={tr('បញ្ចូលស្តុករហ័ស', 'Quick add stock')}
-          >
-            <Plus className="h-3.5 w-3.5" /> {tr('បញ្ចូល', 'Add')}
-          </button>
-        )}
-        <ChevronRight className="h-4 w-4 text-slate-400" />
-      </div>
-    );
-  };
 
   const remove = async (m) => {
     const ok = await confirm({
@@ -349,11 +262,11 @@ export default function Medicines() {
                         {tr('ស្ថានភាព', 'Status')} <SortIcon col="status" />
                       </button>
                     </th>
-                    <th className="w-56 text-right">{tr('បញ្ចូលស្តុក', 'Add stock')}</th>
+                    <th className="w-10"></th>
                   </tr>
                 ) : (
                   <tr>
-                    <th className="w-12">
+                    <th className="w-14">
                       <button type="button" onClick={() => toggleSort('order')} className="inline-flex items-center gap-1 hover:text-slate-900">
                         {tr('ល.រ', 'No.')} <SortIcon col="order" />
                       </button>
@@ -363,22 +276,22 @@ export default function Medicines() {
                         {tr('ឱសថ', 'Medicine')} <SortIcon col="name" />
                       </button>
                     </th>
-                    <th className="w-40 text-right">
+                    <th className="text-right">
                       <button type="button" onClick={() => toggleSort('usable')} className="ml-auto inline-flex items-center gap-1 hover:text-slate-900">
                         {tr('ស្តុកប្រើបាន', 'Usable stock')} <SortIcon col="usable" />
                       </button>
                     </th>
-                    <th className="w-40">
+                    <th>
                       <button type="button" onClick={() => toggleSort('nearestExpiry')} className="inline-flex items-center gap-1 hover:text-slate-900">
                         {tr('ផុតកំណត់ / ឡូត៍', 'Expiry / Batches')} <SortIcon col="nearestExpiry" />
                       </button>
                     </th>
-                    <th className="w-28">
+                    <th>
                       <button type="button" onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-slate-900">
                         {tr('ស្ថានភាព', 'Status')} <SortIcon col="status" />
                       </button>
                     </th>
-                    <th className="w-56 text-right">{tr('បញ្ចូលស្តុក', 'Add stock')}</th>
+                    <th className="w-10"></th>
                   </tr>
                 )}
               </thead>
@@ -408,7 +321,9 @@ export default function Medicines() {
                         </td>
                         <td className="text-right text-xs text-slate-600 tabular-nums">{m.batches || 0}</td>
                         <td>{statusBadge(m)}</td>
-                        <td className="whitespace-nowrap text-right">{renderQuickAction(m)}</td>
+                        <td className="text-right text-slate-400">
+                          <ChevronRight className="ml-auto h-4 w-4" />
+                        </td>
                       </tr>
                     );
                   }
@@ -450,7 +365,9 @@ export default function Medicines() {
                         )}
                       </td>
                       <td>{statusBadge(m)}</td>
-                      <td className="whitespace-nowrap text-right">{renderQuickAction(m)}</td>
+                      <td className="text-right text-slate-400">
+                        <ChevronRight className="ml-auto h-4 w-4" />
+                      </td>
                     </tr>
                   );
                 })}

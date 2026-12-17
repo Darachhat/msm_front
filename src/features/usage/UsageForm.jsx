@@ -67,12 +67,6 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
   const medMap = useMemo(() => new Map(medicines.map((m) => [m._id, m])), [medicines]);
   const active = useMemo(() => medicines.filter((m) => m.isActive !== false), [medicines]);
   const needsDoctor = lines.some((l) => categoryRequiresDoctor(medMap.get(l.medicine)?.category));
-  const optionsForLine = (line) => {
-    const otherNarcotic = lines.find((x) => x.key !== line.key && x.medicine && categoryRequiresDoctor(medMap.get(x.medicine)?.category));
-    if (!otherNarcotic) return active;
-    const cat = medMap.get(otherNarcotic.medicine)?.category;
-    return active.filter((m) => m.category === cat || m._id === line.medicine);
-  };
 
   const update = (key, patch) =>
     setLines((ls) => {
@@ -202,7 +196,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
                     {idx + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <MedicineSelect medicines={optionsForLine(l)} value={l.medicine} onChange={(v) => update(l.key, { medicine: v })} showStock autoFocus={!!l.focus && !l.medicine} />
+                    <MedicineSelect medicines={active} value={l.medicine} onChange={(v) => update(l.key, { medicine: v })} showStock autoFocus={!!l.focus && !l.medicine} />
                   </div>
                   <button type="button" className="btn-icon shrink-0 hover:text-rose-600" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} aria-label="Remove">
                     <Trash2 className="h-4 w-4" />

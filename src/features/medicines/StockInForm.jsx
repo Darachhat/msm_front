@@ -19,7 +19,7 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
   const toast = useToast();
   const { items: dailyMeds, reload: reloadDaily } = useMedicines({ withStock: true, stockScope: 'DAILY' });
   const { items: weeklyMeds, reload: reloadWeekly } = useMedicines({ withStock: true, stockScope: 'WEEKLY' });
-  const scope = (stockScope || 'DAILY').toUpperCase() === 'WEEKLY' ? 'WEEKLY' : 'DAILY';
+  const [scope, setScope] = useState((stockScope || 'DAILY').toUpperCase());
   const medicines = scope === 'WEEKLY' ? weeklyMeds : dailyMeds;
   const weeklyMap = useMemo(() => new Map(weeklyMeds.map((m) => [m._id, m])), [weeklyMeds]);
   const availableFromWeekly = (medId) => weeklyMap.get(medId)?.usable ?? weeklyMap.get(medId)?.balance ?? 0;
@@ -43,6 +43,7 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
     reloadDaily();
     reloadWeekly();
     setErrors({});
+    setScope((stockScope || 'DAILY').toUpperCase());
     setFilter(category || '');
     setReceivedDate(todayStr());
     setSource('');
@@ -97,7 +98,7 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
       open={open}
       onClose={onClose}
       size="md"
-      title={scope === 'WEEKLY' ? tr('បញ្ចូលស្តុកប្រចាំសប្តាហ៍', 'Add weekly stock') : tr('បញ្ចូលស្តុកប្រចាំថ្ងៃ', 'Add daily stock')}
+      title={tr('បញ្ចូលស្តុកថ្មី', 'Insert new stock')}
       footer={
         <>
           <button type="button" className="btn-secondary" onClick={onClose}>
@@ -110,6 +111,29 @@ export default function StockInForm({ open, onClose, category, medicine, medicin
       }
     >
       <form id="stockin-form" onSubmit={submit} className="space-y-4">
+        <div className="space-y-1.5">
+          <span className="label">{tr('ប្រភេទស្តុក', 'Stock pool')}</span>
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-1">
+            {[
+              { value: 'DAILY', label: tr('ស្តុកប្រចាំថ្ងៃ', 'Daily stock') },
+              { value: 'WEEKLY', label: tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') },
+            ].map((opt) => {
+              const active = scope === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setScope(opt.value)}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                    active ? 'bg-[var(--app-primary,#1D2971)] text-white shadow-xs' : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         {isSingle ? (
           (() => {
             const singleAvail = lockedMed ? availableFromWeekly(lockedMed._id) : 0;
