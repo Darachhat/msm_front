@@ -5,7 +5,7 @@ import { Loading } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate, khDateParts, pad2 } from '@/lib/khmer';
-import { CategorySelect, REPORT_CATEGORIES } from './Reports';
+import { CategorySelect } from './Reports';
 import { reports } from '@/lib/backend';
 import useReport from './useReport';
 
@@ -30,7 +30,7 @@ export default function DailyStock() {
       <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
-          <CategorySelect value={categories} onChange={setCategories} options={REPORT_CATEGORIES.slice(0, 2)} />
+          <CategorySelect value={categories} onChange={setCategories} />
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100">
             <input type="checkbox" className="accent-[#1D2971]" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
             {tr('លាក់ឱសថគ្មានស្តុក', 'Hide empty rows')}

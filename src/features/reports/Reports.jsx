@@ -107,7 +107,8 @@ export function CategorySelect({ value, onChange, options }) {
   const list = options || reportCategoryOptions();
   return (
     <Select
-      className="w-auto min-w-38"
+      className="w-auto min-w-44"
+      menuWidth={260}
       value={value}
       onChange={onChange}
       aria-label={tr('ប្រភេទឱសថ', 'Medicine type')}
