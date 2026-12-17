@@ -96,13 +96,13 @@ export const STYLE_THEMES = [
   },
 ];
 
-const MENU_VERSION = 2;
+const MENU_VERSION = 3;
 
 const DEFAULTS = {
   theme: 'light', // 'light' | 'system' | 'dark'
   style: 'navy',
-  fontSize: 'sm', // 'xs' (13px) | 'sm' (16px) | 'md' (20px) | 'lg' (24px)
-  menuType: 'compact', // 'compact' | 'expanded' | 'top'
+  fontSize: 'md', // 'xs' (13px) | 'sm' (16px) | 'md' (20px) | 'lg' (24px)
+  menuType: 'expanded', // 'compact' | 'expanded' | 'top'
   tableLayout: 'classic', // 'classic' | 'compact'
   menuVersion: MENU_VERSION,
 };
@@ -118,16 +118,24 @@ function readPrefs() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULTS;
     const parsed = JSON.parse(raw);
-    // v2: the slim icon rail + flyout sub-menu became the default menu; move older saved prefs onto it once.
-    const menuMigrated = parsed?.menuVersion === MENU_VERSION;
-    return {
+    // v3: expanded sidebar + 20px ('md') font size became the default; migrate older saved prefs once.
+    const migrated = parsed?.menuVersion === MENU_VERSION;
+    const next = {
       theme: VALID_THEMES.has(parsed?.theme) ? parsed.theme : DEFAULTS.theme,
       style: VALID_STYLES.has(parsed?.style) ? parsed.style : DEFAULTS.style,
-      fontSize: VALID_FONT_SIZES.has(parsed?.fontSize) ? parsed.fontSize : DEFAULTS.fontSize,
-      menuType: menuMigrated && VALID_MENU_TYPES.has(parsed?.menuType) ? parsed.menuType : DEFAULTS.menuType,
+      fontSize: migrated && VALID_FONT_SIZES.has(parsed?.fontSize) ? parsed.fontSize : DEFAULTS.fontSize,
+      menuType: migrated && VALID_MENU_TYPES.has(parsed?.menuType) ? parsed.menuType : DEFAULTS.menuType,
       tableLayout: VALID_TABLE_LAYOUTS.has(parsed?.tableLayout) ? parsed.tableLayout : DEFAULTS.tableLayout,
       menuVersion: MENU_VERSION,
     };
+    if (!migrated) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+    }
+    return next;
   } catch {
     return DEFAULTS;
   }
