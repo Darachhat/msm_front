@@ -10,6 +10,7 @@ import ReportSettings from './ReportSettings';
 import Roles from './Roles';
 import SecuritySettings from './SecuritySettings';
 import Shifts from './Shifts';
+import StorageSettings from './StorageSettings';
 import Users from './Users';
 
 export default function Settings() {
@@ -25,6 +26,7 @@ export default function Settings() {
     can('paymentMethods') && { value: 'payment-methods', label: tr('ការបង់ប្រាក់', 'Payment methods'), el: <PaymentMethods /> },
     can('doctors') && { value: 'doctors', label: tr('គ្រូពេទ្យ', 'Doctors'), el: <Doctors /> },
     can('reportSettings') && { value: 'reports', label: tr('កំណត់របាយការណ៍', 'Report settings'), el: <ReportSettings /> },
+    (can('reportSettings') || can('users')) && { value: 'storage', label: tr('ផ្ទុកឯកសារ (R2)', 'Storage (R2)'), el: <StorageSettings /> },
     (can('reportSettings') || can('users')) && { value: 'security', label: tr('សុវត្ថិភាព', 'Security'), el: <SecuritySettings /> },
     can('loginHistory') && { value: 'login-history', label: tr('ប្រវត្តិចូលប្រព័ន្ធ', 'Login history'), el: <LoginHistory /> },
   ].filter(Boolean);

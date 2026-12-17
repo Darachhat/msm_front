@@ -984,6 +984,14 @@ export const appSettings = {
   },
 };
 
+export const storageAccountSettings = {
+  list: async () => data(await api.get('/settings/storage-accounts')),
+  create: async (body) => data(await api.post('/settings/storage-accounts', body)),
+  update: async (id, body) => data(await api.put(`/settings/storage-accounts/${id}`, body)),
+  remove: async (id) => data(await api.delete(`/settings/storage-accounts/${id}`)),
+  test: async (id) => data(await api.post(`/settings/storage-accounts/${id}/test`)),
+};
+
 /** Backend field names -> form field names, for showing 422 errors under the right input. */
 export const FIELD_NAMES = {
   full_name: 'name',
