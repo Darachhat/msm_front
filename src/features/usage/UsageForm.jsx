@@ -20,7 +20,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
   const { tr } = useLang();
   const { can } = useAuth();
   const toast = useToast();
-  const { items: medicines, reload } = useMedicines({ withStock: true });
+  const { items: medicines } = useMedicines({ withStock: true, enabled: open });
   const [patientId, setPatientId] = useState('');
   const [patientObj, setPatientObj] = useState(null);
   const [newPatientOpen, setNewPatientOpen] = useState(false);
@@ -36,7 +36,6 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
   useEffect(() => {
     if (!open) return;
     setErrors({});
-    reload();
     setPatientId(patient?._id || '');
     setPatientObj(patient || null);
     const now = nowDateTimeLocalStr();
@@ -121,7 +120,7 @@ export default function UsageForm({ open, onClose, patient, defaultDate, default
             {tr('បោះបង់', 'Cancel')}
           </button>
           <button className="btn-primary" form="usage-form" disabled={busy}>
-            {tr('រក្សាទុក', 'Save')}
+            {busy ? tr('កំពុងរក្សាទុក...', 'Saving...') : tr('រក្សាទុក', 'Save')}
           </button>
         </>
       }

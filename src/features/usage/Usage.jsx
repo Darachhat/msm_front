@@ -56,23 +56,30 @@ export default function Usage() {
 
   const range = useMemo(() => periodRange(pp.period, pp.date), [pp]);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    usageApi
-      .listVisits({
-        from: range.from,
-        to: range.to,
-        categories: category || undefined,
-        shift: shift || undefined,
-        payment: payment || undefined,
-        page,
-        limit: 50,
-      })
-      .then(setData)
-      .catch((e) => toast.error(errMsg(e)))
-      .finally(() => setLoading(false));
-  }, [range, category, shift, payment, page, toast]);
-  useEffect(load, [load]);
+  const load = useCallback(
+    ({ silent = false } = {}) => {
+      if (!silent) setLoading(true);
+      usageApi
+        .listVisits({
+          from: range.from,
+          to: range.to,
+          categories: category || undefined,
+          shift: shift || undefined,
+          payment: payment || undefined,
+          page,
+          limit: 50,
+        })
+        .then(setData)
+        .catch((e) => toast.error(errMsg(e)))
+        .finally(() => {
+          if (!silent) setLoading(false);
+        });
+    },
+    [range, category, shift, payment, page, toast],
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const shiftText = (code) => {
     if (!code) return '';
@@ -693,7 +700,7 @@ export default function Usage() {
           }}
           onSaved={() => {
             notifyActivity();
-            load();
+            load({ silent: true });
           }}
         />
         <UsageForm
@@ -706,7 +713,7 @@ export default function Usage() {
           defaultDate={pp.period === 'daily' ? pp.date : undefined}
           onSaved={() => {
             notifyActivity();
-            load();
+            load({ silent: true });
           }}
         />
       </div>

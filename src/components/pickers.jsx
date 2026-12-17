@@ -9,9 +9,9 @@ import { DateInput } from '@/components/ui';
 export const medLabel = (m) => [m?.name, m?.strength].filter(Boolean).join(' ');
 
 /** Loads the medicine list once (optionally with stock balances). */
-export function useMedicines({ categories, withStock = false, stockScope } = {}) {
+export function useMedicines({ categories, withStock = false, stockScope, enabled = true } = {}) {
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(enabled));
   const load = useCallback(() => {
     setLoading(true);
     return medicinesApi
@@ -20,8 +20,9 @@ export function useMedicines({ categories, withStock = false, stockScope } = {})
       .finally(() => setLoading(false));
   }, [categories, withStock, stockScope]);
   useEffect(() => {
+    if (!enabled) return;
     load();
-  }, [load]);
+  }, [load, enabled]);
   return { items, loading, reload: load };
 }
 
