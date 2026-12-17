@@ -120,6 +120,7 @@ export function defaultReportCategory(reportCode, preferred = 'INJECTION,NARCOTI
 export function CategorySelect({ reportCode, value, onChange, options }) {
   const { tr } = useLang();
   const list = options || reportCategoryOptions(reportCode);
+  if (list.length <= 1) return null;
   return (
     <Select
       className="w-auto min-w-44"
