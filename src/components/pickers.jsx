@@ -61,7 +61,7 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
   return (
     <div className="flex flex-wrap items-center gap-2">
       {periods.length > 1 && (
-        <div className="inline-flex h-9 items-center rounded-lg border border-slate-200/90 bg-slate-100/80 p-0.5">
+        <div className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
           {periods.map((p) => (
             <button
               key={p}
@@ -69,7 +69,7 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
               onClick={() => onChange({ period: p, date })}
               className={`h-full rounded-md px-3 text-xs font-medium transition ${
                 period === p
-                  ? 'bg-white text-[#1D2971] shadow-xs'
+                  ? 'bg-[var(--app-primary,#1D2971)] text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
