@@ -86,6 +86,7 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
         <DateInput
           bare
           value={date}
+          displayText={period !== 'daily' ? `${fmtDate(from)} → ${fmtDate(to)}` : undefined}
           onChange={(v) => v && onChange({ period, date: v })}
         />
         <button
@@ -101,11 +102,6 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
         <button type="button" className="btn-secondary h-9 px-2.5 text-xs" onClick={() => onChange({ period, date: todayStr() })}>
           {tr('ថ្ងៃនេះ', 'Today')}
         </button>
-      )}
-      {period !== 'daily' && (
-        <span className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-600 tabular-nums">
-          {fmtDate(from)} → {fmtDate(to)}
-        </span>
       )}
     </div>
   );

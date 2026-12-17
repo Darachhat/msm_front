@@ -238,10 +238,10 @@ export function Tabs({ tabs, value, onChange, compact = false }) {
   );
 }
 
-export function DateInput({ value, onChange, placeholder, title, ariaLabel, className = '', onClear, bare = false }) {
+export function DateInput({ value, displayText, onChange, placeholder, title, ariaLabel, className = '', onClear, bare = false }) {
   const { tr } = useLang();
   const ref = useRef(null);
-  const display = value ? fmtDate(value) : placeholder || tr('ថ្ងៃ/ខែ/ឆ្នាំ', 'DD/MM/YYYY');
+  const display = displayText || (value ? fmtDate(value) : placeholder || tr('ថ្ងៃ/ខែ/ឆ្នាំ', 'DD/MM/YYYY'));
   return (
     <div
       className={
