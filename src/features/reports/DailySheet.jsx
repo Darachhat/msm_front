@@ -106,7 +106,7 @@ export default function DailySheet() {
               </tbody>
             </table>
           )}
-          <Signatures names={['ប្រធានយាម', 'អ្នកធ្វើតារាង']} />
+          <Signatures names={['ប្រធានយាម', 'អ្នកធ្វើតារាង']} align="right" />
         </Sheet>
       ) : null}
     </div>

@@ -43,10 +43,11 @@ export function ReportHeader({ kingdom = false, title, subtitle, refNo, left = '
 }
 
 /** Row of signature captions under a report (stepped from lower-left to top-right). */
-export function Signatures({ names, place }) {
+export function Signatures({ names, place, align = 'between' }) {
   const step = names.length <= 2 ? 40 : names.length <= 3 ? 32 : 16;
+  const alignCls = align === 'right' ? 'justify-end gap-28' : 'justify-between gap-4';
   return (
-    <div className="mt-6 flex items-start justify-between gap-4 px-8 text-center text-[13px]">
+    <div className={`mt-6 flex items-start ${alignCls} px-8 text-center text-[13px]`}>
       {names.map((n, i) => (
         <div key={i} style={{ marginTop: `${(names.length - 1 - i) * step}px` }} className={`min-w-[100px] pb-16 ${i === 0 ? 'moul' : ''}`}>
           {i === names.length - 1 && place && <div className="mb-1">{place}</div>}
