@@ -1,9 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { csrfToken, tokenStore } from '@/lib/api';
-import { auth, loadReference, roleAllows } from '@/lib/backend';
+import { auth, idleTimeoutMinutes, loadReference, roleAllows } from '@/lib/backend';
 
 const AuthContext = createContext(null);
-const IDLE_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes of inactivity
 const LAST_ACTIVITY_KEY = 'msm_last_activity';
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'pointerdown', 'click'];
 
@@ -36,7 +35,17 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   // A CSRF cookie means a refresh session may exist: try to restore it before showing the login page.
   const [loading, setLoading] = useState(() => !!csrfToken());
+  const [idleMinutes, setIdleMinutes] = useState(() => idleTimeoutMinutes());
   const loggingOutRef = useRef(false);
+
+  useEffect(() => {
+    const onSettings = (e) => {
+      const m = e?.detail?.idleTimeoutMinutes;
+      setIdleMinutes(typeof m === 'number' ? m : idleTimeoutMinutes());
+    };
+    window.addEventListener('msm:app-settings', onSettings);
+    return () => window.removeEventListener('msm:app-settings', onSettings);
+  }, []);
 
   const start = useCallback(async (u) => {
     writeLastActivity();
@@ -67,8 +76,9 @@ export function AuthProvider({ children }) {
       /* ignore */
     }
     if (!csrfToken()) return;
+    const initialTimeoutMs = idleTimeoutMinutes() * 60 * 1000;
     const last = readLastActivity();
-    if (last && Date.now() - last >= IDLE_TIMEOUT_MS) {
+    if (initialTimeoutMs > 0 && last && Date.now() - last >= initialTimeoutMs) {
       logout().finally(() => setLoading(false));
       return;
     }
@@ -88,15 +98,16 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('auth:expired', onExpired);
   }, []);
 
-  // Auto-logout after 2 minutes with no user activity (synced across tabs & backgrounded tabs)
+  // Auto-logout after configured minutes of inactivity (0 = disabled; synced across tabs & backgrounded tabs)
   useEffect(() => {
-    if (!user) return undefined;
+    if (!user || !idleMinutes || idleMinutes <= 0) return undefined;
+    const timeoutMs = idleMinutes * 60 * 1000;
     let lastTouch = Date.now();
     writeLastActivity(lastTouch);
 
     const checkIdle = () => {
       const latest = Math.max(lastTouch, readLastActivity());
-      if (Date.now() - latest >= IDLE_TIMEOUT_MS) {
+      if (Date.now() - latest >= timeoutMs) {
         logout();
       }
     };
@@ -130,7 +141,7 @@ export function AuthProvider({ children }) {
       window.removeEventListener('storage', onStorage);
       window.clearInterval(interval);
     };
-  }, [user, logout]);
+  }, [user, idleMinutes, logout]);
 
   const login = useCallback(async (username, password) => start(await auth.login(username, password)), [start]);
 

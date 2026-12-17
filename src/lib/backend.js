@@ -31,7 +31,7 @@ const FALLBACK_CAT_LABELS = {
 };
 
 export async function loadReference() {
-  const [formsRes, catsRes, dtRes, shiftsRes, paymentRes, doctorsRes, reportTypesRes] = await Promise.all([
+  const [formsRes, catsRes, dtRes, shiftsRes, paymentRes, doctorsRes, reportTypesRes, appSettingRes] = await Promise.all([
     api.get('/medicines/forms'),
     api.get('/medicines/categories'),
     api.get('/patients/discharge-types').catch(() => ({ data: { data: [] } })),
@@ -39,6 +39,7 @@ export async function loadReference() {
     api.get('/dispensing/payment-methods').catch(() => ({ data: { data: [] } })),
     api.get('/dispensing/doctors').catch(() => ({ data: { data: [] } })),
     api.get('/reports/types').catch(() => ({ data: { data: [] } })),
+    api.get('/settings/app').catch(() => ({ data: { data: { idle_timeout_minutes: 2 } } })),
   ]);
   ref.forms = data(formsRes);
   ref.formNames = Object.fromEntries(ref.forms.map((f) => [f.code, f.name]));
@@ -53,8 +54,30 @@ export async function loadReference() {
   ref.doctors = data(doctorsRes);
   ref.reportTypes = data(reportTypesRes);
   ref.reportTypeMap = Object.fromEntries(ref.reportTypes.map((r) => [r.code, r]));
+  const appCfg = data(appSettingRes);
+  const mins = Number(appCfg?.idle_timeout_minutes);
+  ref.idleTimeoutMinutes = Number.isFinite(mins) && mins >= 0 ? mins : 2;
+  try {
+    localStorage.setItem('msm_idle_timeout_minutes', String(ref.idleTimeoutMinutes));
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(new CustomEvent('msm:app-settings', { detail: { idleTimeoutMinutes: ref.idleTimeoutMinutes } }));
   return ref;
 }
+export const idleTimeoutMinutes = () => {
+  if (typeof ref.idleTimeoutMinutes === 'number') return ref.idleTimeoutMinutes;
+  try {
+    const raw = localStorage.getItem('msm_idle_timeout_minutes');
+    if (raw !== null) {
+      const n = Number(raw);
+      if (Number.isFinite(n) && n >= 0) return n;
+    }
+  } catch {
+    /* ignore */
+  }
+  return 2;
+};
 export const reportTypeConfig = (code) => ref.reportTypeMap[code] || null;
 export const dischargeTypes = () => ref.dischargeTypes;
 export const shifts = () => ref.shifts;
@@ -913,6 +936,22 @@ export const doctorSettings = {
   create: async (body) => data(await api.post('/settings/doctors', body)),
   update: async (id, body) => data(await api.put(`/settings/doctors/${id}`, body)),
   remove: async (id) => data(await api.delete(`/settings/doctors/${id}`)),
+};
+
+export const appSettings = {
+  get: async () => data(await api.get('/settings/app')),
+  update: async ({ idle_timeout_minutes }) => {
+    const res = data(await api.put('/settings/app', { idle_timeout_minutes }));
+    const mins = Number(res?.idle_timeout_minutes);
+    ref.idleTimeoutMinutes = Number.isFinite(mins) && mins >= 0 ? mins : 2;
+    try {
+      localStorage.setItem('msm_idle_timeout_minutes', String(ref.idleTimeoutMinutes));
+    } catch {
+      /* ignore */
+    }
+    window.dispatchEvent(new CustomEvent('msm:app-settings', { detail: { idleTimeoutMinutes: ref.idleTimeoutMinutes } }));
+    return res;
+  },
 };
 
 /** Backend field names -> form field names, for showing 422 errors under the right input. */
