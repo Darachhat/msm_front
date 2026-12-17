@@ -33,8 +33,8 @@ export default function ProfileDrawer({ open, onClose, onOpenPreferences, suspen
   const titleId = useId();
   const navigate = useNavigate();
   const { user, logout, setUser, can } = useAuth();
-  const canSettings = ['users', 'roles', 'medicineTypes', 'shifts', 'paymentMethods', 'reportSettings', 'loginHistory'].some((m) => can(m));
-  const canManageAppSettings = can('reportSettings', 'update');
+  const canSettings = ['users', 'roles', 'loginHistory'].some((m) => can(m)) || user?.role?.id === 'SUPER_ADMIN';
+  const canManageAppSettings = user?.role?.id === 'SUPER_ADMIN';
   const { tr } = useLang();
   const confirm = useConfirm();
   const toast = useToast();

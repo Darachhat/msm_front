@@ -125,8 +125,8 @@ function StylePreviewCard({ item, active, label, onSelect }) {
 
 export default function PreferencesDrawer({ open, onClose }) {
   const titleId = useId();
-  const { can } = useAuth();
-  const canEdit = can('reportSettings', 'update');
+  const { user } = useAuth();
+  const canEdit = user?.role?.id === 'SUPER_ADMIN';
   const toast = useToast();
   const { lang, setLang, tr } = useLang();
   const { theme, setTheme, style, setStyle, fontSize, setFontSize, menuType, setMenuType, tableLayout, setTableLayout } = usePreferences();

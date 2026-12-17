@@ -15,19 +15,20 @@ import Users from './Users';
 
 export default function Settings() {
   const { tr } = useLang();
-  const { can } = useAuth();
+  const { user, can } = useAuth();
+  const isSuperAdmin = user?.role?.id === 'SUPER_ADMIN';
   const { tab } = useParams();
   const navigate = useNavigate();
   const tabs = [
     can('users') && { value: 'users', label: tr('អ្នកប្រើប្រាស់', 'Users'), el: <Users /> },
     can('roles') && { value: 'roles', label: tr('តួនាទី និងសិទ្ធិ', 'Roles & permissions'), el: <Roles /> },
-    can('medicineTypes') && { value: 'medicine-types', label: tr('ប្រភេទឱសថ', 'Medicine types'), el: <MedicineTypes /> },
-    can('shifts') && { value: 'shifts', label: tr('វេនធ្វើការ', 'Shifts'), el: <Shifts /> },
-    can('paymentMethods') && { value: 'payment-methods', label: tr('ការបង់ប្រាក់', 'Payment methods'), el: <PaymentMethods /> },
-    can('doctors') && { value: 'doctors', label: tr('គ្រូពេទ្យ', 'Doctors'), el: <Doctors /> },
-    can('reportSettings') && { value: 'reports', label: tr('កំណត់របាយការណ៍', 'Report settings'), el: <ReportSettings /> },
-    (can('reportSettings') || can('users')) && { value: 'storage', label: tr('ផ្ទុកឯកសារ (R2)', 'Storage (R2)'), el: <StorageSettings /> },
-    (can('reportSettings') || can('users')) && { value: 'security', label: tr('សុវត្ថិភាព', 'Security'), el: <SecuritySettings /> },
+    isSuperAdmin && { value: 'medicine-types', label: tr('ប្រភេទឱសថ', 'Medicine types'), el: <MedicineTypes /> },
+    isSuperAdmin && { value: 'shifts', label: tr('វេនធ្វើការ', 'Shifts'), el: <Shifts /> },
+    isSuperAdmin && { value: 'payment-methods', label: tr('ការបង់ប្រាក់', 'Payment methods'), el: <PaymentMethods /> },
+    isSuperAdmin && { value: 'doctors', label: tr('គ្រូពេទ្យ', 'Doctors'), el: <Doctors /> },
+    isSuperAdmin && { value: 'reports', label: tr('កំណត់របាយការណ៍', 'Report settings'), el: <ReportSettings /> },
+    isSuperAdmin && { value: 'storage', label: tr('ផ្ទុកឯកសារ (R2)', 'Storage (R2)'), el: <StorageSettings /> },
+    isSuperAdmin && { value: 'security', label: tr('សុវត្ថិភាព', 'Security'), el: <SecuritySettings /> },
     can('loginHistory') && { value: 'login-history', label: tr('ប្រវត្តិចូលប្រព័ន្ធ', 'Login history'), el: <LoginHistory /> },
   ].filter(Boolean);
 

@@ -101,7 +101,7 @@ function UserMenu({ open, onOpen }) {
 }
 
 export default function Layout() {
-  const { can } = useAuth();
+  const { user, can } = useAuth();
   const { tr } = useLang();
   const { menuType } = usePreferences();
   const location = useLocation();
@@ -124,8 +124,8 @@ export default function Layout() {
     return () => document.removeEventListener('keydown', onKey);
   }, [topMenu]);
 
-  const canSettings = ['users', 'roles', 'medicineTypes', 'shifts', 'paymentMethods', 'reportSettings', 'loginHistory'].some((m) => can(m));
-  const canManageAppSettings = can('reportSettings', 'update');
+  const canSettings = ['users', 'roles', 'loginHistory'].some((m) => can(m)) || user?.role?.id === 'SUPER_ADMIN';
+  const canManageAppSettings = user?.role?.id === 'SUPER_ADMIN';
 
   const nav = [
     { to: '/', icon: LayoutDashboard, label: tr('ផ្ទាំងគ្រប់គ្រង', 'Dashboard'), show: can('dashboard') },
