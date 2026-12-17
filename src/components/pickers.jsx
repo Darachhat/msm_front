@@ -61,23 +61,27 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
   return (
     <div className="flex flex-wrap items-center gap-2">
       {periods.length > 1 && (
-        <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
+        <div className="inline-flex h-9 items-center rounded-lg border border-slate-200/90 bg-slate-100/80 p-0.5">
           {periods.map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => onChange({ period: p, date })}
-              className={`rounded-md px-3 py-1.5 text-sm ${period === p ? 'bg-[var(--app-primary,#1D2971)] font-medium text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
+              className={`h-full rounded-md px-3 text-xs font-medium transition ${
+                period === p
+                  ? 'bg-white text-[#1D2971] shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
               {labels[p]}
             </button>
           ))}
         </div>
       )}
-      <div className="inline-flex items-center overflow-hidden rounded-[0.6rem] border border-slate-300 bg-white shadow-2xs">
+      <div className="inline-flex h-9 items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs transition focus-within:border-[#1D2971] focus-within:ring-2 focus-within:ring-[#1D2971]/15">
         <button
           type="button"
-          className="inline-flex h-9 w-8 items-center justify-center border-r border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
+          className="inline-flex h-full w-8 items-center justify-center border-r border-slate-200/80 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100"
           onClick={() => onChange({ period, date: shiftPeriod(period, date, -1) })}
           aria-label="Previous"
         >
@@ -86,12 +90,12 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
         <DateInput
           bare
           value={date}
-          displayText={period !== 'daily' ? `${fmtDate(from)} → ${fmtDate(to)}` : undefined}
+          displayText={period !== 'daily' ? `${fmtDate(from)} – ${fmtDate(to)}` : undefined}
           onChange={(v) => v && onChange({ period, date: v })}
         />
         <button
           type="button"
-          className="inline-flex h-9 w-8 items-center justify-center border-l border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
+          className="inline-flex h-full w-8 items-center justify-center border-l border-slate-200/80 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100"
           onClick={() => onChange({ period, date: shiftPeriod(period, date, 1) })}
           aria-label="Next"
         >
@@ -99,7 +103,11 @@ export function PeriodPicker({ period, date, onChange, periods = ['daily', 'week
         </button>
       </div>
       {date !== todayStr() && (
-        <button type="button" className="btn-secondary h-9 px-2.5 text-xs" onClick={() => onChange({ period, date: todayStr() })}>
+        <button
+          type="button"
+          className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs transition hover:bg-slate-50 hover:text-slate-900"
+          onClick={() => onChange({ period, date: todayStr() })}
+        >
           {tr('ថ្ងៃនេះ', 'Today')}
         </button>
       )}

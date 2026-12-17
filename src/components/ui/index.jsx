@@ -246,14 +246,14 @@ export function DateInput({ value, displayText, onChange, placeholder, title, ar
     <div
       className={
         bare
-          ? `relative inline-flex h-9 cursor-pointer items-center gap-2 px-2.5 text-sm ${className}`
+          ? `relative inline-flex h-9 cursor-pointer items-center gap-2 px-3 text-sm transition hover:bg-slate-50/80 ${className}`
           : `input relative inline-flex w-auto min-w-[148px] cursor-pointer items-center gap-2 ${onClear && value ? 'pr-2.5' : ''} ${className}`
       }
       title={title}
       onClick={() => ref.current?.showPicker?.()}
     >
-      <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
-      <span className={`tabular-nums ${value ? 'text-slate-800' : 'text-slate-400'}`}>{display}</span>
+      <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+      <span className={`whitespace-nowrap tabular-nums ${value || displayText ? 'font-medium text-slate-700' : 'text-slate-400'}`}>{display}</span>
       <input
         ref={ref}
         type="date"
