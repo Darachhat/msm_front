@@ -40,6 +40,7 @@ function applyAppSettings(appCfg) {
     theme: appCfg.default_theme || 'light',
     style: appCfg.default_style || 'navy',
     fontSize: appCfg.default_font_size || 'md',
+    fontFamily: appCfg.default_font_family || 'kantumruy-pro',
     menuType: appCfg.default_menu_type || 'expanded',
     tableLayout: appCfg.default_table_layout || 'classic',
   };

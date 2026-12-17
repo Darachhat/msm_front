@@ -14,11 +14,12 @@ import {
   PanelTop,
   Sun,
   Table2,
+  Type,
   X,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLang } from '@/app/LangContext';
-import { STYLE_THEMES, usePreferences } from '@/app/PreferencesContext';
+import { FONT_FAMILIES, STYLE_THEMES, usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 import { LANGS } from '@/components/brand/Flags';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -129,7 +130,20 @@ export default function PreferencesDrawer({ open, onClose }) {
   const canEdit = user?.role?.id === 'SUPER_ADMIN';
   const toast = useToast();
   const { lang, setLang, tr } = useLang();
-  const { theme, setTheme, style, setStyle, fontSize, setFontSize, menuType, setMenuType, tableLayout, setTableLayout } = usePreferences();
+  const {
+    theme,
+    setTheme,
+    style,
+    setStyle,
+    fontSize,
+    setFontSize,
+    fontFamily,
+    setFontFamily,
+    menuType,
+    setMenuType,
+    tableLayout,
+    setTableLayout,
+  } = usePreferences();
 
   const saveDefault = (localApply, apiPayload) => {
     localApply();
@@ -138,6 +152,7 @@ export default function PreferencesDrawer({ open, onClose }) {
 
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [styleExpanded, setStyleExpanded] = useState(false);
+  const [fontExpanded, setFontExpanded] = useState(false);
   const [hoveredFont, setHoveredFont] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(() => Boolean(document.fullscreenElement));
 
@@ -180,6 +195,7 @@ export default function PreferencesDrawer({ open, onClose }) {
 
   const currentLang = LANGS.find((l) => l.code === lang) || LANGS[0];
   const currentStyle = STYLE_THEMES.find((s) => s.id === style) || STYLE_THEMES[0];
+  const currentFont = FONT_FAMILIES.find((f) => f.id === fontFamily) || FONT_FAMILIES[1];
 
   const themeOptions = [
     { id: 'light', Icon: Sun, label: tr('ភ្លឺ', 'Light') },
@@ -404,6 +420,70 @@ export default function PreferencesDrawer({ open, onClose }) {
                   );
                 })}
               </div>
+            </div>
+
+            {/* 4b. Khmer font family (expandable selector with live preview) */}
+            <div>
+              <button
+                type="button"
+                onClick={() => setFontExpanded((s) => !s)}
+                aria-expanded={fontExpanded}
+                className={`flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition ${
+                  fontExpanded
+                    ? 'bg-slate-100/80 dark:bg-slate-800/70'
+                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                }`}
+              >
+                <div className="flex items-center gap-3 text-sm font-medium text-slate-700">
+                  <Type className="h-4.5 w-4.5 text-slate-500" />
+                  <span>{tr('ពុម្ពអក្សរខ្មែរ', 'Khmer font')}</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
+                  <span style={{ fontFamily: currentFont.css }}>{currentFont.name}</span>
+                  <ChevronDown className={`h-4 w-4 text-slate-400 transition ${fontExpanded ? 'rotate-180' : ''}`} />
+                </div>
+              </button>
+
+              {fontExpanded && (
+                <div className="grid grid-cols-1 gap-2 border-t border-slate-100 p-3.5 dark:border-slate-800">
+                  {FONT_FAMILIES.map((f) => {
+                    const active = fontFamily === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => saveDefault(() => setFontFamily(f.id), { default_font_family: f.id })}
+                        aria-pressed={active}
+                        className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition ${
+                          active
+                            ? 'border-[var(--app-primary)] bg-white shadow-xs dark:bg-slate-800'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{f.name}</span>
+                            {f.recommended && (
+                              <span className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#1D2971] dark:border-slate-600 dark:bg-slate-800 dark:text-sky-300">
+                                {tr('ណែនាំ', 'Recommended')}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1 text-base text-slate-800 dark:text-slate-200" style={{ fontFamily: f.css }}>
+                            សួស្តី! សូមស្វាគមន៍
+                          </div>
+                          <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{tr(f.descKm, f.descEn)}</div>
+                        </div>
+                        {active && (
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--app-primary)] text-white">
+                            <Check className="h-3 w-3 stroke-[3]" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* 5. Menu type */}

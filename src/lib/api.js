@@ -81,12 +81,62 @@ api.interceptors.response.use(
 // FastAPI validation errors: data = [{ loc: ['body', 'items', 0, 'quantity'], msg }]
 const validationList = (err) => (err?.response?.status === 422 && Array.isArray(err.response.data?.data) ? err.response.data.data : null);
 
+const isKmLang = () => {
+  try {
+    return localStorage.getItem('medstock_lang') !== 'en';
+  } catch {
+    return true;
+  }
+};
+
+const API_ERROR_KM = [
+  [/^Too many login attempts\. Please try again in (\d+) seconds\.?$/i, (_, s) => `ព្យាយាមចូលប្រព័ន្ធច្រើនដងពេក។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេល ${s} វិនាទី។`],
+  [/^Invalid username or password/i, () => 'ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។'],
+  [/^Incorrect current password/i, () => 'ពាក្យសម្ងាត់បច្ចុប្បន្នមិនត្រឹមត្រូវ។'],
+  [/^Account is inactive|User not found or inactive/i, () => 'គណនីនេះត្រូវបានបិទដំណើរការ ឬមិនមានក្នុងប្រព័ន្ធ។'],
+  [/^Access denied|Permission denied|Insufficient permissions|Not enough permissions|Required role/i, () => 'អ្នកមិនមានសិទ្ធិអនុវត្តសកម្មភាពនេះទេ។'],
+  [/^Cannot record usage for a discharged patient/i, () => 'មិនអាចកត់ត្រាការប្រើប្រាស់ឱសថសម្រាប់អ្នកជំងឺដែលបានចេញពីមន្ទីរពេទ្យទេ។ សូមចូលសម្រាកព្យាបាលម្តងទៀតជាមុនសិន។'],
+  [/^Cannot delete patient.*usage/i, () => 'មិនអាចលុបអ្នកជំងឺដែលមានប្រវត្តិប្រើប្រាស់ឱសថទេ។ សូមលុបប្រវត្តិប្រើប្រាស់ជាមុនសិន។'],
+  [/^Doctor name is required when dispensing narcotic/i, () => 'ត្រូវតែបញ្ចូលឈ្មោះគ្រូពេទ្យ នៅពេលប្រើឱសថមានសារធាតុញៀន។'],
+  [/^Medicine with the same name, category, form, and dosage already exists/i, () => 'ឱសថដែលមានឈ្មោះ ប្រភេទ ទម្រង់ និងកំរិតដូចគ្នា មានរួចហើយ។'],
+  [/^Medicine code already exists/i, () => 'លេខកូដឱសថនេះមានរួចហើយ។'],
+  [/^Username already exists/i, () => 'ឈ្មោះអ្នកប្រើនេះមានរួចហើយ។'],
+  [/^Patient not found/i, () => 'រកមិនឃើញព័ត៌មានអ្នកជំងឺទេ។'],
+  [/^Medicine not found/i, () => 'រកមិនឃើញព័ត៌មានឱសថទេ។'],
+  [/^Shift not found or inactive/i, () => 'វេនធ្វើការមិនត្រឹមត្រូវ ឬត្រូវបានបិទ។'],
+  [/^Storage account code already exists/i, () => 'លេខកូដគណនីផ្ទុកឯកសារនេះមានរួចហើយ។'],
+  [/^Cloudflare R2 credentials are not configured/i, () => 'មិនទាន់បានកំណត់គណនី Cloudflare R2 នៅក្នុងប្រព័ន្ធទេ។'],
+  [/^Unsupported image type/i, () => 'ប្រភេទរូបភាពមិនត្រូវបានគាំទ្រទេ (អនុញ្ញាត PNG, JPEG, WEBP, SVG)។'],
+  [/^Image must be non-empty and at most 5 MB/i, () => 'រូបភាពត្រូវតែមានទំហំមិនលើសពី 5 MB។'],
+  [/^Invalid or missing CSRF token/i, () => 'សម័យប្រើប្រាស់ផុតកំណត់ សូមផ្ទុកទំព័រឡើងវិញ។'],
+];
+
+function localizeError(msg) {
+  if (!msg || !isKmLang()) return msg;
+  const text = String(msg).trim();
+  for (const [re, toKm] of API_ERROR_KM) {
+    const match = text.match(re);
+    if (match) return toKm(...match);
+  }
+  return text;
+}
+
 /** A message to show the user for a failed request. */
 export const errMsg = (e) => {
+  const km = isKmLang();
   const list = validationList(e);
-  if (list?.length) return list[0].msg?.replace(/^Value error, /, '') || 'Invalid input';
-  if (!e?.response) return e?.message === 'Network Error' ? 'Cannot reach the server. Check the connection and try again.' : e?.message || 'Something went wrong';
-  return e.response.data?.message || e.message || 'Something went wrong';
+  if (list?.length) {
+    const raw = list[0].msg?.replace(/^Value error, /, '');
+    return raw ? localizeError(raw) : km ? 'ទិន្នន័យបញ្ចូលមិនត្រឹមត្រូវ' : 'Invalid input';
+  }
+  if (!e?.response) {
+    if (e?.message === 'Network Error') {
+      return km ? 'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្តងទៀត។' : 'Cannot reach the server. Check the connection and try again.';
+    }
+    return localizeError(e?.message) || (km ? 'មានបញ្ហាមួយបានកើតឡើង' : 'Something went wrong');
+  }
+  const serverMsg = e.response.data?.message || e.response.data?.detail || e.message;
+  return localizeError(serverMsg) || (km ? 'មានបញ្ហាមួយបានកើតឡើង' : 'Something went wrong');
 };
 
 /** Field errors from a 422 response, keyed by backend field path ("items.0.quantity"). */

@@ -96,12 +96,59 @@ export const STYLE_THEMES = [
   },
 ];
 
+export const FONT_FAMILIES = [
+  {
+    id: 'noto-sans-khmer',
+    name: 'Noto Sans Khmer',
+    descKm: 'ទំនើប ស្អាត និងវិជ្ជាជីវៈ (ណែនាំ)',
+    descEn: 'Modern, clean, professional',
+    recommended: true,
+    css: "'Noto Sans Khmer', sans-serif",
+  },
+  {
+    id: 'kantumruy-pro',
+    name: 'Kantumruy Pro',
+    descKm: 'ទំនើប និងស្រស់ស្អាត សាកសមសម្រាប់ផ្ទាំងគ្រប់គ្រង',
+    descEn: 'Modern & elegant for UI and dashboards',
+    css: "'Kantumruy Pro', sans-serif",
+  },
+  {
+    id: 'battambang',
+    name: 'Battambang',
+    descKm: 'ងាយស្រួលអាន សាកសមសម្រាប់ឯកសារ និងគេហទំព័រ',
+    descEn: 'Readable & friendly for documents',
+    css: "'Battambang', sans-serif",
+  },
+  {
+    id: 'hanuman',
+    name: 'Hanuman',
+    descKm: 'រចនាប័ទ្មបុរាណផ្លូវការ សាកសមសម្រាប់ឯកសារផ្លូវការ',
+    descEn: 'Traditional serif for formal documents',
+    css: "'Hanuman', serif",
+  },
+  {
+    id: 'koulen',
+    name: 'Koulen',
+    descKm: 'អក្សរដិតធំ សាកសមសម្រាប់ចំណងជើង',
+    descEn: 'Bold display style for headings',
+    css: "'Koulen', sans-serif",
+  },
+  {
+    id: 'noto-serif-khmer',
+    name: 'Noto Serif Khmer',
+    descKm: 'រចនាប័ទ្ម Serif ស្រស់ស្អាត និងផ្លូវការ',
+    descEn: 'Elegant serif for formal content',
+    css: "'Noto Serif Khmer', serif",
+  },
+];
+
 const MENU_VERSION = 3;
 
 const DEFAULTS = {
   theme: 'light', // 'light' | 'system' | 'dark'
   style: 'navy',
   fontSize: 'md', // 'xs' (13px) | 'sm' (16px) | 'md' (20px) | 'lg' (24px)
+  fontFamily: 'kantumruy-pro',
   menuType: 'expanded', // 'compact' | 'expanded' | 'top'
   tableLayout: 'classic', // 'classic' | 'compact'
   menuVersion: MENU_VERSION,
@@ -110,6 +157,7 @@ const DEFAULTS = {
 const VALID_THEMES = new Set(['light', 'system', 'dark']);
 const VALID_STYLES = new Set(STYLE_THEMES.map((s) => s.id));
 const VALID_FONT_SIZES = new Set(['xs', 'sm', 'md', 'lg']);
+const VALID_FONT_FAMILIES = new Set(FONT_FAMILIES.map((f) => f.id));
 const VALID_MENU_TYPES = new Set(['compact', 'expanded', 'top']);
 const VALID_TABLE_LAYOUTS = new Set(['compact', 'classic']);
 
@@ -124,6 +172,7 @@ function readPrefs() {
       theme: VALID_THEMES.has(parsed?.theme) ? parsed.theme : DEFAULTS.theme,
       style: VALID_STYLES.has(parsed?.style) ? parsed.style : DEFAULTS.style,
       fontSize: migrated && VALID_FONT_SIZES.has(parsed?.fontSize) ? parsed.fontSize : DEFAULTS.fontSize,
+      fontFamily: VALID_FONT_FAMILIES.has(parsed?.fontFamily) ? parsed.fontFamily : DEFAULTS.fontFamily,
       menuType: migrated && VALID_MENU_TYPES.has(parsed?.menuType) ? parsed.menuType : DEFAULTS.menuType,
       tableLayout: VALID_TABLE_LAYOUTS.has(parsed?.tableLayout) ? parsed.tableLayout : DEFAULTS.tableLayout,
       menuVersion: MENU_VERSION,
@@ -167,6 +216,7 @@ export function PreferencesProvider({ children }) {
           theme: VALID_THEMES.has(d.theme) ? d.theme : prev.theme,
           style: VALID_STYLES.has(d.style) ? d.style : prev.style,
           fontSize: VALID_FONT_SIZES.has(d.fontSize) ? d.fontSize : prev.fontSize,
+          fontFamily: VALID_FONT_FAMILIES.has(d.fontFamily) ? d.fontFamily : prev.fontFamily,
           menuType: VALID_MENU_TYPES.has(d.menuType) ? d.menuType : prev.menuType,
           tableLayout: VALID_TABLE_LAYOUTS.has(d.tableLayout) ? d.tableLayout : prev.tableLayout,
           menuVersion: MENU_VERSION,
@@ -187,8 +237,11 @@ export function PreferencesProvider({ children }) {
     const root = document.documentElement;
     root.dataset.style = prefs.style;
     root.dataset.fontSize = prefs.fontSize;
+    root.dataset.fontFamily = prefs.fontFamily;
     root.dataset.menuType = prefs.menuType;
     root.dataset.tableLayout = prefs.tableLayout;
+    const fontMeta = FONT_FAMILIES.find((f) => f.id === prefs.fontFamily) || FONT_FAMILIES[1];
+    root.style.setProperty('--font-sans', fontMeta.css);
 
     const applyTheme = () => {
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -213,6 +266,7 @@ export function PreferencesProvider({ children }) {
       setTheme: (v) => updatePref('theme', v),
       setStyle: (v) => updatePref('style', v),
       setFontSize: (v) => updatePref('fontSize', v),
+      setFontFamily: (v) => updatePref('fontFamily', v),
       setMenuType: (v) => updatePref('menuType', v),
       setTableLayout: (v) => updatePref('tableLayout', v),
     }),
