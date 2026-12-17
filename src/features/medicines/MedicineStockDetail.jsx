@@ -23,11 +23,12 @@ export function ExpiryBadge({ date, warnDays = 90 }) {
 }
 
 /** Batches + movement history of one medicine, with edit / delete / add stock / write-off. */
-export default function MedicineStockDetail({ medicine, onClose, onChanged, onAddStock, onEdit, onDelete }) {
+export default function MedicineStockDetail({ medicine, stockScope = 'DAILY', onClose, onChanged, onAddStock, onEdit, onDelete }) {
   const { tr } = useLang();
   const { can } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
+  const scope = (stockScope || 'DAILY').toUpperCase();
   const [tab, setTab] = useState('batches');
   const [batches, setBatches] = useState([]);
   const [moves, setMoves] = useState([]);
@@ -40,8 +41,8 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
     setLoading(true);
     try {
       const [b, m] = await Promise.all([
-        stock.batches({ medicine: medicine._id, limit: 500 }),
-        stock.movements({ medicine: medicine._id, limit: 200 }),
+        stock.batches({ medicine: medicine._id, stockScope: scope, limit: 500 }),
+        stock.movements({ medicine: medicine._id, stockScope: scope, limit: 200 }),
       ]);
       setBatches(b.items);
       setMoves(m);
@@ -50,7 +51,7 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
     } finally {
       setLoading(false);
     }
-  }, [medicine, toast]);
+  }, [medicine, scope, toast]);
   useEffect(() => {
     setTab('batches');
     load();
@@ -119,6 +120,9 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
               <span className="h-2 w-2 rounded-xs" style={{ backgroundColor: categoryColor(medicine.category) }} />
               {tr(...categoryLabelPair(medicine.category))}
             </span>
+            <Badge color={scope === 'WEEKLY' ? 'blue' : 'slate'}>
+              {scope === 'WEEKLY' ? tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') : tr('ស្តុកប្រចាំថ្ងៃ', 'Daily stock')}
+            </Badge>
             {statusBadge}
             {!medicine.isActive && <Badge>{tr('បានបិទ', 'Inactive')}</Badge>}
           </div>
@@ -252,19 +256,23 @@ export default function MedicineStockDetail({ medicine, onClose, onChanged, onAd
               </tr>
             </thead>
             <tbody>
-              {moves.map((m) => (
-                <tr key={m._id}>
-                  <td className="text-xs whitespace-nowrap tabular-nums">{fmtDateTime(m.date)}</td>
-                  <td>
-                    <Badge color={m.kind === 'IN' ? 'green' : m.kind === 'USAGE' ? 'blue' : 'amber'}>{tr(...OUT_TYPE_LABELS[m.kind])}</Badge>
-                  </td>
-                  <td className={`text-right font-semibold tabular-nums ${m.quantity > 0 ? 'text-emerald-700' : 'text-slate-700'}`}>
-                    {m.quantity > 0 ? `+${m.quantity}` : m.quantity}
-                  </td>
-                  <td>{m.detail}</td>
-                  <td className="text-xs text-slate-500">{m.by}</td>
-                </tr>
-              ))}
+              {moves.map((m) => {
+                const isIn = m.kind === 'IN';
+                const absQty = Math.abs(m.quantity);
+                return (
+                  <tr key={m._id}>
+                    <td className="text-xs whitespace-nowrap tabular-nums">{fmtDateTime(m.date)}</td>
+                    <td>
+                      <Badge color={isIn ? 'green' : m.kind === 'USAGE' ? 'blue' : 'amber'}>{tr(...(OUT_TYPE_LABELS[m.kind] || [m.kind, m.kind]))}</Badge>
+                    </td>
+                    <td className={`text-right font-semibold tabular-nums ${isIn ? 'text-emerald-700' : 'text-rose-600'}`}>
+                      {isIn ? `+${absQty}` : `-${absQty}`}
+                    </td>
+                    <td>{m.detail}</td>
+                    <td className="text-xs text-slate-500">{m.by}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

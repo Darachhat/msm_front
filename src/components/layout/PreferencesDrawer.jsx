@@ -23,8 +23,8 @@ import { LANGS } from '@/components/brand/Flags';
 
 const FONT_SIZES = [
   { id: 'xs', km: 'តូច (13px)', en: 'Small (13px)', cls: 'text-[11px] font-normal' },
-  { id: 'sm', km: 'ធម្មតា (16px)', en: 'Default (16px)', cls: 'text-[13px] font-medium' },
-  { id: 'md', km: 'ធំ (20px)', en: 'Large (20px)', cls: 'text-[15px] font-semibold' },
+  { id: 'sm', km: 'មធ្យម (16px)', en: 'Medium (16px)', cls: 'text-[13px] font-medium' },
+  { id: 'md', km: 'លំនាំដើម (20px)', en: 'Default (20px)', cls: 'text-[15px] font-semibold' },
   { id: 'lg', km: 'ធំបំផុត (24px)', en: 'Extra Large (24px)', cls: 'text-[17px] font-bold' },
 ];
 

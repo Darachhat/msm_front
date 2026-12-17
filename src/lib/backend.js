@@ -296,6 +296,7 @@ const mapVisit = (v) => ({
 const mapBatch = (b) => ({
   _id: b.id,
   medicine: { _id: b.medicine_id, name: b.medicine_name, form: formName(b.form_code), strength: text(b.dosage), category: uiCategory(b) },
+  stockScope: b.stock_scope || 'DAILY',
   quantity: num(b.total_qty),
   remaining: num(b.remaining_qty),
   receivedDate: b.input_date,
@@ -543,10 +544,17 @@ const medicineBody = (f) => {
 
 export const medicines = {
   /** `active`: undefined/'true' = active only, 'false' = inactive only, 'all' = both. */
-  async list({ categories, withStock = false, active, search } = {}) {
+  async list({ categories, withStock = false, active, search, stockScope } = {}) {
     const status = active === 'all' ? 'ALL' : active === 'false' || active === false ? 'INACTIVE' : 'ACTIVE';
     const res = await api.get('/medicines', {
-      params: clean({ tabs: tabsParam(categories), with_stock: withStock || undefined, status_code: status, search, limit: 1000 }),
+      params: clean({
+        tabs: tabsParam(categories),
+        with_stock: withStock || undefined,
+        stock_scope: stockScope || undefined,
+        status_code: status,
+        search,
+        limit: 1000,
+      }),
     });
     return data(res).map(mapMedicine);
   },
@@ -568,20 +576,23 @@ export const medicines = {
 const AVAILABILITY = { available: 'AVAILABLE', expiring: 'EXPIRING', expired: 'EXPIRED' };
 
 export const stock = {
-  async batches({ medicine, status, days, page = 1, limit = 50 } = {}) {
+  async batches({ medicine, status, days, stockScope, page = 1, limit = 50 } = {}) {
     const res = await api.get('/stock/batches', {
       params: clean({
         medicine_id: medicine,
         availability: AVAILABILITY[status],
         expiring_within_days: status === 'expiring' ? days || 90 : undefined,
+        stock_scope: stockScope || undefined,
         ...pageParams({ page, limit }),
       }),
     });
     return paged(res, { page, limit }, mapBatch);
   },
-  async receive(lines) {
+  async receive(lines, stockScope = 'DAILY') {
+    const scope = (stockScope || 'DAILY').toUpperCase();
     const res = await api.post('/stock/batches/bulk', {
       department_code: ref.departmentCode,
+      stock_scope: scope,
       items: lines.map((l) =>
         clean({
           medicine_id: l.medicine,
@@ -591,6 +602,8 @@ export const stock = {
           batch_no: blankToNull(l.batchNo),
           source: blankToNull(l.source),
           note: blankToNull(l.note),
+          stock_scope: (l.stockScope || scope).toUpperCase(),
+          is_borrowed: l.isBorrowed ? true : undefined,
         }),
       ),
     });
@@ -611,17 +624,22 @@ export const stock = {
   writeOff: ({ batch, quantity, type, date, note }) =>
     api.post('/stock/writeoff', clean({ batch_id: batch, quantity, movement_type: type || 'EXPIRED', movement_date: date || undefined, note: blankToNull(note) })),
   removeWriteOff: (id) => api.delete(`/stock/writeoff/${id}`),
-  async movements({ medicine, limit = 100 }) {
-    const res = await api.get('/stock/movements', { params: { medicine_id: medicine, limit } });
+  async movements({ medicine, stockScope, limit = 100 }) {
+    const res = await api.get('/stock/movements', { params: clean({ medicine_id: medicine, stock_scope: stockScope || undefined, limit }) });
     return data(res).map((m) => ({
       _id: m.id,
       kind: m.movement_type,
+      stockScope: m.stock_scope || 'DAILY',
       date: utc(m.movement_date),
       quantity: num(m.quantity),
       detail:
         m.movement_type === 'IN'
           ? [m.batch_no && `Batch ${m.batch_no}`, m.batch_source].filter(Boolean).join(' · ')
-          : m.patient_name || m.note || (m.batch_no ? `Batch ${m.batch_no}` : ''),
+          : m.movement_type === 'TRANSFER_OUT'
+            ? m.batch_no
+              ? `Batch ${m.batch_no}`
+              : ''
+            : m.patient_name || m.note || (m.batch_no ? `Batch ${m.batch_no}` : ''),
       by: m.created_by_name || m.created_by || '',
       createdAt: utc(m.created_datetime),
     }));
@@ -713,8 +731,12 @@ export const notifications = {
 // ------------------------------------------------------------------ reports
 
 export const reports = {
-  async stockSummary({ from, to, categories }) {
-    const d = data(await api.get('/reports/data/stock-summary', { params: clean({ start_date: from, end_date: to, tabs: tabsParam(categories) }) }));
+  async stockSummary({ from, to, categories, stockScope }) {
+    const d = data(
+      await api.get('/reports/data/stock-summary', {
+        params: clean({ start_date: from, end_date: to, tabs: tabsParam(categories), stock_scope: stockScope || undefined }),
+      }),
+    );
     const rows = d.rows.map((r) => ({
       medicine: reportMedicine(r.medicine),
       isActive: r.medicine.status_code === 'ACTIVE',

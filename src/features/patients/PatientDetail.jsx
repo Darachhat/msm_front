@@ -214,7 +214,6 @@ export default function PatientDetail() {
                           <Badge color={CAT_BADGE[u.medicine?.category] || 'slate'}>{tr(...categoryLabelPair(u.medicine?.category))}</Badge>
                           <span className="truncate">{medLabel(u.medicine)}</span>
                           {u.shift && <Badge color="slate">{u.shift === 'DAY' ? tr('ថ្ងៃ', 'Day') : tr(...shiftLabelPair(u.shift))}</Badge>}
-                          {u.isAutoAssigned && <Badge color={u.autoConfirmed ? 'green' : 'violet'}>{tr('ស្វ័យប្រវត្តិ', 'Auto')}</Badge>}
                           {u.doctor && <span className="truncate text-xs text-slate-500">· {u.doctor}</span>}
                           {(paymentMethod(u.payment) || PAYMENT_LABELS[u.payment]) && (
                             <span className="truncate text-xs text-slate-500">

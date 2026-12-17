@@ -1,6 +1,6 @@
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, FileSpreadsheet, Plus, Printer, RotateCcw, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileSpreadsheet, Plus, Printer, RotateCcw, Search } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryColor, categoryLabelPair, medicineCategories, notifyActivity, paymentMethod, paymentMethods, reportTypeConfig, shiftLabelPair, shifts, usage as usageApi } from '@/lib/backend';
 import { medLabel, PeriodPicker } from '@/components/pickers';
@@ -47,16 +47,12 @@ export default function Usage() {
   const [formOpen, setFormOpen] = useState(false);
   const [formPatient, setFormPatient] = useState(null);
   const [editingItem, setEditingItem] = useState(null);
-  const [autoStatus, setAutoStatus] = useState({ pending_review_count: 0, unconfirmed: [] });
-  const [skippedAuto, setSkippedAuto] = useState([]);
-  const [confirmingAuto, setConfirmingAuto] = useState(false);
   const [exportRows, setExportRows] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState(() => new Set());
   const { tableLayout } = usePreferences();
   const isClassic = tableLayout === 'classic';
   const printTableRef = useRef(null);
-  const autoCheckedDateRef = useRef('');
 
   const range = useMemo(() => periodRange(pp.period, pp.date), [pp]);
 
@@ -77,79 +73,6 @@ export default function Usage() {
       .finally(() => setLoading(false));
   }, [range, category, shift, payment, page, toast]);
   useEffect(load, [load]);
-
-  const refreshAutoStatus = useCallback(() => {
-    usageApi
-      .autoAssignStatus(todayStr())
-      .then(setAutoStatus)
-      .catch(() => {});
-  }, []);
-
-  // On a new day (when viewing today), auto-assign yesterday's usage for active non-discharged patients
-  useEffect(() => {
-    const today = todayStr();
-    if (pp.period !== 'daily' || pp.date !== today) return;
-    if (autoCheckedDateRef.current === today) {
-      refreshAutoStatus();
-      return;
-    }
-    autoCheckedDateRef.current = today;
-    if (!can('usage', 'create')) {
-      refreshAutoStatus();
-      return;
-    }
-    usageApi
-      .autoAssign(today)
-      .then((res) => {
-        setAutoStatus({
-          pending_review_count: res.pending_review_count || 0,
-          unconfirmed: res.unconfirmed || [],
-        });
-        setSkippedAuto(res.skipped || []);
-        if (res.skipped?.length > 0) notifyActivity();
-        if (res.created_count > 0) {
-          toast(
-            tr(
-              `បានកត់ត្រាការប្រើប្រាស់ស្វ័យប្រវត្តិពីថ្ងៃម្សិលមិញសម្រាប់អ្នកជំងឺ ${res.patient_count} នាក់`,
-              `Auto-assigned yesterday's usage for ${res.patient_count} active patient(s)`,
-            ),
-          );
-          notifyActivity();
-          load();
-        }
-      })
-      .catch(() => refreshAutoStatus());
-  }, [pp.period, pp.date, can, load, refreshAutoStatus, toast, tr]);
-
-  const handleConfirmAllAuto = async () => {
-    setConfirmingAuto(true);
-    try {
-      await usageApi.confirmAutoAssigned({ confirmAll: true, targetDate: todayStr() });
-      toast(tr('បានបញ្ជាក់ការប្រើប្រាស់ស្វ័យប្រវត្តិ', 'Confirmed auto-assigned usage'));
-      notifyActivity();
-      refreshAutoStatus();
-      load();
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setConfirmingAuto(false);
-    }
-  };
-
-  const handleConfirmOneAuto = async (dispensingId) => {
-    setConfirmingAuto(true);
-    try {
-      await usageApi.confirmAutoAssigned({ dispensingIds: [dispensingId] });
-      toast(tr('បានបញ្ជាក់', 'Confirmed'));
-      notifyActivity();
-      refreshAutoStatus();
-      load();
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setConfirmingAuto(false);
-    }
-  };
 
   const shiftText = (code) => {
     if (!code) return '';
@@ -230,7 +153,6 @@ export default function Usage() {
       await usageApi.remove(u._id);
       toast(tr('បានលុប', 'Deleted'));
       notifyActivity();
-      refreshAutoStatus();
       load();
     } catch (e) {
       toast.error(errMsg(e));
@@ -275,7 +197,6 @@ export default function Usage() {
           shifts: [],
           payments: [],
           doctors: [],
-          hasUnconfirmedAuto: false,
           items: [],
         };
         map.set(key, g);
@@ -284,7 +205,6 @@ export default function Usage() {
       if (u.shift && !g.shifts.includes(u.shift)) g.shifts.push(u.shift);
       if (u.payment && !g.payments.includes(u.payment)) g.payments.push(u.payment);
       if (u.doctor && !g.doctors.includes(u.doctor)) g.doctors.push(u.doctor);
-      if (u.isAutoAssigned && !u.autoConfirmed) g.hasUnconfirmedAuto = true;
       g.items.push(u);
     }
     return Array.from(map.values());
@@ -361,98 +281,6 @@ export default function Usage() {
             </div>
           }
         />
-
-        {/* Out-of-stock skipped warning */}
-        {skippedAuto.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm">
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-amber-600" />
-              <div>
-                <div className="font-semibold text-amber-950">
-                  {tr(
-                    `រំលងការកត់ត្រាស្វ័យប្រវត្តិ ${skippedAuto.length} មុខ ដោយសារឱសថអស់ស្តុក / មិនគ្រប់គ្រាន់`,
-                    `Auto-assign skipped ${skippedAuto.length} item(s) due to insufficient/out-of-stock medicine`,
-                  )}
-                </div>
-                <div className="mt-0.5 text-xs text-amber-800">
-                  {skippedAuto
-                    .slice(0, 5)
-                    .map((s) => `${s.patient_name}: ${s.medicine_name}`)
-                    .join(' · ')}
-                  {skippedAuto.length > 5 ? ` (+${skippedAuto.length - 5})` : ''}
-                </div>
-              </div>
-            </div>
-            <Link to="/medicines?status=OUT" className="btn-secondary shrink-0">
-              {tr('ពិនិត្យស្តុកឱសថ', 'Check medicine stock')}
-            </Link>
-          </div>
-        )}
-
-        {/* Auto-assigned review prompt */}
-        {autoStatus.pending_review_count > 0 && (
-          <div className="card overflow-hidden border-l-4 border-l-[#1D2971]">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-              <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-[#1D2971]">
-                  <ClipboardCheck className="h-4.5 w-4.5" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
-                    <span>
-                      {tr(
-                        'មានការកត់ត្រាស្វ័យប្រវត្តិពីថ្ងៃម្សិលមិញ',
-                        'Auto-assigned from yesterday',
-                      )}
-                    </span>
-                    <span className="inline-flex items-center rounded-md border border-brand-200/80 bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-[#1D2971] tabular-nums">
-                      {tr(`${autoStatus.pending_review_count} កំណត់ត្រា`, `${autoStatus.pending_review_count} record(s)`)}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 text-xs text-slate-500">
-                    {tr(
-                      'តើអ្នកជំងឺមានការផ្លាស់ប្តូរឱសថឬទេ? ចុចលើឈ្មោះអ្នកជំងឺដើម្បីពិនិត្យ ឬចុច ✓ ដើម្បីបញ្ជាក់។',
-                      'Did any patient change medicine? Click a patient name to review, or ✓ to confirm unchanged.',
-                    )}
-                  </div>
-                </div>
-              </div>
-              {can('usage', 'update') && (
-                <button type="button" className="btn-primary shrink-0" disabled={confirmingAuto} onClick={handleConfirmAllAuto}>
-                  <CheckCircle2 className="h-4 w-4" /> {tr('បញ្ជាក់ថាត្រឹមត្រូវទាំងអស់', 'Confirm all unchanged')}
-                </button>
-              )}
-            </div>
-            {autoStatus.unconfirmed?.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-2.5">
-                <span className="text-xs font-medium text-slate-500">{tr('រង់ចាំពិនិត្យ៖', 'Pending review:')}</span>
-                {autoStatus.unconfirmed.map((u) => (
-                  <div key={u.dispensing_id} className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white text-xs shadow-2xs">
-                    <button
-                      type="button"
-                      onClick={() => setSearch(u.patient_name)}
-                      className="px-2.5 py-1 font-medium text-slate-700 transition hover:bg-slate-50 hover:text-[#1D2971]"
-                      title={tr('ស្វែងរកអ្នកជំងឺនេះ', 'Filter to this patient')}
-                    >
-                      {u.patient_name}
-                    </button>
-                    {can('usage', 'update') && (
-                      <button
-                        type="button"
-                        disabled={confirmingAuto}
-                        onClick={() => handleConfirmOneAuto(u.dispensing_id)}
-                        className="border-l border-slate-200 px-2 py-1 text-emerald-600 transition hover:bg-emerald-50"
-                        title={tr('បញ្ជាក់', 'Confirm')}
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
         <div className="card">
           {/* Filters */}
@@ -587,7 +415,7 @@ export default function Usage() {
                           <Fragment key={g.key}>
                             <tr
                               onClick={() => (isMulti ? toggleExpand(g.key) : setEditingItem(single))}
-                              className={`cursor-pointer ${g.hasUnconfirmedAuto ? 'bg-violet-50/35' : ''}`}
+                              className="cursor-pointer"
                             >
                               <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
                               <td className="whitespace-nowrap">
@@ -674,15 +502,6 @@ export default function Usage() {
                                     <td className="whitespace-nowrap text-sm font-medium text-slate-900">
                                       {medLabel(u.medicine)}{' '}
                                       {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
-                                      {u.isAutoAssigned && (
-                                        <span
-                                          className={`ml-2 inline-flex items-center text-[11px] font-medium ${
-                                            u.autoConfirmed ? PILL.green : PILL.violet
-                                          }`}
-                                        >
-                                          {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
-                                        </span>
-                                      )}
                                     </td>
                                     <td className="whitespace-nowrap text-xs text-slate-600">{tr(...categoryLabelPair(u.medicine?.category))}</td>
                                     <td className="text-right text-sm font-semibold text-[#1D2971] tabular-nums">{u.quantity}</td>
@@ -717,7 +536,7 @@ export default function Usage() {
                       <Fragment key={g.key}>
                         <tr
                           onClick={() => (isMulti ? toggleExpand(g.key) : setEditingItem(single))}
-                          className={`cursor-pointer ${g.hasUnconfirmedAuto ? 'bg-violet-50/35' : ''}`}
+                          className="cursor-pointer"
                         >
                           <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
                           <td className="whitespace-nowrap">
@@ -748,11 +567,6 @@ export default function Usage() {
                                   <span className="text-slate-700">
                                     {tr('សរុប', 'Total')} <span className="font-semibold tabular-nums">{totalQty}</span>
                                   </span>
-                                  {g.hasUnconfirmedAuto && (
-                                    <span className={`inline-flex items-center text-[11px] font-medium ${PILL.violet}`}>
-                                      {tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
-                                    </span>
-                                  )}
                                 </div>
                                 <div className="mt-0.5 text-xs text-slate-500">
                                   {previewItems}
@@ -767,18 +581,9 @@ export default function Usage() {
                                   {medLabel(single.medicine)}{' '}
                                   {single.medicine?.form && <span className="text-xs font-normal text-slate-500">{single.medicine.form}</span>}
                                 </div>
-                                {(singleSub || single.isAutoAssigned) && (
+                                {singleSub && (
                                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                                    {singleSub && <span>{singleSub}</span>}
-                                    {single.isAutoAssigned && (
-                                      <span
-                                        className={`inline-flex items-center text-[11px] font-medium ${
-                                          single.autoConfirmed ? PILL.green : PILL.violet
-                                        }`}
-                                      >
-                                        {single.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
-                                      </span>
-                                    )}
+                                    <span>{singleSub}</span>
                                   </div>
                                 )}
                               </>
@@ -838,7 +643,7 @@ export default function Usage() {
                                     {medLabel(u.medicine)}{' '}
                                     {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
                                   </div>
-                                  {(itemPm || medSub || u.isAutoAssigned) && (
+                                  {(itemPm || medSub) && (
                                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                                       {itemPm && (
                                         <span className={`inline-flex items-center font-medium ${PILL[itemPm.badge] || PILL.slate}`}>
@@ -847,15 +652,6 @@ export default function Usage() {
                                       )}
                                       {itemPm && medSub && <span>·</span>}
                                       {medSub && <span>{medSub}</span>}
-                                      {u.isAutoAssigned && (
-                                        <span
-                                          className={`inline-flex items-center text-[11px] font-medium ${
-                                            u.autoConfirmed ? PILL.green : PILL.violet
-                                          }`}
-                                        >
-                                          {u.autoConfirmed ? tr('ស្វ័យប្រវត្តិ · បានបញ្ជាក់', 'Auto · Confirmed') : tr('ស្វ័យប្រវត្តិ · រង់ចាំពិនិត្យ', 'Auto · Needs review')}
-                                        </span>
-                                      )}
                                     </div>
                                   )}
                                 </td>
@@ -886,11 +682,6 @@ export default function Usage() {
           canEdit={can('usage', 'update')}
           canDelete={can('usage', 'delete')}
           canAdd={can('usage', 'create')}
-          confirmingAuto={confirmingAuto}
-          onConfirmAuto={async (dispensingId) => {
-            await handleConfirmOneAuto(dispensingId);
-            setEditingItem(null);
-          }}
           onAddMedicine={(patient) => {
             setFormPatient(patient);
             setFormOpen(true);
@@ -902,7 +693,6 @@ export default function Usage() {
           }}
           onSaved={() => {
             notifyActivity();
-            refreshAutoStatus();
             load();
           }}
         />

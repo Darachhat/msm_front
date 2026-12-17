@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLang } from '@/app/LangContext';
 
@@ -201,9 +201,10 @@ export default function Select({ value, onChange, options, placeholder, disabled
 
 /**
  * Free-text input with a styled suggestion list (replacement for <datalist>).
- * suggestions: string[]
+ * suggestions: Array<string | { value, label?, hint?, dot? }>
+ * openOnFocus: when false, only opens suggestions as the user types (useful for fields with autoFocus).
  */
-export function AutoComplete({ value, onChange, suggestions, className = '', ...rest }) {
+export function AutoComplete({ value, onChange, suggestions = [], className = '', openOnFocus = true, showToggle = true, ...rest }) {
   const { tr } = useLang();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -214,9 +215,31 @@ export function AutoComplete({ value, onChange, suggestions, className = '', ...
   const close = useCallback(() => setOpen(false), []);
   useClickOutside(open, [wrapRef, listRef], close);
 
+  const normalized = useMemo(
+    () =>
+      suggestions.map((s) =>
+        typeof s === 'string' ? { value: s, label: s } : { value: s.value, label: s.label ?? s.value, hint: s.hint, dot: s.dot },
+      ),
+    [suggestions],
+  );
+
   const q = (value || '').trim().toLowerCase();
-  const exact = suggestions.some((s) => s.toLowerCase() === q);
-  const items = (q && !exact ? suggestions.filter((s) => s.toLowerCase().includes(q)) : suggestions).map((s) => ({ value: s, label: s }));
+  const items = useMemo(() => {
+    if (!q) return openOnFocus ? normalized : [];
+    const exact = normalized.some((o) => o.label.toLowerCase() === q);
+    if (exact && openOnFocus) return normalized;
+    const matches = [];
+    for (const o of normalized) {
+      const lower = o.label.toLowerCase();
+      const idx = lower.indexOf(q);
+      if (idx === -1) continue;
+      const rank = idx === 0 ? 0 : /[\s\-/(]/.test(lower[idx - 1]) ? 1 : 2;
+      matches.push({ item: o, rank, lower });
+    }
+    if (!openOnFocus && matches.length === 1 && matches[0].lower === q) return [];
+    matches.sort((a, b) => a.rank - b.rank);
+    return matches.slice(0, 50).map((m) => m.item);
+  }, [normalized, q, openOnFocus]);
 
   useEffect(() => {
     if (open && active >= 0) scrollActiveIntoView(listRef, active);
@@ -229,10 +252,12 @@ export function AutoComplete({ value, onChange, suggestions, className = '', ...
 
   const onKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
+      if (!items.length) return;
       e.preventDefault();
       setOpen(true);
       setActive((a) => Math.min(a + 1, items.length - 1));
     } else if (e.key === 'ArrowUp') {
+      if (!items.length) return;
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === 'Enter' && open && active >= 0 && items[active]) {
@@ -251,34 +276,46 @@ export function AutoComplete({ value, onChange, suggestions, className = '', ...
       <div ref={wrapRef} className="relative">
         <input
           ref={inputRef}
-          className={`input pr-8 ${className}`}
+          className={`input ${showToggle ? 'pr-8' : ''} ${className}`}
           value={value}
           autoComplete="off"
-          onFocus={() => setOpen(true)}
-          onClick={() => setOpen(true)}
+          autoCorrect="off"
+          spellCheck={false}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open && items.length > 0}
+          onFocus={() => {
+            if (openOnFocus) setOpen(true);
+          }}
+          onClick={() => {
+            if (openOnFocus || q) setOpen(true);
+          }}
           onChange={(e) => {
-            onChange(e.target.value);
+            const next = e.target.value;
+            onChange(next);
             setActive(-1);
-            setOpen(true);
+            setOpen(openOnFocus ? true : next.trim().length > 0);
           }}
           onKeyDown={onKeyDown}
           {...rest}
         />
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={open ? tr('បិទ', 'Close') : tr('បើក', 'Open')}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (!open) inputRef.current?.focus();
-            setOpen(!open);
-          }}
-          className="absolute inset-y-0 right-0 flex w-9 cursor-pointer items-center justify-center rounded-r-lg text-slate-400 hover:text-slate-600"
-        >
-          <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-        </button>
+        {showToggle && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={open ? tr('បិទ', 'Close') : tr('បើក', 'Open')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!open) inputRef.current?.focus();
+              setOpen(!open);
+            }}
+            className="absolute inset-y-0 right-0 flex w-9 cursor-pointer items-center justify-center rounded-r-lg text-slate-400 hover:text-slate-600"
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+        )}
       </div>
       {open && items.length > 0 && (
         <MenuList style={style} listRef={listRef} items={items} activeIndex={active} selectedValue={value} onPick={pick} onHover={setActive} empty={tr('រកមិនឃើញ', 'No results')} />

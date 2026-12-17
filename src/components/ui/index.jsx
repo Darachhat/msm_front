@@ -308,11 +308,11 @@ export function TableLayoutToggle({ className = '' }) {
 
 export function StatCard({ icon: Icon, label, value, sub, tone = 'brand', onClick }) {
   const tones = {
-    brand: 'border border-slate-200 bg-white text-[#1D2971]',
-    amber: 'border border-slate-200 bg-white text-amber-700',
-    red: 'border border-slate-200 bg-white text-rose-700',
-    blue: 'border border-slate-200 bg-white text-sky-700',
-    violet: 'border border-slate-200 bg-white text-indigo-700',
+    brand: 'bg-[var(--app-primary,#1D2971)] text-white shadow-xs',
+    amber: 'bg-amber-500 text-white shadow-xs',
+    red: 'bg-rose-600 text-white shadow-xs',
+    blue: 'bg-sky-600 text-white shadow-xs',
+    violet: 'bg-indigo-600 text-white shadow-xs',
   };
   const Tag = onClick ? 'button' : 'div';
   return (

@@ -86,6 +86,7 @@ export const PAYMENT_LABELS = {
 
 export const OUT_TYPE_LABELS = {
   USAGE: ['ប្រើប្រាស់', 'Usage'],
+  TRANSFER_OUT: ['ផ្ទេរទៅស្តុកប្រចាំថ្ងៃ', 'To daily stock'],
   EXPIRED: ['ផុតកំណត់', 'Expired'],
   DAMAGED: ['ខូចខាត', 'Damaged'],
   ADJUSTMENT: ['កែតម្រូវ', 'Adjustment'],

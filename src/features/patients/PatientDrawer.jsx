@@ -23,7 +23,6 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onD
   const [usageItems, setUsageItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [editingUsage, setEditingUsage] = useState(null);
-  const [confirmingAuto, setConfirmingAuto] = useState(false);
 
   const loadDetails = useCallback(async () => {
     if (!patient?._id) return;
@@ -66,20 +65,6 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onD
       loadDetails();
     } catch (e) {
       toast.error(errMsg(e));
-    }
-  };
-
-  const confirmAutoUsage = async (dispensingId) => {
-    setConfirmingAuto(true);
-    try {
-      await usageApi.confirmAutoAssigned({ dispensingIds: [dispensingId] });
-      toast(tr('បានបញ្ជាក់', 'Confirmed'));
-      notifyActivity();
-      loadDetails();
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setConfirmingAuto(false);
     }
   };
 
@@ -328,11 +313,6 @@ export default function PatientDrawer({ patient, onClose, onEdit, onReadmit, onD
       item={editingUsage}
       canEdit={can('usage', 'update')}
       canDelete={can('usage', 'delete')}
-      confirmingAuto={confirmingAuto}
-      onConfirmAuto={async (dispensingId) => {
-        await confirmAutoUsage(dispensingId);
-        setEditingUsage(null);
-      }}
       onClose={() => setEditingUsage(null)}
       onRemove={async (u) => {
         setEditingUsage(null);

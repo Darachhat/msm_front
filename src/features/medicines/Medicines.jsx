@@ -1,11 +1,11 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Plus, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, PackagePlus, Plus, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { categoryColor, categoryDefaultForm, medicineCategories, medicineForms, medicines as medicinesApi, notifyActivity, stock } from '@/lib/backend';
-import { Badge, DateInput, Empty, Field, Loading, Modal, PageHeader, Pagination, TableLayoutToggle, Tabs, usePaged } from '@/components/ui';
+import { Badge, Empty, Field, Loading, Modal, PageHeader, Pagination, TableLayoutToggle, Tabs, usePaged } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
-import Select from '@/components/ui/Select';
+import Select, { AutoComplete } from '@/components/ui/Select';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
@@ -30,6 +30,7 @@ export default function Medicines() {
   const catCodes = useMemo(() => (cats.length ? cats.map((c) => c.code) : ['INJECTION', 'TABLET', 'NARCOTIC']), [cats]);
   const category = catCodes.includes(params.category?.toUpperCase()) ? params.category.toUpperCase() : catCodes[0];
   const status = searchParams.get('status') || '';
+  const stockScope = (searchParams.get('scope') || 'daily').toUpperCase() === 'WEEKLY' ? 'WEEKLY' : 'DAILY';
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -38,18 +39,34 @@ export default function Medicines() {
   const [editing, setEditing] = useState(null);
   const [detail, setDetail] = useState(null);
   const [stockIn, setStockIn] = useState(null); // { medicineId?, category? }
+  const [quickAdd, setQuickAdd] = useState(null); // { id, qty }
+  const [quickBusy, setQuickBusy] = useState(false);
+
+  const buildQuery = (overrides = {}) => {
+    const next = {};
+    const nextScope = overrides.scope !== undefined ? overrides.scope : stockScope.toLowerCase();
+    const nextStatus = overrides.status !== undefined ? overrides.status : status;
+    if (nextScope === 'weekly') next.scope = 'weekly';
+    if (nextStatus) next.status = nextStatus;
+    return next;
+  };
 
   const load = () => {
     setLoading(true);
     return medicinesApi
-      .list({ active: 'all', withStock: true })
+      .list({ active: 'all', withStock: true, stockScope })
       .then(setItems)
       .catch((e) => toast.error(errMsg(e)))
       .finally(() => setLoading(false));
   };
   useEffect(() => {
+    setQuickAdd(null);
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stockScope]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setQuickAdd(null);
+  }, [category]);
 
   // keep the open detail in sync after reloads, and support ?medicine=<id> deep-link
   const medicineParam = searchParams.get('medicine');
@@ -120,6 +137,86 @@ export default function Medicines() {
   const statusBadge = (m) =>
     !m.isActive ? <Badge>{tr('បានបិទ', 'Inactive')}</Badge> : m.status === 'OUT' ? <Badge color="red">{tr('អស់ស្តុក', 'Out')}</Badge> : m.status === 'LOW' ? <Badge color="amber">{tr('ជិតអស់', 'Low')}</Badge> : <Badge color="green">{tr('គ្រប់គ្រាន់', 'OK')}</Badge>;
 
+  const submitQuickAdd = async (m) => {
+    const qty = Number(quickAdd?.qty);
+    if (!Number.isInteger(qty) || qty <= 0) {
+      return toast.error(tr('សូមបញ្ចូលចំនួនត្រឹមត្រូវ (> 0)', 'Please enter a valid quantity (> 0)'));
+    }
+    setQuickBusy(true);
+    try {
+      await stock.receive([{ medicine: m._id, quantity: qty, receivedDate: todayStr() }], stockScope);
+      toast(
+        stockScope === 'WEEKLY'
+          ? tr(`បានបញ្ចូលស្តុកប្រចាំសប្តាហ៍ +${qty} · ${m.name}`, `Added +${qty} to weekly stock · ${m.name}`)
+          : tr(`បានបញ្ចូលស្តុកប្រចាំថ្ងៃ +${qty} · ${m.name}`, `Added +${qty} to daily stock · ${m.name}`),
+      );
+      notifyActivity();
+      setQuickAdd(null);
+      load();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setQuickBusy(false);
+    }
+  };
+
+  const renderQuickAction = (m) => {
+    if (quickAdd?.id === m._id) {
+      return (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitQuickAdd(m);
+          }}
+          onClick={(e) => e.stopPropagation()}
+          className="inline-flex items-center justify-end gap-1.5"
+        >
+          <input
+            type="number"
+            min="1"
+            step="1"
+            autoFocus
+            disabled={quickBusy}
+            value={quickAdd.qty}
+            onChange={(e) => setQuickAdd({ id: m._id, qty: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                setQuickAdd(null);
+              }
+            }}
+            placeholder={tr('ចំនួន', 'Qty')}
+            className="input h-8 w-20 px-2 py-1 text-right text-sm tabular-nums"
+          />
+          <button type="submit" disabled={quickBusy || !(Number(quickAdd.qty) > 0)} className="btn-primary h-8 px-2.5 py-1 text-xs">
+            <Check className="h-3.5 w-3.5" /> {tr('រក្សាទុក', 'Save')}
+          </button>
+          <button type="button" disabled={quickBusy} onClick={() => setQuickAdd(null)} className="btn-icon h-8 w-8" title={tr('បោះបង់', 'Cancel')}>
+            <X className="h-4 w-4" />
+          </button>
+        </form>
+      );
+    }
+    return (
+      <div className="inline-flex items-center justify-end gap-1.5">
+        {can('stock', 'create') && m.isActive && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setQuickAdd({ id: m._id, qty: '' });
+            }}
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-brand-200 bg-brand-50/70 px-2.5 text-xs font-medium text-[#1D2971] transition hover:border-[#1D2971] hover:bg-[#1D2971] hover:text-white"
+            title={tr('បញ្ចូលស្តុករហ័ស', 'Quick add stock')}
+          >
+            <Plus className="h-3.5 w-3.5" /> {tr('បញ្ចូល', 'Add')}
+          </button>
+        )}
+        <ChevronRight className="h-4 w-4 text-slate-400" />
+      </div>
+    );
+  };
+
   const remove = async (m) => {
     const ok = await confirm({
       title: tr('លុបឱសថ', 'Delete medicine'),
@@ -141,19 +238,30 @@ export default function Medicines() {
   return (
     <div>
       <PageHeader
-        title={tr('ស្តុកឱសថ', 'Medicines')}
+        title={stockScope === 'WEEKLY' ? tr('ស្តុកប្រចាំសប្តាហ៍', 'Weekly stock') : tr('ស្តុកប្រចាំថ្ងៃ', 'Daily stock')}
         subtitle={tr('គ្រប់គ្រងបញ្ជីឱសថ ចំនួនសល់ និងថ្ងៃផុតកំណត់ (ដកចេញតាមលំដាប់ផុតកំណត់មុន)', 'Manage the medicine list, balances and expiry (dispensed first-expiry-first-out)')}
         actions={
-          can('medicines', 'create') && (
-            <button className="btn-primary" onClick={() => setEditing({ category })}>
-              <Plus className="h-4 w-4" /> {tr('បន្ថែមឱសថ', 'Add medicine')}
-            </button>
-          )
+          <>
+            {can('stock', 'create') && (
+              <button className="btn-secondary" onClick={() => setStockIn({ category })}>
+                <PackagePlus className="h-4 w-4" /> {tr('បញ្ចូលស្តុក', 'Add stock')}
+              </button>
+            )}
+            {can('medicines', 'create') && (
+              <button className="btn-primary" onClick={() => setEditing({ category })}>
+                <Plus className="h-4 w-4" /> {tr('បន្ថែមឱសថ', 'Add medicine')}
+              </button>
+            )}
+          </>
         }
       />
+
       <Tabs
         value={category}
-        onChange={(c) => navigate(`/medicines/${c.toLowerCase()}${status ? `?status=${status}` : ''}`)}
+        onChange={(c) => {
+          const qs = new URLSearchParams(buildQuery()).toString();
+          navigate(`/medicines/${c.toLowerCase()}${qs ? `?${qs}` : ''}`);
+        }}
         tabs={cats.map((c) => ({ value: c.code, label: tr(c.name_kh, c.name), count: counts[c.code] || 0 }))}
       />
       <div className="card">
@@ -186,7 +294,7 @@ export default function Medicines() {
                 <button
                   key={opt.value || 'ALL'}
                   type="button"
-                  onClick={() => setSearchParams(opt.value ? { status: opt.value } : {})}
+                  onClick={() => setSearchParams(buildQuery({ status: opt.value }))}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition ${
                     active ? 'bg-[var(--app-primary,#1D2971)] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
@@ -241,11 +349,11 @@ export default function Medicines() {
                         {tr('ស្ថានភាព', 'Status')} <SortIcon col="status" />
                       </button>
                     </th>
-                    <th className="w-10"></th>
+                    <th className="w-56 text-right">{tr('បញ្ចូលស្តុក', 'Add stock')}</th>
                   </tr>
                 ) : (
                   <tr>
-                    <th className="w-14">
+                    <th className="w-12">
                       <button type="button" onClick={() => toggleSort('order')} className="inline-flex items-center gap-1 hover:text-slate-900">
                         {tr('ល.រ', 'No.')} <SortIcon col="order" />
                       </button>
@@ -255,22 +363,22 @@ export default function Medicines() {
                         {tr('ឱសថ', 'Medicine')} <SortIcon col="name" />
                       </button>
                     </th>
-                    <th className="text-right">
+                    <th className="w-40 text-right">
                       <button type="button" onClick={() => toggleSort('usable')} className="ml-auto inline-flex items-center gap-1 hover:text-slate-900">
                         {tr('ស្តុកប្រើបាន', 'Usable stock')} <SortIcon col="usable" />
                       </button>
                     </th>
-                    <th>
+                    <th className="w-40">
                       <button type="button" onClick={() => toggleSort('nearestExpiry')} className="inline-flex items-center gap-1 hover:text-slate-900">
                         {tr('ផុតកំណត់ / ឡូត៍', 'Expiry / Batches')} <SortIcon col="nearestExpiry" />
                       </button>
                     </th>
-                    <th>
+                    <th className="w-28">
                       <button type="button" onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-slate-900">
                         {tr('ស្ថានភាព', 'Status')} <SortIcon col="status" />
                       </button>
                     </th>
-                    <th className="w-10"></th>
+                    <th className="w-56 text-right">{tr('បញ្ចូលស្តុក', 'Add stock')}</th>
                   </tr>
                 )}
               </thead>
@@ -300,9 +408,7 @@ export default function Medicines() {
                         </td>
                         <td className="text-right text-xs text-slate-600 tabular-nums">{m.batches || 0}</td>
                         <td>{statusBadge(m)}</td>
-                        <td className="text-right text-slate-400">
-                          <ChevronRight className="ml-auto h-4 w-4" />
-                        </td>
+                        <td className="whitespace-nowrap text-right">{renderQuickAction(m)}</td>
                       </tr>
                     );
                   }
@@ -344,9 +450,7 @@ export default function Medicines() {
                         )}
                       </td>
                       <td>{statusBadge(m)}</td>
-                      <td className="text-right text-slate-400">
-                        <ChevronRight className="ml-auto h-4 w-4" />
-                      </td>
+                      <td className="whitespace-nowrap text-right">{renderQuickAction(m)}</td>
                     </tr>
                   );
                 })}
@@ -358,6 +462,7 @@ export default function Medicines() {
       </div>
       <MedicineStockDetail
         medicine={detail}
+        stockScope={stockScope}
         onClose={() => setDetail(null)}
         onChanged={load}
         onAddStock={(m) => setStockIn({ medicine: m, medicineId: m._id, category: m.category })}
@@ -366,6 +471,7 @@ export default function Medicines() {
       />
       <MedicineForm
         medicine={editing}
+        existingMedicines={items}
         onClose={() => setEditing(null)}
         onSaved={(updated) => {
           if (updated && detail?._id === updated._id) setDetail((d) => (d ? { ...d, ...updated } : d));
@@ -377,6 +483,7 @@ export default function Medicines() {
         category={stockIn?.category || category}
         medicine={stockIn?.medicine}
         medicineId={stockIn?.medicineId}
+        stockScope={stockScope}
         onClose={() => setStockIn(null)}
         onSaved={load}
       />
@@ -384,13 +491,40 @@ export default function Medicines() {
   );
 }
 
-function MedicineForm({ medicine, onClose, onSaved }) {
+function MedicineForm({ medicine, existingMedicines = [], onClose, onSaved }) {
   const { tr } = useLang();
   const toast = useToast();
   const [form, setForm] = useState({});
   const isNew = !medicine?._id;
   const [busy, setBusy] = useState(false);
   const { errors, setErrors } = useFieldErrors();
+
+  const nameSuggestions = useMemo(() => {
+    const byName = new Map();
+    const catMap = new Map(medicineCategories().map((c) => [c.code, tr(c.name_kh, c.name)]));
+    for (const m of existingMedicines) {
+      const name = (m.name || '').trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      const entry = byName.get(key) || { value: name, label: name, dot: categoryColor(m.category), details: new Set(), sameCat: false };
+      if (m.category === form.category) {
+        entry.dot = categoryColor(m.category);
+        entry.sameCat = true;
+      }
+      const catLabel = catMap.get(m.category);
+      const detail = [catLabel, m.strength, m.form].filter(Boolean).join(' · ');
+      if (detail) entry.details.add(detail);
+      byName.set(key, entry);
+    }
+    return [...byName.values()]
+      .sort((a, b) => Number(b.sameCat) - Number(a.sameCat) || a.label.localeCompare(b.label))
+      .map((e) => ({
+        value: e.value,
+        label: e.label,
+        dot: e.dot,
+        hint: [...e.details].slice(0, 2).join(' / ') || undefined,
+      }));
+  }, [existingMedicines, form.category, tr]);
 
   useEffect(() => {
     setErrors({});
@@ -403,11 +537,6 @@ function MedicineForm({ medicine, onClose, onSaved }) {
         order: '',
         note: '',
         isActive: true,
-        initialQty: '',
-        receivedDate: todayStr(),
-        expiryDate: '',
-        batchNo: '',
-        source: '',
         ...medicine,
       });
     }
@@ -423,27 +552,7 @@ function MedicineForm({ medicine, onClose, onSaved }) {
     if (!check.ok) return toast.error(check.message);
     setBusy(true);
     try {
-      let saved;
-      if (isNew) {
-        saved = await medicinesApi.create(body);
-        const initQty = Number(form.initialQty || 0);
-        if (initQty > 0 && saved?._id) {
-          await stock.receive([
-            {
-              medicine: saved._id,
-              quantity: initQty,
-              receivedDate: form.receivedDate || todayStr(),
-              expiryDate: form.expiryDate || '',
-              batchNo: form.batchNo || '',
-              source: form.source || '',
-              note: form.note || '',
-            },
-          ]);
-          notifyActivity();
-        }
-      } else {
-        saved = await medicinesApi.update(medicine, body);
-      }
+      const saved = isNew ? await medicinesApi.create(body) : await medicinesApi.update(medicine, body);
       toast(tr('បានរក្សាទុក', 'Saved'));
       onSaved(saved);
       onClose();
@@ -454,8 +563,6 @@ function MedicineForm({ medicine, onClose, onSaved }) {
       setBusy(false);
     }
   };
-
-  const hasInitialStock = isNew && Number(form.initialQty || 0) > 0;
 
   return (
     <Modal
@@ -475,7 +582,17 @@ function MedicineForm({ medicine, onClose, onSaved }) {
     >
       <form id="med-form" onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-6">
         <Field label={tr('ឈ្មោះឱសថ', 'Name')} required error={errors.name} className="sm:col-span-4">
-          <input className="input" value={form.name || ''} onChange={set('name')} placeholder={tr('បញ្ចូលឈ្មោះឱសថ', 'Enter medicine name')} required maxLength={MAX.name} autoFocus />
+          <AutoComplete
+            value={form.name || ''}
+            onChange={(v) => setForm((f) => ({ ...f, name: v }))}
+            suggestions={nameSuggestions}
+            openOnFocus={false}
+            showToggle={false}
+            placeholder={tr('បញ្ចូលឈ្មោះឱសថ', 'Enter medicine name')}
+            required
+            maxLength={MAX.name}
+            autoFocus
+          />
         </Field>
         <Field label={tr('ប្រភេទឱសថ', 'Category')} required error={errors.category} className="sm:col-span-2">
           <Select
@@ -505,64 +622,6 @@ function MedicineForm({ medicine, onClose, onSaved }) {
         <Field label={tr('កំណត់សម្គាល់', 'Note')} error={errors.note} className="sm:col-span-6">
           <input className="input" value={form.note || ''} onChange={set('note')} placeholder={tr('កំណត់សម្គាល់បន្ថែម...', 'Additional note...')} maxLength={MAX.text} />
         </Field>
-        {isNew && (
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:col-span-6">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-slate-800">{tr('ស្តុកដំបូង (ជាជម្រើស)', 'Initial stock (optional)')}</span>
-              <span className="text-xs text-slate-400">{tr('ទុកទទេ បើមិនទាន់បញ្ចូលស្តុក', 'Leave empty to add stock later')}</span>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label={tr('ចំនួនស្តុកដំបូង', 'Initial quantity')}>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  className="input"
-                  value={form.initialQty ?? ''}
-                  onChange={set('initialQty')}
-                  placeholder="0"
-                />
-              </Field>
-              {hasInitialStock && (
-                <>
-                  <Field label={tr('ថ្ងៃបញ្ចូល', 'Received date')}>
-                    <DateInput
-                      className="w-full"
-                      value={form.receivedDate || ''}
-                      onChange={(v) => setForm((f) => ({ ...f, receivedDate: v }))}
-                    />
-                  </Field>
-                  <Field label={tr('ថ្ងៃផុតកំណត់', 'Expiry date')}>
-                    <DateInput
-                      className="w-full"
-                      value={form.expiryDate || ''}
-                      onChange={(v) => setForm((f) => ({ ...f, expiryDate: v }))}
-                      onClear={() => setForm((f) => ({ ...f, expiryDate: '' }))}
-                    />
-                  </Field>
-                  <Field label={tr('លេខឡូត៍', 'Batch no.')}>
-                    <input
-                      className="input"
-                      value={form.batchNo || ''}
-                      onChange={set('batchNo')}
-                      placeholder={tr('លេខឡូត៍', 'Batch no.')}
-                      maxLength={MAX.code}
-                    />
-                  </Field>
-                  <Field label={tr('ប្រភព', 'Source')} className="sm:col-span-2">
-                    <input
-                      className="input"
-                      value={form.source || ''}
-                      onChange={set('source')}
-                      placeholder={tr('ឱសថស្ថានមន្ទីរពេទ្យ', 'Hospital pharmacy')}
-                      maxLength={MAX.label}
-                    />
-                  </Field>
-                </>
-              )}
-            </div>
-          </div>
-        )}
         {!isNew && (
           <label className="flex items-center gap-2 text-sm sm:col-span-6">
             <input type="checkbox" checked={!!form.isActive} onChange={set('isActive')} /> {tr('សកម្ម (បង្ហាញក្នុងបញ្ជី)', 'Active (shown in lists)')}

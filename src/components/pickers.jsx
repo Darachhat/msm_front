@@ -9,16 +9,16 @@ import { DateInput } from '@/components/ui';
 export const medLabel = (m) => [m?.name, m?.strength].filter(Boolean).join(' ');
 
 /** Loads the medicine list once (optionally with stock balances). */
-export function useMedicines({ categories, withStock = false } = {}) {
+export function useMedicines({ categories, withStock = false, stockScope } = {}) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const load = useCallback(() => {
     setLoading(true);
     return medicinesApi
-      .list({ categories, withStock })
+      .list({ categories, withStock, stockScope })
       .then(setItems)
       .finally(() => setLoading(false));
-  }, [categories, withStock]);
+  }, [categories, withStock, stockScope]);
   useEffect(() => {
     load();
   }, [load]);

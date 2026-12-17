@@ -29,7 +29,7 @@ export default function WeeklyReport() {
   const [saving, setSaving] = useState(false);
   const tableRef = useRef(null);
   const { from, to } = periodRange(pp.period, pp.date);
-  const { data, loading } = useReport(reports.stockSummary, { from, to, categories });
+  const { data, loading } = useReport(reports.stockSummary, { from, to, categories, stockScope: 'WEEKLY' });
   const editable = can('reports', 'update');
 
   useEffect(() => {
