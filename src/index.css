@@ -516,8 +516,44 @@ html.dark .border-slate-100 {
   );
 }
 
+@keyframes login-wave-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-1440px, 0, 0);
+  }
+}
+
+@keyframes login-wave-right {
+  0% {
+    transform: translate3d(-1440px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.login-wave-slow {
+  animation: login-wave-left 28s linear infinite;
+  will-change: transform;
+}
+
+.login-wave-mid {
+  animation: login-wave-right 22s linear infinite;
+  will-change: transform;
+}
+
+.login-wave-fast {
+  animation: login-wave-left 16s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-shimmer {
+  .skeleton-shimmer,
+  .login-wave-slow,
+  .login-wave-mid,
+  .login-wave-fast {
     animation: none;
   }
 }

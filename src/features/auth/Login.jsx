@@ -9,7 +9,7 @@ import { errMsg } from '@/lib/api';
 import { safeRedirect } from '@shared/safeRedirect';
 import { useAuth } from './AuthContext';
 
-// Soft, silky white-and-gray wave ribbons matching the clean minimalist auth backdrop.
+// Soft, silky animated white-and-gray wave ribbons (0 KB pure CSS + SVG, GPU-accelerated).
 function WaveBackground() {
   return (
     <svg
@@ -21,64 +21,65 @@ function WaveBackground() {
       <defs>
         <linearGradient id="login-wave-1" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-          <stop offset="55%" stopColor="#eceff4" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.85" />
+          <stop offset="55%" stopColor="#e8edf5" stopOpacity="0.6" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.88" />
         </linearGradient>
         <linearGradient id="login-wave-2" x1="100%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-          <stop offset="50%" stopColor="#e6e9f0" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.8" />
+          <stop offset="50%" stopColor="#e2e8f2" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.82" />
         </linearGradient>
         <linearGradient id="login-wave-3" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#e5e8ef" stopOpacity="0.55" />
+          <stop offset="0%" stopColor="#dde5f0" stopOpacity="0.55" />
           <stop offset="50%" stopColor="#ffffff" stopOpacity="0.92" />
-          <stop offset="100%" stopColor="#edf0f5" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#e9eff7" stopOpacity="0.5" />
         </linearGradient>
       </defs>
 
-      {/* Broad soft silk bands */}
-      <path
-        d="M-80 190 C 260 40, 560 95, 860 250 C 1130 390, 1320 420, 1520 280 L 1520 -40 L -80 -40 Z"
-        fill="url(#login-wave-1)"
-      />
-      <path
-        d="M-80 420 C 240 250, 520 340, 810 500 C 1090 655, 1310 640, 1520 510 L 1520 960 L -80 960 Z"
-        fill="url(#login-wave-2)"
-      />
-      <path
-        d="M-80 680 C 260 540, 580 590, 880 730 C 1140 850, 1340 830, 1520 710 L 1520 960 L -80 960 Z"
-        fill="url(#login-wave-3)"
-      />
+      {/* Top silk wave layer (slow drift left) */}
+      <g className="login-wave-slow">
+        <path
+          d="M0 190 C 360 70, 720 310, 1080 190 C 1260 130, 1350 130, 1440 190 C 1800 70, 2160 310, 2520 190 C 2700 130, 2790 130, 2880 190 L 2880 -40 L 0 -40 Z"
+          fill="url(#login-wave-1)"
+        />
+        <path
+          d="M0 205 C 360 85, 720 325, 1080 205 C 1260 145, 1350 145, 1440 205 C 1800 85, 2160 325, 2520 205 C 2700 145, 2790 145, 2880 205"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="2.5"
+          strokeOpacity="0.9"
+        />
+      </g>
 
-      {/* Delicate sweeping highlight curves */}
-      <path
-        d="M-60 230 C 280 90, 580 140, 880 295 C 1150 435, 1330 455, 1500 325"
-        fill="none"
-        stroke="#ffffff"
-        strokeWidth="3"
-        strokeOpacity="0.9"
-      />
-      <path
-        d="M-60 75 C 320 -10, 660 25, 960 170 C 1210 290, 1360 320, 1500 220"
-        fill="none"
-        stroke="#ffffff"
-        strokeWidth="2.5"
-        strokeOpacity="0.85"
-      />
-      <path
-        d="M-60 560 C 270 435, 570 490, 860 635 C 1130 770, 1330 780, 1500 660"
-        fill="none"
-        stroke="#ffffff"
-        strokeWidth="3"
-        strokeOpacity="0.9"
-      />
-      <path
-        d="M260 940 C 520 760, 820 700, 1100 770 C 1290 818, 1410 875, 1500 845"
-        fill="none"
-        stroke="#ffffff"
-        strokeWidth="2.5"
-        strokeOpacity="0.8"
-      />
+      {/* Middle silk wave layer (gentle drift right) */}
+      <g className="login-wave-mid">
+        <path
+          d="M0 440 C 360 320, 720 560, 1080 440 C 1260 380, 1350 380, 1440 440 C 1800 320, 2160 560, 2520 440 C 2700 380, 2790 380, 2880 440 L 2880 960 L 0 960 Z"
+          fill="url(#login-wave-2)"
+        />
+        <path
+          d="M0 440 C 360 320, 720 560, 1080 440 C 1260 380, 1350 380, 1440 440 C 1800 320, 2160 560, 2520 440 C 2700 380, 2790 380, 2880 440"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="3"
+          strokeOpacity="0.9"
+        />
+      </g>
+
+      {/* Bottom foreground silk wave layer (calm drift left) */}
+      <g className="login-wave-fast">
+        <path
+          d="M0 680 C 360 580, 720 780, 1080 680 C 1260 630, 1350 630, 1440 680 C 1800 580, 2160 780, 2520 680 C 2700 630, 2790 630, 2880 680 L 2880 960 L 0 960 Z"
+          fill="url(#login-wave-3)"
+        />
+        <path
+          d="M0 680 C 360 580, 720 780, 1080 680 C 1260 630, 1350 630, 1440 680 C 1800 580, 2160 780, 2520 680 C 2700 630, 2790 630, 2880 680"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="2.5"
+          strokeOpacity="0.85"
+        />
+      </g>
     </svg>
   );
 }
