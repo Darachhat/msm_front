@@ -1,37 +1,35 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSystemAsset } from '@/lib/assets';
+import { auth } from '@/lib/backend';
 
-export const DEFAULT_AVATAR = '/default-avatar.png?v=2';
+export const DEFAULT_AVATAR = '/default-avatar.png';
 export const DEFAULT_COVER = '/default-cover.jpg';
 
 const MEDIA_EVENT = 'msm:profile-media';
 
-function storageKey(user) {
-  const id = user?.id || user?.username || 'default';
-  return `msm_profile_media:${id}`;
+// In-memory overrides per user id so avatar/cover updates propagate immediately across
+// Layout, ProfileDrawer, and subviews without storing large base64 blobs in localStorage.
+const memoryOverrides = new Map();
+
+function getKey(user) {
+  return String(user?.id || user?.username || 'default');
 }
 
-function readStored(user) {
-  try {
-    const raw = localStorage.getItem(storageKey(user));
-    if (!raw) return { avatar: '', cover: '' };
-    const parsed = JSON.parse(raw);
-    return {
-      avatar: typeof parsed?.avatar === 'string' ? parsed.avatar : '',
-      cover: typeof parsed?.cover === 'string' ? parsed.cover : '',
-    };
-  } catch {
-    return { avatar: '', cover: '' };
-  }
+function readOverride(user) {
+  return memoryOverrides.get(getKey(user)) || { avatar: undefined, cover: undefined };
 }
 
-function writeStored(user, next) {
-  const key = storageKey(user);
-  if (!next.avatar && !next.cover) {
-    localStorage.removeItem(key);
-  } else {
-    localStorage.setItem(key, JSON.stringify(next));
-  }
+function writeOverride(user, patch) {
+  const key = getKey(user);
+  const next = { ...readOverride(user), ...patch };
+  memoryOverrides.set(key, next);
   window.dispatchEvent(new Event(MEDIA_EVENT));
+  return next;
+}
+
+async function dataUrlToBlob(dataUrl) {
+  const res = await fetch(dataUrl);
+  return res.blob();
 }
 
 function resizeImageFile(file, { maxWidth, maxHeight, square = false, quality = 0.85 }) {
@@ -77,24 +75,30 @@ function resizeImageFile(file, { maxWidth, maxHeight, square = false, quality = 
 }
 
 export function useProfileMedia(user) {
-  const [stored, setStored] = useState(() => readStored(user));
+  const defaultAvatar = useSystemAsset('DEFAULT_AVATAR', DEFAULT_AVATAR);
+  const defaultCover = useSystemAsset('DEFAULT_COVER', DEFAULT_COVER);
+  const [override, setOverride] = useState(() => readOverride(user));
 
   useEffect(() => {
-    const sync = () => setStored(readStored(user));
+    const sync = () => setOverride(readOverride(user));
     sync();
     window.addEventListener(MEDIA_EVENT, sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      window.removeEventListener(MEDIA_EVENT, sync);
-      window.removeEventListener('storage', sync);
-    };
+    return () => window.removeEventListener(MEDIA_EVENT, sync);
   }, [user]);
 
   const setAvatarDataUrl = useCallback(
-    (dataUrl) => {
-      const next = { ...readStored(user), avatar: dataUrl };
-      writeStored(user, next);
-      setStored(next);
+    async (dataUrl) => {
+      writeOverride(user, { avatar: dataUrl });
+      try {
+        const blob = await dataUrlToBlob(dataUrl);
+        const res = await auth.uploadAvatar(blob, 'avatar.jpg');
+        if (res?.avatar_url) {
+          writeOverride(user, { avatar: res.avatar_url });
+          return res.avatar_url;
+        }
+      } catch {
+        /* keep local preview if upload fails */
+      }
       return dataUrl;
     },
     [user],
@@ -109,10 +113,18 @@ export function useProfileMedia(user) {
   );
 
   const setCoverDataUrl = useCallback(
-    (dataUrl) => {
-      const next = { ...readStored(user), cover: dataUrl };
-      writeStored(user, next);
-      setStored(next);
+    async (dataUrl) => {
+      writeOverride(user, { cover: dataUrl });
+      try {
+        const blob = await dataUrlToBlob(dataUrl);
+        const res = await auth.uploadCover(blob, 'cover.jpg');
+        if (res?.cover_url) {
+          writeOverride(user, { cover: res.cover_url });
+          return res.cover_url;
+        }
+      } catch {
+        /* keep local preview if upload fails */
+      }
       return dataUrl;
     },
     [user],
@@ -126,23 +138,32 @@ export function useProfileMedia(user) {
     [setCoverDataUrl],
   );
 
-  const resetAvatar = useCallback(() => {
-    const next = { ...readStored(user), avatar: '' };
-    writeStored(user, next);
-    setStored(next);
+  const resetAvatar = useCallback(async () => {
+    writeOverride(user, { avatar: null });
+    try {
+      await auth.deleteAvatar();
+    } catch {
+      /* ignore */
+    }
   }, [user]);
 
-  const resetCover = useCallback(() => {
-    const next = { ...readStored(user), cover: '' };
-    writeStored(user, next);
-    setStored(next);
+  const resetCover = useCallback(async () => {
+    writeOverride(user, { cover: null });
+    try {
+      await auth.deleteCover();
+    } catch {
+      /* ignore */
+    }
   }, [user]);
+
+  const effectiveAvatar = override.avatar !== undefined ? override.avatar : user?.avatarUrl || null;
+  const effectiveCover = override.cover !== undefined ? override.cover : user?.coverUrl || null;
 
   return {
-    avatar: stored.avatar || user?.avatarUrl || DEFAULT_AVATAR,
-    cover: stored.cover || user?.coverUrl || DEFAULT_COVER,
-    hasCustomAvatar: Boolean(stored.avatar),
-    hasCustomCover: Boolean(stored.cover),
+    avatar: effectiveAvatar || defaultAvatar,
+    cover: effectiveCover || defaultCover,
+    hasCustomAvatar: Boolean(effectiveAvatar),
+    hasCustomCover: Boolean(effectiveCover),
     setAvatarDataUrl,
     setAvatarFile,
     setCoverDataUrl,

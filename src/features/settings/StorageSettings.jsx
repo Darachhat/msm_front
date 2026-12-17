@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
+import SystemAssetsSection from './SystemAssetsSection';
 
 const BLANK = {
   name: '',
@@ -410,6 +411,10 @@ export default function StorageSettings() {
           </div>
         </form>
       </Modal>
+
+      <div className="pt-2">
+        <SystemAssetsSection />
+      </div>
     </div>
   );
 }

@@ -181,6 +181,8 @@ const mapUser = (u, roleNames = {}) => ({
   email: u.email || '',
   isActive: u.is_active,
   lastLoginAt: utc(u.last_login_datetime),
+  avatarUrl: u.avatar_url || null,
+  coverUrl: u.cover_url || null,
   lockedUntil: null,
   departmentCode: u.department_code,
   role: {
@@ -391,6 +393,18 @@ export const auth = {
     );
     return mapUser(u);
   },
+  async uploadAvatar(blob, filename = 'avatar.jpg') {
+    const fd = new FormData();
+    fd.append('file', blob, filename);
+    return data(await api.post('/auth/me/avatar', fd, { headers: { 'Content-Type': 'multipart/form-data' } }));
+  },
+  deleteAvatar: async () => data(await api.delete('/auth/me/avatar')),
+  async uploadCover(blob, filename = 'cover.jpg') {
+    const fd = new FormData();
+    fd.append('file', blob, filename);
+    return data(await api.post('/auth/me/cover', fd, { headers: { 'Content-Type': 'multipart/form-data' } }));
+  },
+  deleteCover: async () => data(await api.delete('/auth/me/cover')),
   async sessions() {
     const items = data(await api.get('/auth/sessions')) || [];
     return items.map((s) => ({
@@ -990,6 +1004,16 @@ export const storageAccountSettings = {
   update: async (id, body) => data(await api.put(`/settings/storage-accounts/${id}`, body)),
   remove: async (id) => data(await api.delete(`/settings/storage-accounts/${id}`)),
   test: async (id) => data(await api.post(`/settings/storage-accounts/${id}/test`)),
+};
+
+export const systemAssetSettings = {
+  list: async () => data(await api.get('/settings/assets')),
+  upload: async (code, file) => {
+    const fd = new FormData();
+    fd.append('file', file, file.name || `${code.toLowerCase()}.png`);
+    return data(await api.post(`/settings/assets/${code}/upload`, fd, { headers: { 'Content-Type': 'multipart/form-data' } }));
+  },
+  reset: async (code) => data(await api.delete(`/settings/assets/${code}`)),
 };
 
 /** Backend field names -> form field names, for showing 422 errors under the right input. */

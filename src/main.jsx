@@ -7,7 +7,10 @@ import { LangProvider } from '@/app/LangContext';
 import { PreferencesProvider } from '@/app/PreferencesContext';
 import { ToastProvider } from '@/app/ToastContext';
 import { AuthProvider } from '@/features/auth/AuthContext';
+import { loadPublicAssets } from '@/lib/assets';
 import './index.css';
+
+loadPublicAssets();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

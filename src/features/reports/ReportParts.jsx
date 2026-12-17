@@ -3,6 +3,7 @@ import { FileSpreadsheet, Printer } from 'lucide-react';
 import { ORG } from '@/config/org';
 import { useLang } from '@/app/LangContext';
 import { reportTypeConfig } from '@/lib/backend';
+import { useSystemAsset } from '@/lib/assets';
 import { exportTableToExcel } from '@/lib/exportExcel';
 
 const ReportLogoContext = createContext(false);
@@ -12,6 +13,7 @@ export const useReportLogo = () => useContext(ReportLogoContext);
 /** Header block used on the printed reports (same layout as the paper templates). */
 export function ReportHeader({ kingdom = false, title, subtitle, refNo, left = 'full', logo }) {
   const defaultLogo = useReportLogo();
+  const logoSrc = useSystemAsset('APP_LOGO', '/logo.png');
   const showLogo = logo ?? defaultLogo;
   return (
     <div className="mb-3">
@@ -24,7 +26,7 @@ export function ReportHeader({ kingdom = false, title, subtitle, refNo, left = '
       <div className="inline-block text-left">
         {showLogo && (
           <div className="mb-2 flex justify-center">
-            <img src="/logo.png" alt={ORG.hospital} className="h-14 w-14 object-contain" />
+            <img src={logoSrc} alt={ORG.hospital} className="h-14 w-14 object-contain" />
           </div>
         )}
         <div className="moul leading-6 text-[13px]">

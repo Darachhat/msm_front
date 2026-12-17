@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang } from '@/app/LangContext';
 import { Modal, PageHeader } from '@/components/ui';
+import { useSystemAssets } from '@/lib/assets';
 
 function GuideScreenshot({ src, alt, caption, onZoom }) {
   const { tr } = useLang();
@@ -40,6 +41,7 @@ function GuideScreenshot({ src, alt, caption, onZoom }) {
 
 export default function UserGuide() {
   const { tr } = useLang();
+  const assets = useSystemAssets();
   const [query, setQuery] = useState('');
   const [activeId, setActiveId] = useState('dashboard');
   const [zoomed, setZoomed] = useState(null);
@@ -61,7 +63,7 @@ export default function UserGuide() {
         ],
         screenshots: [
           {
-            src: '/guide/dashboard.png',
+            src: assets.GUIDE_DASHBOARD,
             alt: tr('ផ្ទាំងគ្រប់គ្រង', 'Dashboard screen'),
             caption: tr('ផ្ទាំងគ្រប់គ្រងសង្ខេបស្ថានភាពស្តុក និងក្រាហ្វប្រើប្រាស់', 'Dashboard overview with stock KPIs and usage charts'),
           },
@@ -83,7 +85,7 @@ export default function UserGuide() {
         ],
         screenshots: [
           {
-            src: '/guide/medicines.png',
+            src: assets.GUIDE_MEDICINES,
             alt: tr('បញ្ជីឱសថ', 'Medicines table'),
             caption: tr('តារាងឱសថជាមួយតម្រងស្ថានភាព និងស្តុកប្រើបាន', 'Medicines table with status filter chips, usable stock, and expiry badges'),
           },
@@ -104,7 +106,7 @@ export default function UserGuide() {
         ],
         screenshots: [
           {
-            src: '/guide/patients.png',
+            src: assets.GUIDE_PATIENTS,
             alt: tr('បញ្ជីអ្នកជំងឺ', 'Patients list'),
             caption: tr('ទំព័រគ្រប់គ្រងបញ្ជីអ្នកជំងឺ', 'Patients directory and quick search'),
           },
@@ -125,7 +127,7 @@ export default function UserGuide() {
         ],
         screenshots: [
           {
-            src: '/guide/usage.png',
+            src: assets.GUIDE_USAGE,
             alt: tr('ការប្រើប្រាស់ឱសថ', 'Usage page'),
             caption: tr('ទំព័រកត់ត្រា និងតាមដានការប្រើប្រាស់ឱសថ', 'Daily usage tracking and grouped/table views'),
           },
@@ -147,32 +149,32 @@ export default function UserGuide() {
         ],
         screenshots: [
           {
-            src: '/guide/reports-weekly.png',
+            src: assets.GUIDE_REPORTS_WEEKLY,
             alt: tr('របាយការណ៍សំណើប្រចាំសប្តាហ៍', 'Weekly request report'),
             caption: tr('សំណើប្រចាំសប្តាហ៍ (/reports/weekly)', 'Weekly Request report (/reports/weekly)'),
           },
           {
-            src: '/guide/reports-stock.png',
+            src: assets.GUIDE_REPORTS_STOCK,
             alt: tr('របាយការណ៍ស្តុកប្រចាំថ្ងៃ', 'Daily stock report'),
             caption: tr('ស្តុកប្រចាំថ្ងៃ (/reports/stock)', 'Daily Stock report (/reports/stock)'),
           },
           {
-            src: '/guide/reports-daily-sheet.png',
+            src: assets.GUIDE_REPORTS_DAILY_SHEET,
             alt: tr('ឱសថប្រចាំថ្ងៃតាមអ្នកជំងឺ', 'Daily sheet report'),
             caption: tr('ឱសថប្រចាំថ្ងៃ តាមអ្នកជំងឺ (/reports/daily-sheet)', 'Daily Sheet per patient (/reports/daily-sheet)'),
           },
           {
-            src: '/guide/reports-narcotic.png',
+            src: assets.GUIDE_REPORTS_NARCOTIC,
             alt: tr('របាយការណ៍ឱសថមានសារធាតុញៀន', 'Narcotics report'),
             caption: tr('ឱសថមានសារធាតុញៀន (/reports/narcotic)', 'Narcotics report (/reports/narcotic)'),
           },
           {
-            src: '/guide/reports-medicine.png',
+            src: assets.GUIDE_REPORTS_MEDICINE,
             alt: tr('របាយការណ៍តាមឱសថ', 'By medicine report'),
             caption: tr('តាមឱសថ (/reports/medicine)', 'By Medicine report (/reports/medicine)'),
           },
           {
-            src: '/guide/reports-patient.png',
+            src: assets.GUIDE_REPORTS_PATIENT,
             alt: tr('របាយការណ៍តាមអ្នកជំងឺ', 'By patient report'),
             caption: tr('តាមអ្នកជំងឺ (/reports/patient)', 'By Patient report (/reports/patient)'),
           },
@@ -193,14 +195,14 @@ export default function UserGuide() {
         ],
         screenshots: [
           {
-            src: '/guide/settings.png',
+            src: assets.GUIDE_SETTINGS,
             alt: tr('ទំព័រការកំណត់', 'Settings page'),
             caption: tr('ការកំណត់ប្រព័ន្ធ និងសិទ្ធិអ្នកប្រើប្រាស់', 'System settings and access control'),
           },
         ],
       },
     ],
-    [tr],
+    [tr, assets],
   );
 
   const visibleSections = useMemo(() => {
