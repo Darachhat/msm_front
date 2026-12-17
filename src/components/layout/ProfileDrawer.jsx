@@ -34,6 +34,7 @@ export default function ProfileDrawer({ open, onClose, onOpenPreferences, suspen
   const navigate = useNavigate();
   const { user, logout, setUser, can } = useAuth();
   const canSettings = ['users', 'roles', 'medicineTypes', 'shifts', 'paymentMethods', 'reportSettings', 'loginHistory'].some((m) => can(m));
+  const canManageAppSettings = can('reportSettings', 'update');
   const { tr } = useLang();
   const confirm = useConfirm();
   const toast = useToast();
@@ -303,17 +304,19 @@ export default function ProfileDrawer({ open, onClose, onOpenPreferences, suspen
                             <span>{tr('ការកំណត់ប្រព័ន្ធ', 'System settings')}</span>
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenu('');
-                            onOpenPreferences?.();
-                          }}
-                          className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
-                        >
-                          <Settings className="h-4 w-4 text-slate-500" />
-                          <span>{tr('ការកំណត់', 'Settings')}</span>
-                        </button>
+                        {canManageAppSettings && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenu('');
+                              onOpenPreferences?.();
+                            }}
+                            className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          >
+                            <Settings className="h-4 w-4 text-slate-500" />
+                            <span>{tr('ការកំណត់', 'Settings')}</span>
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -360,15 +363,17 @@ export default function ProfileDrawer({ open, onClose, onOpenPreferences, suspen
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={onOpenPreferences}
-                        title={tr('ការកំណត់', 'Settings')}
-                        aria-label={tr('ការកំណត់', 'Settings')}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-[var(--app-primary)] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                      >
-                        <Settings className="h-4.5 w-4.5" />
-                      </button>
+                      {canManageAppSettings && (
+                        <button
+                          type="button"
+                          onClick={onOpenPreferences}
+                          title={tr('ការកំណត់', 'Settings')}
+                          aria-label={tr('ការកំណត់', 'Settings')}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-[var(--app-primary)] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                        >
+                          <Settings className="h-4.5 w-4.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

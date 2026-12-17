@@ -125,6 +125,7 @@ export default function Layout() {
   }, [topMenu]);
 
   const canSettings = ['users', 'roles', 'medicineTypes', 'shifts', 'paymentMethods', 'reportSettings', 'loginHistory'].some((m) => can(m));
+  const canManageAppSettings = can('reportSettings', 'update');
 
   const nav = [
     { to: '/', icon: LayoutDashboard, label: tr('ផ្ទាំងគ្រប់គ្រង', 'Dashboard'), show: can('dashboard') },
@@ -515,9 +516,9 @@ export default function Layout() {
         open={profileOpen}
         suspended={prefsOpen}
         onClose={() => setProfileOpen(false)}
-        onOpenPreferences={() => setPrefsOpen(true)}
+        onOpenPreferences={() => canManageAppSettings && setPrefsOpen(true)}
       />
-      <PreferencesDrawer open={prefsOpen} onClose={() => setPrefsOpen(false)} />
+      {canManageAppSettings && <PreferencesDrawer open={prefsOpen} onClose={() => setPrefsOpen(false)} />}
     </div>
   );
 }

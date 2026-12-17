@@ -19,7 +19,11 @@ import {
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLang } from '@/app/LangContext';
 import { STYLE_THEMES, usePreferences } from '@/app/PreferencesContext';
+import { useToast } from '@/app/ToastContext';
 import { LANGS } from '@/components/brand/Flags';
+import { useAuth } from '@/features/auth/AuthContext';
+import { errMsg } from '@/lib/api';
+import { appSettings } from '@/lib/backend';
 
 const FONT_SIZES = [
   { id: 'xs', km: 'តូច (13px)', en: 'Small (13px)', cls: 'text-[11px] font-normal' },
@@ -121,8 +125,16 @@ function StylePreviewCard({ item, active, label, onSelect }) {
 
 export default function PreferencesDrawer({ open, onClose }) {
   const titleId = useId();
+  const { can } = useAuth();
+  const canEdit = can('reportSettings', 'update');
+  const toast = useToast();
   const { lang, setLang, tr } = useLang();
   const { theme, setTheme, style, setStyle, fontSize, setFontSize, menuType, setMenuType, tableLayout, setTableLayout } = usePreferences();
+
+  const saveDefault = (localApply, apiPayload) => {
+    localApply();
+    appSettings.update(apiPayload).catch((e) => toast.error(errMsg(e)));
+  };
 
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [styleExpanded, setStyleExpanded] = useState(false);
@@ -164,7 +176,7 @@ export default function PreferencesDrawer({ open, onClose }) {
     return () => document.removeEventListener('mousedown', onDown);
   }, [langMenuOpen]);
 
-  if (!open) return null;
+  if (!open || !canEdit) return null;
 
   const currentLang = LANGS.find((l) => l.code === lang) || LANGS[0];
   const currentStyle = STYLE_THEMES.find((s) => s.id === style) || STYLE_THEMES[0];
@@ -233,6 +245,9 @@ export default function PreferencesDrawer({ open, onClose }) {
 
         {/* Body */}
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+          <p className="mb-3 text-xs text-slate-500">
+            {tr('ការកំណត់ទាំងនេះនឹងអនុវត្តជាលំនាំដើមសម្រាប់អ្នកប្រើទាំងអស់ក្នុងប្រព័ន្ធ។', 'These settings apply as system defaults for all users.')}
+          </p>
           <div className="card divide-y divide-slate-100 overflow-hidden rounded-2xl dark:divide-slate-800">
             {/* 1. Language */}
             <div className="flex items-center justify-between gap-4 px-4 py-3.5">
@@ -257,7 +272,7 @@ export default function PreferencesDrawer({ open, onClose }) {
                         key={code}
                         type="button"
                         onClick={() => {
-                          setLang(code);
+                          saveDefault(() => setLang(code), { default_lang: code });
                           setLangMenuOpen(false);
                         }}
                         className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800 ${
@@ -295,7 +310,7 @@ export default function PreferencesDrawer({ open, onClose }) {
                       aria-checked={active}
                       aria-label={label}
                       title={label}
-                      onClick={() => setTheme(id)}
+                      onClick={() => saveDefault(() => setTheme(id), { default_theme: id })}
                       className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
                         active
                           ? 'bg-white text-[var(--app-primary)] shadow-xs dark:bg-slate-700 dark:text-white'
@@ -339,7 +354,7 @@ export default function PreferencesDrawer({ open, onClose }) {
                       item={item}
                       active={style === item.id}
                       label={tr(item.km, item.en)}
-                      onSelect={() => setStyle(item.id)}
+                      onSelect={() => saveDefault(() => setStyle(item.id), { default_style: item.id })}
                     />
                   ))}
                 </div>
@@ -376,7 +391,7 @@ export default function PreferencesDrawer({ open, onClose }) {
                         onMouseLeave={() => setHoveredFont(null)}
                         onFocus={() => setHoveredFont(fs.id)}
                         onBlur={() => setHoveredFont(null)}
-                        onClick={() => setFontSize(fs.id)}
+                        onClick={() => saveDefault(() => setFontSize(fs.id), { default_font_size: fs.id })}
                         className={`flex h-8 w-8 items-center justify-center rounded-lg leading-none transition ${fs.cls} ${
                           active
                             ? 'bg-white text-[var(--app-primary)] shadow-xs dark:bg-slate-700 dark:text-white'
@@ -412,7 +427,7 @@ export default function PreferencesDrawer({ open, onClose }) {
                       aria-checked={active}
                       aria-label={label}
                       title={label}
-                      onClick={() => setMenuType(id)}
+                      onClick={() => saveDefault(() => setMenuType(id), { default_menu_type: id })}
                       className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
                         active
                           ? 'bg-white text-[var(--app-primary)] shadow-xs dark:bg-slate-700 dark:text-white'
@@ -448,7 +463,7 @@ export default function PreferencesDrawer({ open, onClose }) {
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      onClick={() => setTableLayout(id)}
+                      onClick={() => saveDefault(() => setTableLayout(id), { default_table_layout: id })}
                       className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                         active
                           ? 'bg-white text-[var(--app-primary)] shadow-xs dark:bg-slate-700 dark:text-white'

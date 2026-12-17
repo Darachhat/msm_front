@@ -156,6 +156,33 @@ export function PreferencesProvider({ children }) {
     });
   }, []);
 
+  // Apply system-wide defaults pushed by the backend (configured by Admin)
+  useEffect(() => {
+    const onAppSettings = (e) => {
+      const d = e?.detail;
+      if (!d) return;
+      setPrefs((prev) => {
+        const next = {
+          ...prev,
+          theme: VALID_THEMES.has(d.theme) ? d.theme : prev.theme,
+          style: VALID_STYLES.has(d.style) ? d.style : prev.style,
+          fontSize: VALID_FONT_SIZES.has(d.fontSize) ? d.fontSize : prev.fontSize,
+          menuType: VALID_MENU_TYPES.has(d.menuType) ? d.menuType : prev.menuType,
+          tableLayout: VALID_TABLE_LAYOUTS.has(d.tableLayout) ? d.tableLayout : prev.tableLayout,
+          menuVersion: MENU_VERSION,
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
+        return next;
+      });
+    };
+    window.addEventListener('msm:app-settings', onAppSettings);
+    return () => window.removeEventListener('msm:app-settings', onAppSettings);
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.style = prefs.style;

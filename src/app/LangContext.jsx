@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 const LangContext = createContext(null);
 const KEY = 'medstock_lang';
@@ -21,6 +21,15 @@ export function LangProvider({ children }) {
       /* ignore */
     }
   }, []);
+
+  useEffect(() => {
+    const onAppSettings = (e) => {
+      const next = e?.detail?.lang;
+      if (next === 'km' || next === 'en') setLang(next);
+    };
+    window.addEventListener('msm:app-settings', onAppSettings);
+    return () => window.removeEventListener('msm:app-settings', onAppSettings);
+  }, [setLang]);
   // tr('ខ្មែរ', 'English') → text in the current language
   const tr = useCallback((km, en) => (lang === 'en' ? en ?? km : km), [lang]);
   const value = useMemo(() => ({ lang, setLang, tr }), [lang, setLang, tr]);

@@ -30,6 +30,28 @@ const FALLBACK_CAT_LABELS = {
   NARCOTIC: ['ឱសថមានសារធាតុញៀន (បំបាត់ការឈឺចាប់)', 'Narcotic pain killer'],
 };
 
+function applyAppSettings(appCfg) {
+  if (!appCfg) return;
+  const mins = Number(appCfg?.idle_timeout_minutes);
+  ref.idleTimeoutMinutes = Number.isFinite(mins) && mins >= 0 ? mins : 2;
+  const detail = {
+    idleTimeoutMinutes: ref.idleTimeoutMinutes,
+    lang: appCfg.default_lang || 'km',
+    theme: appCfg.default_theme || 'light',
+    style: appCfg.default_style || 'navy',
+    fontSize: appCfg.default_font_size || 'md',
+    menuType: appCfg.default_menu_type || 'expanded',
+    tableLayout: appCfg.default_table_layout || 'classic',
+  };
+  ref.appSettings = detail;
+  try {
+    localStorage.setItem('msm_idle_timeout_minutes', String(ref.idleTimeoutMinutes));
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(new CustomEvent('msm:app-settings', { detail }));
+}
+
 export async function loadReference() {
   const [formsRes, catsRes, dtRes, shiftsRes, paymentRes, doctorsRes, reportTypesRes, appSettingRes] = await Promise.all([
     api.get('/medicines/forms'),
@@ -54,15 +76,7 @@ export async function loadReference() {
   ref.doctors = data(doctorsRes);
   ref.reportTypes = data(reportTypesRes);
   ref.reportTypeMap = Object.fromEntries(ref.reportTypes.map((r) => [r.code, r]));
-  const appCfg = data(appSettingRes);
-  const mins = Number(appCfg?.idle_timeout_minutes);
-  ref.idleTimeoutMinutes = Number.isFinite(mins) && mins >= 0 ? mins : 2;
-  try {
-    localStorage.setItem('msm_idle_timeout_minutes', String(ref.idleTimeoutMinutes));
-  } catch {
-    /* ignore */
-  }
-  window.dispatchEvent(new CustomEvent('msm:app-settings', { detail: { idleTimeoutMinutes: ref.idleTimeoutMinutes } }));
+  applyAppSettings(data(appSettingRes));
   return ref;
 }
 export const idleTimeoutMinutes = () => {
@@ -963,16 +977,9 @@ export const doctorSettings = {
 
 export const appSettings = {
   get: async () => data(await api.get('/settings/app')),
-  update: async ({ idle_timeout_minutes }) => {
-    const res = data(await api.put('/settings/app', { idle_timeout_minutes }));
-    const mins = Number(res?.idle_timeout_minutes);
-    ref.idleTimeoutMinutes = Number.isFinite(mins) && mins >= 0 ? mins : 2;
-    try {
-      localStorage.setItem('msm_idle_timeout_minutes', String(ref.idleTimeoutMinutes));
-    } catch {
-      /* ignore */
-    }
-    window.dispatchEvent(new CustomEvent('msm:app-settings', { detail: { idleTimeoutMinutes: ref.idleTimeoutMinutes } }));
+  update: async (payload) => {
+    const res = data(await api.put('/settings/app', payload));
+    applyAppSettings(res);
     return res;
   },
 };
