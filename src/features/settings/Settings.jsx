@@ -7,6 +7,7 @@ import LoginHistory from './LoginHistory';
 import MedicineTypes from './MedicineTypes';
 import PaymentMethods from './PaymentMethods';
 import ReportSettings from './ReportSettings';
+import ResponseMessages from './ResponseMessages';
 import Roles from './Roles';
 import SecuritySettings from './SecuritySettings';
 import Shifts from './Shifts';
@@ -28,6 +29,7 @@ export default function Settings() {
     isSuperAdmin && { value: 'doctors', label: tr('គ្រូពេទ្យ', 'Doctors'), el: <Doctors /> },
     isSuperAdmin && { value: 'reports', label: tr('កំណត់របាយការណ៍', 'Report settings'), el: <ReportSettings /> },
     isSuperAdmin && { value: 'storage', label: tr('ផ្ទុកឯកសារ (R2)', 'Storage (R2)'), el: <StorageSettings /> },
+    isSuperAdmin && { value: 'messages', label: tr('សារប្រព័ន្ធ', 'Messages'), el: <ResponseMessages /> },
     isSuperAdmin && { value: 'security', label: tr('សុវត្ថិភាព', 'Security'), el: <SecuritySettings /> },
     can('loginHistory') && { value: 'login-history', label: tr('ប្រវត្តិចូលប្រព័ន្ធ', 'Login history'), el: <LoginHistory /> },
   ].filter(Boolean);

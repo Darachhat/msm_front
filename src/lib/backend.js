@@ -1017,6 +1017,13 @@ export const systemAssetSettings = {
   reset: async (code) => data(await api.delete(`/settings/assets/${code}`)),
 };
 
+export const responseMessageSettings = {
+  list: async (search) => data(await api.get('/settings/response-messages', { params: clean({ search }) })),
+  create: async (body) => data(await api.post('/settings/response-messages', body)),
+  update: async (id, body) => data(await api.put(`/settings/response-messages/${id}`, body)),
+  remove: async (id) => data(await api.delete(`/settings/response-messages/${id}`)),
+};
+
 /** Backend field names -> form field names, for showing 422 errors under the right input. */
 export const FIELD_NAMES = {
   full_name: 'name',

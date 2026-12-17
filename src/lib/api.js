@@ -38,6 +38,11 @@ api.interceptors.request.use((config) => {
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
   const csrf = csrfToken();
   if (csrf && config.method && config.method !== 'get') config.headers['X-CSRF-Token'] = csrf;
+  try {
+    config.headers['Accept-Language'] = localStorage.getItem('medstock_lang') === 'en' ? 'en' : 'km';
+  } catch {
+    config.headers['Accept-Language'] = 'km';
+  }
   return config;
 });
 
