@@ -10,7 +10,7 @@ import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDateTime, periodRange, todayStr } from '@/lib/dates';
 import { khDate, khNum, pad2 } from '@/lib/khmer';
-import { CategorySelect } from './Reports';
+import { CategorySelect, defaultReportCategory } from './Reports';
 import useReport from './useReport';
 
 /**
@@ -22,7 +22,7 @@ export default function WeeklyReport() {
   const { can } = useAuth();
   const toast = useToast();
   const [pp, setPp] = useState({ period: 'weekly', date: todayStr() });
-  const [categories, setCategories] = useState('INJECTION,NARCOTIC');
+  const [categories, setCategories] = useState(() => defaultReportCategory('WEEKLY_USAGE_REQUEST', 'INJECTION,NARCOTIC'));
   const [hideEmpty, setHideEmpty] = useState(false);
   const [req, setReq] = useState({}); // medicineId -> { requested, provided }
   const [dirty, setDirty] = useState(false);
@@ -83,7 +83,7 @@ export default function WeeklyReport() {
       <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
-          <CategorySelect value={categories} onChange={setCategories} />
+          <CategorySelect reportCode="WEEKLY_USAGE_REQUEST" value={categories} onChange={setCategories} />
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100">
             <input type="checkbox" className="accent-[#1D2971]" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
             {tr('បិទឱសថមិនប្រើ', 'Hide rows without movement')}

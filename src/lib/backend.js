@@ -117,6 +117,7 @@ export const uiCategory = (m) => {
   return m.is_narcotic ? 'NARCOTIC' : m.category_code || 'INJECTION';
 };
 const tabsParam = (categories) => {
+  if (categories === 'ALL') return undefined;
   const list = (Array.isArray(categories) ? categories : String(categories || '').split(',')).map((c) => c.trim()).filter(Boolean);
   return list.length ? list.join(',') : undefined;
 };

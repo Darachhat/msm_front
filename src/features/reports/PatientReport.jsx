@@ -5,8 +5,8 @@ import { Empty, Loading } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate } from '@/lib/khmer';
-import { CategorySelect } from './Reports';
-import { medicineCategories, reports } from '@/lib/backend';
+import { CategorySelect, defaultReportCategory } from './Reports';
+import { reports } from '@/lib/backend';
 import useReport from './useReport';
 
 const PERIOD_KM = { daily: 'ប្រចាំថ្ងៃ', weekly: 'ប្រចាំសប្តាហ៍', monthly: 'ប្រចាំខែ' };
@@ -15,7 +15,7 @@ const PERIOD_KM = { daily: 'ប្រចាំថ្ងៃ', weekly: 'ប្រ�
 export default function PatientReport() {
   const { tr } = useLang();
   const [pp, setPp] = useState({ period: 'monthly', date: todayStr() });
-  const [categories, setCategories] = useState(() => medicineCategories().map((c) => c.code).join(',') || 'INJECTION,TABLET,NARCOTIC');
+  const [categories, setCategories] = useState(() => defaultReportCategory('PATIENT_USAGE', 'ALL'));
   const [patient, setPatient] = useState({ id: '', name: '' });
   const tableRef = useRef(null);
   const { from, to } = periodRange(pp.period, pp.date);
@@ -26,7 +26,7 @@ export default function PatientReport() {
       <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
-          <CategorySelect value={categories} onChange={setCategories} />
+          <CategorySelect reportCode="PATIENT_USAGE" value={categories} onChange={setCategories} />
           <div className="w-64">
             <PatientSelect value={patient.id} selectedLabel={patient.name} onChange={(id, o) => setPatient({ id, name: o.label })} />
           </div>

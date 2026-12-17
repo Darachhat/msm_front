@@ -5,7 +5,7 @@ import { Loading } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate, khDateParts, pad2 } from '@/lib/khmer';
-import { CategorySelect } from './Reports';
+import { CategorySelect, defaultReportCategory } from './Reports';
 import { reports } from '@/lib/backend';
 import useReport from './useReport';
 
@@ -16,7 +16,7 @@ import useReport from './useReport';
 export default function DailyStock() {
   const { tr } = useLang();
   const [pp, setPp] = useState({ period: 'daily', date: todayStr() });
-  const [categories, setCategories] = useState('INJECTION,NARCOTIC');
+  const [categories, setCategories] = useState(() => defaultReportCategory('DAILY_STOCK', 'INJECTION,NARCOTIC'));
   const [hideEmpty, setHideEmpty] = useState(false);
   const tableRef = useRef(null);
   const { from, to } = periodRange(pp.period, pp.date);
@@ -30,7 +30,7 @@ export default function DailyStock() {
       <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
-          <CategorySelect value={categories} onChange={setCategories} />
+          <CategorySelect reportCode="DAILY_STOCK" value={categories} onChange={setCategories} />
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100">
             <input type="checkbox" className="accent-[#1D2971]" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
             {tr('លាក់ឱសថគ្មានស្តុក', 'Hide empty rows')}

@@ -2,11 +2,20 @@ import { Clock, FileSpreadsheet, Printer, Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { loadReference, reportSettings } from '@/lib/backend';
+import { allReportCategoryOptions } from '@/features/reports/Reports';
 import { Loading } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
+
+const REPORTS_WITH_CATEGORIES = new Set([
+  'WEEKLY_USAGE_REQUEST',
+  'DAILY_STOCK',
+  'DAILY_USAGE',
+  'MEDICINE_USAGE',
+  'PATIENT_USAGE',
+]);
 
 export default function ReportSettings() {
   const { tr } = useLang();
@@ -62,11 +71,17 @@ export default function ReportSettings() {
     const next = { ...r, ...overrides };
     setSavingCode(r.code);
     try {
-      const updated = await reportSettings.updateOne(r.code, {
+      const payload = {
         day_start_time: next.day_start_time || '00:00',
         allow_print: next.allow_print !== false,
         allow_excel: next.allow_excel !== false,
-      });
+      };
+      if (REPORTS_WITH_CATEGORIES.has(r.code) && 'category_options' in overrides) {
+        payload.category_options = next.category_options;
+      } else if (REPORTS_WITH_CATEGORIES.has(r.code)) {
+        payload.category_options = next.category_options ?? null;
+      }
+      const updated = await reportSettings.updateOne(r.code, payload);
       setRows((prev) => prev.map((x) => (x.code === r.code ? updated : x)));
       await loadReference().catch(() => {});
       toast(tr('បានរក្សាទុក', 'Saved'));
@@ -75,6 +90,21 @@ export default function ReportSettings() {
     } finally {
       setSavingCode('');
     }
+  };
+
+  const allCatOpts = allReportCategoryOptions();
+
+  const toggleCategory = (r, optValue) => {
+    const allValues = allCatOpts.map((o) => o.value);
+    const current = Array.isArray(r.category_options) && r.category_options.length ? r.category_options : allValues;
+    const has = current.includes(optValue);
+    if (has && current.length <= 1) {
+      toast.error(tr('ត្រូវជ្រើសរើសយ៉ាងតិច ១ ប្រភេទ', 'At least one category must stay selected'));
+      return;
+    }
+    const next = has ? current.filter((v) => v !== optValue) : allValues.filter((v) => current.includes(v) || v === optValue);
+    const normalized = next.length === allValues.length ? null : next;
+    saveOne(r, { category_options: normalized });
   };
 
   if (loading) return <Loading />;
@@ -128,10 +158,11 @@ export default function ReportSettings() {
             <tr>
               <th>{tr('របាយការណ៍', 'Report')}</th>
               {isClassic && <th>{tr('ការពិពណ៌នា', 'Description')}</th>}
+              <th>{tr('ប្រភេទឱសថលើរបាយការណ៍', 'Report category filters')}</th>
               <th className="w-40">{tr('ម៉ោងចាប់ផ្តើម (UTC+7)', 'Start time (UTC+7)')}</th>
-              <th className="w-28 text-center">{tr('បោះពុម្ព', 'Print')}</th>
-              <th className="w-28 text-center">Excel</th>
-              {editable && <th className="w-36"></th>}
+              <th className="w-24 text-center">{tr('បោះពុម្ព', 'Print')}</th>
+              <th className="w-24 text-center">Excel</th>
+              {editable && <th className="w-32"></th>}
             </tr>
           </thead>
           <tbody>
@@ -148,6 +179,38 @@ export default function ReportSettings() {
                     {r.description && <div className="mt-0.5 text-xs text-slate-500">{r.description}</div>}
                   </td>
                 )}
+                <td>
+                  {REPORTS_WITH_CATEGORIES.has(r.code) ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {allCatOpts.map((o) => {
+                        const activeList = Array.isArray(r.category_options) && r.category_options.length ? r.category_options : allCatOpts.map((x) => x.value);
+                        const checked = activeList.includes(o.value);
+                        return (
+                          <label
+                            key={o.value}
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition ${
+                              checked
+                                ? 'border-slate-300 bg-white font-medium text-slate-800'
+                                : 'border-slate-200 bg-slate-50/60 text-slate-400'
+                            } ${!editable || savingCode === r.code ? 'pointer-events-none opacity-60' : 'hover:border-slate-400'}`}
+                          >
+                            <input
+                              type="checkbox"
+                              className="h-3.5 w-3.5 accent-[#1D2971]"
+                              disabled={!editable || savingCode === r.code}
+                              checked={checked}
+                              onChange={() => toggleCategory(r, o.value)}
+                            />
+                            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: o.dot || '#94a3b8' }} />
+                            <span className="whitespace-nowrap">{tr(o.km, o.en)}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-400">—</span>
+                  )}
+                </td>
                 <td>
                   <input
                     type="time"

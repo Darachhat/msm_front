@@ -6,7 +6,7 @@ import { Empty, Loading } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate } from '@/lib/khmer';
-import { CategorySelect, categoryKm } from './Reports';
+import { CategorySelect, categoryKm, defaultReportCategory } from './Reports';
 import { reports } from '@/lib/backend';
 import useReport from './useReport';
 
@@ -16,7 +16,7 @@ const PERIOD_KM = { daily: 'ប្រចាំថ្ងៃ', weekly: 'ប្រ�
 export default function MedicineReport() {
   const { tr } = useLang();
   const [pp, setPp] = useState({ period: 'monthly', date: todayStr() });
-  const [categories, setCategories] = useState('INJECTION,NARCOTIC');
+  const [categories, setCategories] = useState(() => defaultReportCategory('MEDICINE_USAGE', 'INJECTION,NARCOTIC'));
   const [expandAll, setExpandAll] = useState(false);
   const [open, setOpen] = useState({});
   const tableRef = useRef(null);
@@ -29,7 +29,7 @@ export default function MedicineReport() {
       <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
-          <CategorySelect value={categories} onChange={setCategories} />
+          <CategorySelect reportCode="MEDICINE_USAGE" value={categories} onChange={setCategories} />
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <input type="checkbox" checked={expandAll} onChange={(e) => setExpandAll(e.target.checked)} />
             {tr('បង្ហាញតាមអ្នកជំងឺ', 'Show patients')}

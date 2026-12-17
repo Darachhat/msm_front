@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PageHeader, Tabs } from '@/components/ui';
 import Select from '@/components/ui/Select';
-import { categoryColor, medicineCategories } from '@/lib/backend';
+import { categoryColor, medicineCategories, reportTypeConfig } from '@/lib/backend';
 import { useLang } from '@/app/LangContext';
 import { ReportLogoProvider } from './ReportParts';
 import DailySheet from './DailySheet';
@@ -89,22 +89,37 @@ export const REPORT_CATEGORIES = [
   { value: 'INJECTION,TABLET,NARCOTIC', km: 'ទាំងអស់', en: 'All' },
 ];
 
-export function reportCategoryOptions() {
+export function allReportCategoryOptions() {
   const cats = medicineCategories();
   const extra = cats.filter((c) => !['INJECTION', 'TABLET', 'NARCOTIC'].includes(c.code));
-  const allCodes = (cats.length ? cats.map((c) => c.code) : ['INJECTION', 'TABLET', 'NARCOTIC']).join(',');
   return [
     { value: 'INJECTION,NARCOTIC', km: 'ថ្នាំចាក់ (រួមទាំងឱសថញៀន)', en: 'Injections (incl. Narcotics)', dot: categoryColor('INJECTION') },
     { value: 'TABLET', km: 'ថ្នាំគ្រាប់', en: 'Pills', dot: categoryColor('TABLET') },
     { value: 'NARCOTIC', km: 'ឱសថមានសារធាតុញៀន', en: 'Narcotics', dot: categoryColor('NARCOTIC') },
     ...extra.map((c) => ({ value: c.code, km: c.name_kh, en: c.name, dot: categoryColor(c.code) })),
-    { value: allCodes, km: 'ទាំងអស់', en: 'All', dot: '#94a3b8' },
+    { value: 'ALL', km: 'ទាំងអស់', en: 'All', dot: '#94a3b8' },
   ];
 }
 
-export function CategorySelect({ value, onChange, options }) {
+export function reportCategoryOptions(reportCode) {
+  const all = allReportCategoryOptions();
+  if (!reportCode) return all;
+  const configured = reportTypeConfig(reportCode)?.category_options;
+  if (!Array.isArray(configured) || !configured.length) return all;
+  const allowed = new Set(configured);
+  const filtered = all.filter((o) => allowed.has(o.value));
+  return filtered.length ? filtered : all;
+}
+
+export function defaultReportCategory(reportCode, preferred = 'INJECTION,NARCOTIC') {
+  const opts = reportCategoryOptions(reportCode);
+  if (opts.some((o) => o.value === preferred)) return preferred;
+  return opts[0]?.value || preferred;
+}
+
+export function CategorySelect({ reportCode, value, onChange, options }) {
   const { tr } = useLang();
-  const list = options || reportCategoryOptions();
+  const list = options || reportCategoryOptions(reportCode);
   return (
     <Select
       className="w-auto min-w-44"
@@ -117,4 +132,4 @@ export function CategorySelect({ value, onChange, options }) {
   );
 }
 
-export const categoryKm = (value) => reportCategoryOptions().find((c) => c.value === value)?.km || '';
+export const categoryKm = (value) => allReportCategoryOptions().find((c) => c.value === value)?.km || '';

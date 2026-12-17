@@ -5,7 +5,7 @@ import { Empty, Loading } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate, khDateParts, pad2 } from '@/lib/khmer';
-import { CategorySelect } from './Reports';
+import { CategorySelect, defaultReportCategory } from './Reports';
 import { reports } from '@/lib/backend';
 import useReport from './useReport';
 
@@ -16,7 +16,7 @@ import useReport from './useReport';
 export default function DailySheet() {
   const { tr } = useLang();
   const [pp, setPp] = useState({ period: 'daily', date: todayStr() });
-  const [categories, setCategories] = useState('INJECTION,NARCOTIC');
+  const [categories, setCategories] = useState(() => defaultReportCategory('DAILY_USAGE', 'INJECTION,NARCOTIC'));
   const [allColumns, setAllColumns] = useState(false);
   const tableRef = useRef(null);
   const { from, to } = periodRange(pp.period, pp.date);
@@ -28,7 +28,7 @@ export default function DailySheet() {
       <div className="no-print card flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
-          <CategorySelect value={categories} onChange={setCategories} />
+          <CategorySelect reportCode="DAILY_USAGE" value={categories} onChange={setCategories} />
           <button
             type="button"
             onClick={() => setAllColumns((v) => !v)}
