@@ -5,9 +5,20 @@ const STORAGE_KEY = 'medstock_prefs';
 
 export const STYLE_THEMES = [
   {
+    id: 'white',
+    km: 'ស ស្អាត (លំនាំដើម)',
+    en: 'Clean White (Default)',
+    sidebarBg: '#ffffff',
+    lightSidebar: true,
+    pageBg: '#f1f5f9',
+    primary: '#1D2971',
+    accent: '#1D2971',
+    glass: false,
+  },
+  {
     id: 'navy',
-    km: 'លំនាំដើម',
-    en: 'Default',
+    km: 'ខៀវចាស់',
+    en: 'Navy',
     sidebarBg: '#1D2971',
     pageBg: '#e9eff6',
     primary: '#1D2971',
@@ -146,7 +157,7 @@ const MENU_VERSION = 3;
 
 const DEFAULTS = {
   theme: 'light', // 'light' | 'system' | 'dark'
-  style: 'navy',
+  style: 'white',
   fontSize: 'md', // 'xs' (13px) | 'sm' (16px) | 'md' (20px) | 'lg' (24px)
   fontFamily: 'kantumruy-pro',
   menuType: 'expanded', // 'compact' | 'expanded' | 'top'
@@ -263,6 +274,7 @@ export function PreferencesProvider({ children }) {
   const value = useMemo(
     () => ({
       ...prefs,
+      lightSidebar: STYLE_THEMES.find((s) => s.id === prefs.style)?.lightSidebar === true,
       setTheme: (v) => updatePref('theme', v),
       setStyle: (v) => updatePref('style', v),
       setFontSize: (v) => updatePref('fontSize', v),

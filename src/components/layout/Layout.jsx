@@ -103,7 +103,7 @@ function UserMenu({ open, onOpen }) {
 export default function Layout() {
   const { user, can } = useAuth();
   const { tr } = useLang();
-  const { menuType } = usePreferences();
+  const { menuType, lightSidebar } = usePreferences();
   const location = useLocation();
   const navigate = useNavigate();
   const [expandedMenu, setExpandedMenu] = useState(() => (location.pathname.startsWith('/medicines') ? '/medicines' : null));
@@ -168,11 +168,19 @@ export default function Layout() {
   // Slim icon rail (icon above label) with inline dropdown underneath parent
   const compactSidebar = (
     <aside
-      className="relative z-[60] flex h-full w-[92px] shrink-0 flex-col text-blue-100 shadow-lg backdrop-blur-md"
+      className={`relative z-[60] flex h-full w-[92px] shrink-0 flex-col backdrop-blur-md ${
+        lightSidebar
+          ? 'border-r border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-300'
+          : 'text-blue-100 shadow-lg'
+      }`}
       style={{ background: 'var(--app-sidebar)' }}
     >
       <div className="flex items-center justify-center py-3">
-        <Logo className="h-12 w-12 rounded-full bg-white p-1 shadow-md shadow-black/25 ring-2 ring-white/20" />
+        <Logo
+          className={`h-12 w-12 rounded-full bg-white p-1 ${
+            lightSidebar ? 'ring-1 ring-slate-200 dark:ring-slate-700' : 'shadow-md shadow-black/25 ring-2 ring-white/20'
+          }`}
+        />
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-2 pb-2">
         {nav.map((item) => {
@@ -180,14 +188,22 @@ export default function Layout() {
           const active = isParentActive(to);
           const opened = expandedMenu === to;
           const cls = `relative flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-center text-[0.76rem] leading-tight font-medium transition ${
-            active || opened ? 'bg-white/15 text-white shadow-xs' : 'text-blue-100/85 hover:bg-white/10 hover:text-white'
+            active || opened
+              ? lightSidebar
+                ? 'bg-[#eff6ff] font-semibold text-[#1D2971] dark:bg-slate-800 dark:text-white'
+                : 'bg-white/15 text-white shadow-xs'
+              : lightSidebar
+                ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                : 'text-blue-100/85 hover:bg-white/10 hover:text-white'
           }`;
           const inner = (
             <>
               <Icon className="h-5.5 w-5.5 shrink-0" />
               <span className="line-clamp-2 break-words">{label}</span>
               {children?.length > 0 && (
-                <ChevronDown className={`h-3 w-3 text-white/70 transition-transform ${opened ? 'rotate-180' : ''}`} />
+                <ChevronDown
+                  className={`h-3 w-3 transition-transform ${lightSidebar ? 'text-slate-400' : 'text-white/70'} ${opened ? 'rotate-180' : ''}`}
+                />
               )}
               {badge > 0 && (
                 <span className="absolute top-1.5 right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-md bg-amber-400 px-1 text-[0.625rem] font-bold text-slate-900">
@@ -208,7 +224,7 @@ export default function Layout() {
                   {inner}
                 </button>
                 {opened && (
-                  <div className="mt-1 space-y-1 rounded-xl bg-black/20 p-1">
+                  <div className={`mt-1 space-y-1 rounded-xl p-1 ${lightSidebar ? 'bg-slate-50 dark:bg-slate-800/60' : 'bg-black/20'}`}>
                     {children.map(({ to: cTo, icon: CIcon, label: cLabel }) => {
                       const cActive = isChildActive(cTo);
                       return (
@@ -218,7 +234,13 @@ export default function Layout() {
                           title={cLabel}
                           onClick={() => navigateChild(cTo)}
                           className={`flex w-full flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-center text-[0.68rem] leading-tight transition ${
-                            cActive ? 'bg-white/20 font-semibold text-white shadow-2xs' : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                            cActive
+                              ? lightSidebar
+                                ? 'bg-[#eff6ff] font-semibold text-[#1D2971] dark:bg-slate-700 dark:text-white'
+                                : 'bg-white/20 font-semibold text-white shadow-2xs'
+                              : lightSidebar
+                                ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700'
+                                : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
                           }`}
                         >
                           <CIcon className="h-3.5 w-3.5 shrink-0" />
@@ -238,16 +260,43 @@ export default function Layout() {
           );
         })}
       </nav>
-      <div className="border-t border-white/10 py-2.5 text-center text-[0.6875rem] text-white/50">v1.0.0</div>
+      <div
+        className={`border-t py-2.5 text-center text-[0.6875rem] ${
+          lightSidebar ? 'border-slate-200/80 text-slate-400 dark:border-slate-800 dark:text-slate-500' : 'border-white/10 text-white/50'
+        }`}
+      >
+        v1.0.0
+      </div>
     </aside>
   );
 
   // Expanded sidebar (icon + label side-by-side) with inline dropdown underneath parent
   const expandedSidebar = (
-    <aside className="relative z-[60] flex h-full w-60 shrink-0 flex-col text-blue-100 shadow-lg backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
-      <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
-        <Logo className="h-10 w-10 shrink-0 rounded-xl shadow-md shadow-black/25 ring-2 ring-white/15" />
-        <span className="text-sm leading-snug font-bold tracking-tight text-white">{ORG.hospital}</span>
+    <aside
+      className={`relative z-[60] flex h-full w-60 shrink-0 flex-col backdrop-blur-md ${
+        lightSidebar
+          ? 'border-r border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-300'
+          : 'text-blue-100 shadow-lg'
+      }`}
+      style={{ background: 'var(--app-sidebar)' }}
+    >
+      <div
+        className={`flex h-14 items-center gap-3 border-b px-4 ${
+          lightSidebar ? 'border-slate-200 dark:border-slate-800' : 'border-white/10'
+        }`}
+      >
+        <Logo
+          className={`h-9 w-9 shrink-0 rounded-xl ${
+            lightSidebar ? 'ring-1 ring-slate-200 dark:ring-slate-700' : 'shadow-md shadow-black/25 ring-2 ring-white/15'
+          }`}
+        />
+        <span
+          className={`text-sm leading-snug font-bold tracking-tight ${
+            lightSidebar ? 'text-[#1D2971] dark:text-white' : 'text-white'
+          }`}
+        >
+          {ORG.hospital}
+        </span>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
         {nav.map((item) => {
@@ -256,8 +305,12 @@ export default function Layout() {
           const opened = expandedMenu === to;
           const cls = `relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition ${
             active || opened
-              ? 'bg-white/16 text-white shadow-xs before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
-              : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+              ? lightSidebar
+                ? 'bg-[#eff6ff] font-semibold text-[#1D2971] before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-primary)] dark:bg-slate-800 dark:text-white'
+                : 'bg-white/16 text-white shadow-xs before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
+              : lightSidebar
+                ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
           }`;
           if (children?.length) {
             return (
@@ -270,10 +323,12 @@ export default function Layout() {
                 >
                   <Icon className="h-5 w-5 shrink-0" />
                   <span className="flex-1 truncate">{label}</span>
-                  <ChevronDown className={`h-4 w-4 shrink-0 text-white/70 transition-transform ${opened ? 'rotate-180' : ''}`} />
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 transition-transform ${lightSidebar ? 'text-slate-400' : 'text-white/70'} ${opened ? 'rotate-180' : ''}`}
+                  />
                 </button>
                 {opened && (
-                  <div className="mt-1 ml-4 space-y-1 border-l border-white/15 pl-3">
+                  <div className={`mt-1 ml-4 space-y-1 border-l pl-3 ${lightSidebar ? 'border-slate-200 dark:border-slate-700' : 'border-white/15'}`}>
                     {children.map(({ to: cTo, icon: CIcon, label: cLabel }) => {
                       const cActive = isChildActive(cTo);
                       return (
@@ -282,7 +337,13 @@ export default function Layout() {
                           type="button"
                           onClick={() => navigateChild(cTo)}
                           className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition ${
-                            cActive ? 'bg-white/18 font-semibold text-white' : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                            cActive
+                              ? lightSidebar
+                                ? 'bg-[#eff6ff] font-semibold text-[#1D2971] dark:bg-slate-800 dark:text-white'
+                                : 'bg-white/18 font-semibold text-white'
+                              : lightSidebar
+                                ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                                : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
                           }`}
                         >
                           <CIcon className="h-4 w-4 shrink-0" />
@@ -308,19 +369,41 @@ export default function Layout() {
           );
         })}
       </nav>
-      <div className="border-t border-white/10 px-4 py-2.5 text-xs text-white/50">v1.0.0</div>
+      <div
+        className={`border-t px-4 py-2.5 text-xs ${
+          lightSidebar ? 'border-slate-200/80 text-slate-400 dark:border-slate-800 dark:text-slate-500' : 'border-white/10 text-white/50'
+        }`}
+      >
+        v1.0.0
+      </div>
     </aside>
   );
 
   // Full mobile slide-over drawer
   const mobileDrawer = (
-    <aside className="flex h-full w-68 flex-col text-blue-100 shadow-2xl backdrop-blur-md" style={{ background: 'var(--app-sidebar)' }}>
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
+    <aside
+      className={`flex h-full w-68 flex-col shadow-2xl backdrop-blur-md ${
+        lightSidebar ? 'border-r border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-300' : 'text-blue-100'
+      }`}
+      style={{ background: 'var(--app-sidebar)' }}
+    >
+      <div
+        className={`flex items-center justify-between border-b px-4 py-4 ${
+          lightSidebar ? 'border-slate-200 dark:border-slate-800' : 'border-white/10'
+        }`}
+      >
         <div className="flex min-w-0 items-center gap-3">
-          <Logo className="h-10 w-10 shrink-0 rounded-xl shadow-md" />
-          <span className="text-sm leading-snug font-bold tracking-tight text-white">{ORG.hospital}</span>
+          <Logo className={`h-10 w-10 shrink-0 rounded-xl ${lightSidebar ? 'ring-1 ring-slate-200' : 'shadow-md'}`} />
+          <span className={`text-sm leading-snug font-bold tracking-tight ${lightSidebar ? 'text-[#1D2971] dark:text-white' : 'text-white'}`}>
+            {ORG.hospital}
+          </span>
         </div>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10" aria-label="Close menu">
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className={`rounded-lg p-1.5 ${lightSidebar ? 'text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800' : 'text-white/80 hover:bg-white/10'}`}
+          aria-label="Close menu"
+        >
           <X className="h-5 w-5" />
         </button>
       </div>
@@ -333,13 +416,19 @@ export default function Layout() {
               <div key={to} className="space-y-1">
                 <div
                   className={`relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium ${
-                    active ? 'bg-white/12 text-white' : 'text-blue-100/85'
+                    active
+                      ? lightSidebar
+                        ? 'bg-[#eff6ff] font-semibold text-[#1D2971] dark:bg-slate-800 dark:text-white'
+                        : 'bg-white/12 text-white'
+                      : lightSidebar
+                        ? 'text-slate-600 dark:text-slate-300'
+                        : 'text-blue-100/85'
                   }`}
                 >
                   <Icon className="h-5 w-5 shrink-0" />
                   <span className="flex-1">{label}</span>
                 </div>
-                <div className="ml-4 space-y-1 border-l border-white/15 pl-3">
+                <div className={`ml-4 space-y-1 border-l pl-3 ${lightSidebar ? 'border-slate-200 dark:border-slate-700' : 'border-white/15'}`}>
                   {children.map(({ to: cTo, icon: CIcon, label: cLabel }) => {
                     const cActive = isChildActive(cTo);
                     return (
@@ -351,7 +440,13 @@ export default function Layout() {
                           setOpen(false);
                         }}
                         className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition ${
-                          cActive ? 'bg-white/18 font-semibold text-white' : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                          cActive
+                            ? lightSidebar
+                              ? 'bg-[#eff6ff] font-semibold text-[#1D2971] dark:bg-slate-800 dark:text-white'
+                              : 'bg-white/18 font-semibold text-white'
+                            : lightSidebar
+                              ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                              : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
                         }`}
                       >
                         <CIcon className="h-4 w-4 shrink-0" />
@@ -372,8 +467,12 @@ export default function Layout() {
               className={({ isActive }) =>
                 `relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
                   isActive
-                    ? 'bg-white/16 text-white before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
-                    : 'text-blue-100/85 hover:bg-white/10 hover:text-white'
+                    ? lightSidebar
+                      ? 'bg-[#eff6ff] font-semibold text-[#1D2971] before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-primary)] dark:bg-slate-800 dark:text-white'
+                      : 'bg-white/16 text-white before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--app-accent)]'
+                    : lightSidebar
+                      ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                      : 'text-blue-100/85 hover:bg-white/10 hover:text-white'
                 }`
               }
             >
@@ -388,7 +487,13 @@ export default function Layout() {
           );
         })}
       </nav>
-      <div className="border-t border-white/10 px-4 py-3 text-xs text-white/50">v1.0.0</div>
+      <div
+        className={`border-t px-4 py-3 text-xs ${
+          lightSidebar ? 'border-slate-200/80 text-slate-400 dark:border-slate-800 dark:text-slate-500' : 'border-white/10 text-white/50'
+        }`}
+      >
+        v1.0.0
+      </div>
     </aside>
   );
 
@@ -438,7 +543,12 @@ export default function Layout() {
         </header>
 
         {menuType === 'top' && (
-          <nav className="no-print relative hidden border-b border-white/10 px-5 backdrop-blur-md lg:flex lg:items-center lg:gap-1" style={{ background: 'var(--app-sidebar)' }}>
+          <nav
+            className={`no-print relative hidden border-b px-5 backdrop-blur-md lg:flex lg:items-center lg:gap-1 ${
+              lightSidebar ? 'border-slate-200 dark:border-slate-800' : 'border-white/10'
+            }`}
+            style={{ background: 'var(--app-sidebar)' }}
+          >
             {nav.map((item) => {
               const { to, icon: Icon, label, badge, children } = item;
               if (children?.length) {
@@ -451,8 +561,12 @@ export default function Layout() {
                       onClick={() => setTopMenu((f) => (f === to ? null : to))}
                       className={`relative flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium transition ${
                         active || opened
-                          ? 'bg-white/15 text-white after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-t-sm after:bg-[var(--app-accent)]'
-                          : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                          ? lightSidebar
+                            ? 'bg-[#eff6ff] font-semibold text-[#1D2971] after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-t-sm after:bg-[var(--app-primary)] dark:bg-slate-800 dark:text-white'
+                            : 'bg-white/15 text-white after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-t-sm after:bg-[var(--app-accent)]'
+                          : lightSidebar
+                            ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                            : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
@@ -461,7 +575,11 @@ export default function Layout() {
                     </button>
                     {opened && (
                       <div
-                        className="absolute top-full left-0 z-50 mt-1 w-60 overflow-hidden rounded-xl border border-white/15 p-1.5 text-blue-100 shadow-2xl"
+                        className={`absolute top-full left-0 z-50 mt-1 w-60 overflow-hidden rounded-xl border p-1.5 shadow-2xl ${
+                          lightSidebar
+                            ? 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200'
+                            : 'border-white/15 text-blue-100'
+                        }`}
                         style={{ background: 'var(--app-sidebar)' }}
                       >
                         {children.map(({ to: cTo, icon: CIcon, label: cLabel, hint }) => {
@@ -475,13 +593,19 @@ export default function Layout() {
                                 setTopMenu(null);
                               }}
                               className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition ${
-                                cActive ? 'bg-white/16 text-white' : 'text-blue-100/90 hover:bg-white/10 hover:text-white'
+                                cActive
+                                  ? lightSidebar
+                                    ? 'bg-[#eff6ff] font-semibold text-[#1D2971] dark:bg-slate-800 dark:text-white'
+                                    : 'bg-white/16 text-white'
+                                  : lightSidebar
+                                    ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                                    : 'text-blue-100/90 hover:bg-white/10 hover:text-white'
                               }`}
                             >
                               <CIcon className="h-4 w-4 shrink-0" />
                               <div>
                                 <div className="text-sm font-medium">{cLabel}</div>
-                                {hint && <div className="text-[11px] text-white/55">{hint}</div>}
+                                {hint && <div className={`text-[11px] ${lightSidebar ? 'text-slate-400' : 'text-white/55'}`}>{hint}</div>}
                               </div>
                             </button>
                           );
@@ -500,8 +624,12 @@ export default function Layout() {
                   className={({ isActive }) =>
                     `relative flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium transition ${
                       isActive
-                        ? 'bg-white/15 text-white after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-t-sm after:bg-[var(--app-accent)]'
-                        : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                        ? lightSidebar
+                          ? 'bg-[#eff6ff] font-semibold text-[#1D2971] after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-t-sm after:bg-[var(--app-primary)] dark:bg-slate-800 dark:text-white'
+                          : 'bg-white/15 text-white after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-t-sm after:bg-[var(--app-accent)]'
+                        : lightSidebar
+                          ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                          : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
                     }`
                   }
                 >

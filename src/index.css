@@ -86,6 +86,28 @@
 }
 
 :root {
+  --app-bg: #f1f5f9;
+  --app-primary: #1D2971;
+  --app-primary-hover: #1e40af;
+  --app-sidebar: #ffffff;
+  --app-accent: #1D2971;
+  --app-tint: #eff6ff;
+}
+
+:root[data-style='white'] {
+  --app-bg: #f1f5f9;
+  --app-primary: #1D2971;
+  --app-primary-hover: #1e40af;
+  --app-sidebar: #ffffff;
+  --app-accent: #1D2971;
+  --app-tint: #eff6ff;
+}
+
+html.dark[data-style='white'] {
+  --app-sidebar: #111827;
+}
+
+:root[data-style='navy'] {
   --app-bg: #e9eff6;
   --app-primary: #1D2971;
   --app-primary-hover: #1e40af;

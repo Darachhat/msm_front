@@ -63,11 +63,20 @@ function StylePreviewCard({ item, active, label, onSelect }) {
       >
         <div className="flex h-full w-full">
           {/* Miniature sidebar */}
-          <div className="flex h-full w-[21%] shrink-0 flex-col gap-1.5 px-1 py-2" style={{ background: item.sidebarBg }}>
-            <span className="mx-auto h-2 w-2 rounded-xs bg-white/90" />
-            <span className="mt-1 h-0.5 w-full rounded-xs bg-white/55" />
-            <span className="h-0.5 w-4/5 rounded-xs bg-white/40" />
-            <span className="h-0.5 w-full rounded-xs bg-white/40" />
+          <div
+            className={`flex h-full w-[21%] shrink-0 flex-col gap-1.5 px-1 py-2 ${item.lightSidebar ? 'border-r border-slate-200' : ''}`}
+            style={{ background: item.sidebarBg }}
+          >
+            <span
+              className={`mx-auto h-2 w-2 rounded-xs ${item.lightSidebar ? '' : 'bg-white/90'}`}
+              style={item.lightSidebar ? { backgroundColor: item.primary } : undefined}
+            />
+            <span
+              className={`mt-1 h-0.5 w-full rounded-xs ${item.lightSidebar ? '' : 'bg-white/55'}`}
+              style={item.lightSidebar ? { backgroundColor: item.primary, opacity: 0.7 } : undefined}
+            />
+            <span className={`h-0.5 w-4/5 rounded-xs ${item.lightSidebar ? 'bg-slate-300' : 'bg-white/40'}`} />
+            <span className={`h-0.5 w-full rounded-xs ${item.lightSidebar ? 'bg-slate-300' : 'bg-white/40'}`} />
           </div>
 
           {/* Miniature workspace */}
