@@ -304,6 +304,8 @@ html.dark[data-table-layout='classic'] .table-scroll .table thead th {
   background-color: #1e293b;
 }
 
+html:not(.dark)[data-glass='true'] .app-shell-header,
+html:not(.dark)[data-glass='true'] .app-shell-surface,
 html:not(.dark)[data-style$='-glass'] .app-shell-header,
 html:not(.dark)[data-style$='-glass'] .app-shell-surface,
 html:not(.dark)[data-style='aurora'] .app-shell-header,

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLang } from '@/app/LangContext';
-import { FONT_FAMILIES, STYLE_THEMES, usePreferences } from '@/app/PreferencesContext';
+import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
 import { LANGS } from '@/components/brand/Flags';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -140,6 +140,8 @@ export default function PreferencesDrawer({ open, onClose }) {
   const toast = useToast();
   const { lang, setLang, tr } = useLang();
   const {
+    styles,
+    fonts,
     theme,
     setTheme,
     style,
@@ -203,8 +205,8 @@ export default function PreferencesDrawer({ open, onClose }) {
   if (!open || !canEdit) return null;
 
   const currentLang = LANGS.find((l) => l.code === lang) || LANGS[0];
-  const currentStyle = STYLE_THEMES.find((s) => s.id === style) || STYLE_THEMES[0];
-  const currentFont = FONT_FAMILIES.find((f) => f.id === fontFamily) || FONT_FAMILIES[1];
+  const currentStyle = styles.find((s) => s.id === style) || styles[0];
+  const currentFont = fonts.find((f) => f.id === fontFamily) || fonts[0];
 
   const themeOptions = [
     { id: 'light', Icon: Sun, label: tr('ភ្លឺ', 'Light') },
@@ -373,7 +375,7 @@ export default function PreferencesDrawer({ open, onClose }) {
 
               {styleExpanded && (
                 <div className="grid grid-cols-3 gap-3.5 border-t border-slate-100 p-4 dark:border-slate-800">
-                  {STYLE_THEMES.map((item) => (
+                  {styles.map((item) => (
                     <StylePreviewCard
                       key={item.id}
                       item={item}
@@ -455,7 +457,7 @@ export default function PreferencesDrawer({ open, onClose }) {
 
               {fontExpanded && (
                 <div className="grid grid-cols-1 gap-2 border-t border-slate-100 p-3.5 dark:border-slate-800">
-                  {FONT_FAMILIES.map((f) => {
+                  {fonts.map((f) => {
                     const active = fontFamily === f.id;
                     return (
                       <button

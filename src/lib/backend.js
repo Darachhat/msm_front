@@ -38,7 +38,7 @@ function applyAppSettings(appCfg) {
     idleTimeoutMinutes: ref.idleTimeoutMinutes,
     lang: appCfg.default_lang || 'km',
     theme: appCfg.default_theme || 'light',
-    style: appCfg.default_style || 'navy',
+    style: appCfg.default_style || 'white',
     fontSize: appCfg.default_font_size || 'md',
     fontFamily: appCfg.default_font_family || 'kantumruy-pro',
     menuType: appCfg.default_menu_type || 'expanded',
@@ -1022,6 +1022,18 @@ export const responseMessageSettings = {
   create: async (body) => data(await api.post('/settings/response-messages', body)),
   update: async (id, body) => data(await api.put(`/settings/response-messages/${id}`, body)),
   remove: async (id) => data(await api.delete(`/settings/response-messages/${id}`)),
+};
+
+export const uiPreferenceSettings = {
+  getConfig: async () => data(await api.get('/settings/ui-config')),
+  listStyles: async () => data(await api.get('/settings/ui-styles')),
+  createStyle: async (body) => data(await api.post('/settings/ui-styles', body)),
+  updateStyle: async (id, body) => data(await api.put(`/settings/ui-styles/${id}`, body)),
+  deleteStyle: async (id) => data(await api.delete(`/settings/ui-styles/${id}`)),
+  listFonts: async () => data(await api.get('/settings/ui-fonts')),
+  createFont: async (body) => data(await api.post('/settings/ui-fonts', body)),
+  updateFont: async (id, body) => data(await api.put(`/settings/ui-fonts/${id}`, body)),
+  deleteFont: async (id) => data(await api.delete(`/settings/ui-fonts/${id}`)),
 };
 
 /** Backend field names -> form field names, for showing 422 errors under the right input. */
