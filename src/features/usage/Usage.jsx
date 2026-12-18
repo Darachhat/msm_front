@@ -101,17 +101,70 @@ export default function Usage() {
   }, [loadAutoStatus]);
 
   const handleCopyYesterday = async () => {
+    setCopyingYesterday(true);
+    let preview = null;
+    try {
+      preview = await usageApi.autoAssignStatus(pp.date);
+      setAutoStatus(preview);
+    } catch (e) {
+      setCopyingYesterday(false);
+      toast.error(errMsg(e));
+      return;
+    }
+
+    const eligiblePts = Number(preview?.eligible_patient_count || 0);
+    const eligibleItems = Number(preview?.eligible_item_count || 0);
+    const alreadyCount = Number(preview?.already_recorded_count || 0);
+    const srcDate = preview?.source_date ? fmtDate(preview.source_date) : '';
+    const dstDate = preview?.target_date ? fmtDate(preview.target_date) : fmtDate(pp.date);
+
+    if (eligiblePts <= 0) {
+      setCopyingYesterday(false);
+      if (alreadyCount > 0) {
+        toast.info(
+          tr(
+            `អ្នកជំងឺកំពុងសម្រាកព្យាបាលទាំងអស់ (${alreadyCount} នាក់) មានកំណត់ត្រាថ្ងៃ ${dstDate} រួចហើយ — មិនមានអ្វីត្រូវចម្លងទេ`,
+            `All ${alreadyCount} admitted patient(s) already have usage recorded for ${dstDate} — nothing to copy`,
+          ),
+        );
+      } else {
+        toast.info(
+          tr(
+            `មិនមានទិន្នន័យការប្រើប្រាស់ពីថ្ងៃ ${srcDate} ដែលត្រូវចម្លងទេ`,
+            `No eligible usage from ${srcDate} to copy`,
+          ),
+        );
+      }
+      return;
+    }
+
+    const sampleNames = (preview?.eligible_patients || [])
+      .slice(0, 5)
+      .map((p) => `${p.patient_name} (${p.item_count} ${tr('មុខ', 'items')})`)
+      .join(', ');
+    const moreCount = Math.max(0, (preview?.eligible_patients?.length || 0) - 5);
+    const skipNote =
+      alreadyCount > 0
+        ? tr(
+            ` រំលងអ្នកជំងឺ ${alreadyCount} នាក់ដែលមានកំណត់ត្រារួចហើយ។`,
+            ` Skipping ${alreadyCount} patient(s) who already have usage today.`,
+          )
+        : '';
+    const namesLine = sampleNames ? `\n• ${sampleNames}${moreCount > 0 ? ` (+${moreCount})` : ''}` : '';
+
+    setCopyingYesterday(false);
     const ok = await confirm({
-      title: tr('ចម្លងការប្រើប្រាស់ពីម្សិលមិញ', "Copy yesterday's usage"),
-      message: tr(
-        `ចម្លងការប្រើប្រាស់ឱសថពីម្សិលមិញមកថ្ងៃ ${fmtDate(pp.date)} សម្រាប់អ្នកជំងឺកំពុងសម្រាកព្យាបាលដែលមិនទាន់មានកំណត់ត្រាថ្ងៃនេះ?`,
-        `Copy yesterday's medicine usage to ${fmtDate(pp.date)} for admitted patients without a record today?`,
-      ),
+      title: tr(`ចម្លងពីថ្ងៃ ${srcDate} → ${dstDate}`, `Copy ${srcDate} → ${dstDate}`),
+      message: `${tr(
+        `នឹងចម្លងសម្រាប់អ្នកជំងឺ ${eligiblePts} នាក់ (ឱសថ ${eligibleItems} មុខ)។`,
+        `Will copy for ${eligiblePts} patient(s) (${eligibleItems} medicine item(s)).`,
+      )}${skipNote}${namesLine}`,
       tone: 'info',
       icon: Copy,
-      confirmLabel: tr('ចម្លងឥឡូវ', 'Copy now'),
+      confirmLabel: tr(`ចម្លង (${eligiblePts} នាក់)`, `Copy (${eligiblePts})`),
     });
     if (!ok) return;
+
     setCopyingYesterday(true);
     try {
       const res = await usageApi.autoAssign(pp.date);
@@ -342,7 +395,11 @@ export default function Usage() {
                   onClick={handleCopyYesterday}
                 >
                   <Copy className="h-4 w-4" />
-                  {copyingYesterday ? tr('កំពុងចម្លង...', 'Copying...') : tr('ចម្លងពីម្សិលមិញ', 'Copy yesterday')}
+                  {copyingYesterday
+                    ? tr('កំពុងពិនិត្យ...', 'Checking...')
+                    : autoStatus?.eligible_patient_count > 0
+                      ? `${tr('ចម្លងពីម្សិលមិញ', 'Copy yesterday')} (${autoStatus.eligible_patient_count})`
+                      : tr('ចម្លងពីម្សិលមិញ', 'Copy yesterday')}
                 </button>
               )}
               {allowExcel && (

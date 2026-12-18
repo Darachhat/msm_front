@@ -103,7 +103,7 @@ export function ConfirmProvider({ children }) {
                 <h3 id={titleId} className="text-lg font-bold text-slate-900">
                   {state.title}
                 </h3>
-                {state.message && <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{state.message}</p>}
+                {state.message && <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-500">{state.message}</p>}
               </div>
             </div>
 
