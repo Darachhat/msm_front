@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { csrfToken, tokenStore } from '@/lib/api';
 import { auth, idleTimeoutMinutes, loadReference, roleAllows } from '@/lib/backend';
+import { getMiniAppInitData, initTelegramMiniApp, isTelegramMiniApp } from '@/lib/telegramMiniApp';
 
 const AuthContext = createContext(null);
 const LAST_ACTIVITY_KEY = 'msm_last_activity';
@@ -33,8 +34,9 @@ const clearLastActivity = () => {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  // A CSRF cookie means a refresh session may exist: try to restore it before showing the login page.
-  const [loading, setLoading] = useState(() => !!csrfToken());
+  // A CSRF cookie or Telegram Mini App initData means we can auto-authenticate before showing /login.
+  const [loading, setLoading] = useState(() => !!csrfToken() || isTelegramMiniApp());
+  const [miniAppNeedsLink, setMiniAppNeedsLink] = useState(false);
   const [idleMinutes, setIdleMinutes] = useState(() => idleTimeoutMinutes());
   const loggingOutRef = useRef(false);
 
@@ -69,25 +71,59 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const tryMiniAppLogin = useCallback(async () => {
+    const initData = getMiniAppInitData();
+    if (!initData) return false;
+    const res = await auth.miniAppLogin(initData);
+    if (res?.linked && res?.user) {
+      setMiniAppNeedsLink(false);
+      await start(res.user);
+      return true;
+    }
+    if (res?.needs_link) {
+      setMiniAppNeedsLink(true);
+    }
+    return false;
+  }, [start]);
+
   useEffect(() => {
+    initTelegramMiniApp();
     try {
       localStorage.removeItem('medstock_token'); // token of the previous API, no longer used
     } catch {
       /* ignore */
     }
-    if (!csrfToken()) return;
-    const initialTimeoutMs = idleTimeoutMinutes() * 60 * 1000;
-    const last = readLastActivity();
-    if (initialTimeoutMs > 0 && last && Date.now() - last >= initialTimeoutMs) {
-      logout().finally(() => setLoading(false));
-      return;
-    }
-    auth
-      .restore()
-      .then(start)
-      .catch(() => tokenStore.clear())
-      .finally(() => setLoading(false));
-  }, [start, logout]);
+    const hasCsrf = !!csrfToken();
+    const inMiniApp = isTelegramMiniApp();
+    if (!hasCsrf && !inMiniApp) return;
+
+    const runBootstrap = async () => {
+      if (hasCsrf) {
+        const initialTimeoutMs = idleTimeoutMinutes() * 60 * 1000;
+        const last = readLastActivity();
+        if (initialTimeoutMs > 0 && last && Date.now() - last >= initialTimeoutMs) {
+          await logout();
+        } else {
+          try {
+            const restored = await auth.restore();
+            await start(restored);
+            return;
+          } catch {
+            tokenStore.clear();
+          }
+        }
+      }
+      if (inMiniApp) {
+        try {
+          await tryMiniAppLogin();
+        } catch {
+          tokenStore.clear();
+        }
+      }
+    };
+
+    runBootstrap().finally(() => setLoading(false));
+  }, [start, logout, tryMiniAppLogin]);
 
   useEffect(() => {
     const onExpired = () => {
@@ -150,8 +186,8 @@ export function AuthProvider({ children }) {
   const can = useCallback((module, action = 'read') => roleAllows(user?.role, module, action), [user]);
 
   const value = useMemo(
-    () => ({ user, loading, login, loginWithTelegramOtp, loginWithTelegramSso, logout, can, setUser }),
-    [user, loading, login, loginWithTelegramOtp, loginWithTelegramSso, logout, can],
+    () => ({ user, loading, miniAppNeedsLink, tryMiniAppLogin, login, loginWithTelegramOtp, loginWithTelegramSso, logout, can, setUser }),
+    [user, loading, miniAppNeedsLink, tryMiniAppLogin, login, loginWithTelegramOtp, loginWithTelegramSso, logout, can],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

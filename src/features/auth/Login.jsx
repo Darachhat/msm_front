@@ -8,6 +8,7 @@ import TelegramIcon from '@/components/brand/TelegramIcon';
 import { ORG } from '@/config/org';
 import { errMsg } from '@/lib/api';
 import { auth } from '@/lib/backend';
+import { requestTelegramContact } from '@/lib/telegramMiniApp';
 import { safeRedirect } from '@shared/safeRedirect';
 import { useAuth } from './AuthContext';
 
@@ -107,13 +108,14 @@ function OutlinedField({ label, icon: Icon, children, trailing }) {
 }
 
 export default function Login() {
-  const { login, loginWithTelegramOtp } = useAuth();
+  const { login, loginWithTelegramOtp, miniAppNeedsLink, tryMiniAppLogin } = useAuth();
   const { tr, lang, setLang } = useLang();
   const navigate = useNavigate();
   const location = useLocation();
   const [mode, setMode] = useState('password'); // 'password' | 'telegram'
   const [tgConfig, setTgConfig] = useState({ enabled: false, otp_enabled: false, sso_enabled: false, bot_username: null, bot_url: null });
   const [ssoBusy, setSsoBusy] = useState(false);
+  const [miniAppLinking, setMiniAppLinking] = useState(false);
   const [form, setForm] = useState({ username: '', password: '' });
   const [tgPhone, setTgPhone] = useState('');
   const [tgOtp, setTgOtp] = useState('');
@@ -148,6 +150,36 @@ export default function Login() {
       setError(errMsg(err));
     } finally {
       setSsoBusy(false);
+    }
+  };
+
+  const linkInMiniApp = async () => {
+    setMiniAppLinking(true);
+    setError('');
+    setInfoMsg('');
+    try {
+      const sent = await requestTelegramContact();
+      if (!sent) {
+        setError(tr('អ្នកបានបោះបង់ការចែករំលែកលេខទូរស័ព្ទ។', 'Phone number sharing was cancelled.'));
+        return;
+      }
+      // Give Telegram webhook a moment to link the contact to the staff user, then auto-login.
+      await new Promise((r) => setTimeout(r, 1500));
+      const ok = await tryMiniAppLogin();
+      if (ok) {
+        navigate('/', { replace: true });
+      } else {
+        setError(
+          tr(
+            'រកមិនឃើញគណនីដែលភ្ជាប់ជាមួយលេខទូរស័ព្ទ Telegram របស់អ្នកទេ។ សូមទាក់ទងអ្នកគ្រប់គ្រងប្រព័ន្ធជាមុន។',
+            'No staff account matches your Telegram phone number. Please ask your administrator to add your phone number first.',
+          ),
+        );
+      }
+    } catch (err) {
+      setError(errMsg(err));
+    } finally {
+      setMiniAppLinking(false);
     }
   };
 
@@ -245,6 +277,32 @@ export default function Login() {
               <CurrentFlag className="h-[18px] w-[26px] rounded-[2px] shadow-xs ring-1 ring-slate-200" />
             </button>
           </div>
+
+          {miniAppNeedsLink && (
+            <div className="mb-5 rounded-xl border border-[#229ED9]/30 bg-sky-50/70 p-3.5 text-center">
+              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-900">
+                <TelegramIcon className="h-4 w-4" />
+                {tr('ភ្ជាប់គណនី Telegram Mini App', 'Link Telegram Mini App')}
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                {tr(
+                  'ចុចប៊ូតុងខាងក្រោមដើម្បីចែករំលែកលេខទូរស័ព្ទ ហើយចូលប្រព័ន្ធដោយស្វ័យប្រវត្តិ។',
+                  'Tap below to share your verified phone number and sign in automatically.',
+                )}
+              </p>
+              <button
+                type="button"
+                disabled={miniAppLinking}
+                onClick={linkInMiniApp}
+                className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#229ED9] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#1b8cc2] disabled:opacity-60"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                {miniAppLinking
+                  ? tr('កំពុងភ្ជាប់...', 'Linking...')
+                  : tr('ចែករំលែកលេខទូរស័ព្ទ និងចូលប្រព័ន្ធ', 'Share Phone & Sign In')}
+              </button>
+            </div>
+          )}
 
           {tgConfig.enabled && (
             <div className="mb-5 grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs font-medium">

@@ -385,6 +385,15 @@ export const auth = {
     tokenStore.set(data(res).access_token);
     return auth.me();
   },
+  async miniAppLogin(initData) {
+    const res = data(await api.post('/auth/telegram/miniapp', { init_data: initData }));
+    if (res?.linked && res?.auth?.access_token) {
+      tokenStore.set(res.auth.access_token);
+      const user = await auth.me();
+      return { linked: true, needs_link: false, user };
+    }
+    return { linked: false, needs_link: Boolean(res?.needs_link), meta: res };
+  },
   async me() {
     const user = mapUser(data(await api.get('/auth/me')));
     ref.departmentCode = user.departmentCode || 'SURGICAL_ICU';
