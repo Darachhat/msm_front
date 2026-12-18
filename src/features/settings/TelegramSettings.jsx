@@ -1,11 +1,41 @@
-import { ExternalLink, Link2, Save, Send } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Code2, ExternalLink, Link2, RotateCcw, Save, Send } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import TelegramIcon from '@/components/brand/TelegramIcon';
 import { DetailSkeleton, Field } from '@/components/ui';
 import { errMsg } from '@/lib/api';
 import { telegramSettings } from '@/lib/backend';
+
+const FALLBACK_PRE_TEMPLATE = `{icon} [{level}] {title}
+{group} · {time}
+────────────────────────────────────
+{body}`;
+
+const PLACEHOLDERS = ['{icon}', '{level}', '{title}', '{group}', '{time}', '{actor}', '{summary}', '{body}'];
+
+function renderLivePreview(tpl, { title, topicKey, threadId, groupTitle }) {
+  const effective = (tpl || '').trim() || FALLBACK_PRE_TEMPLATE;
+  const body = [
+    `Event      : ${topicKey || 'SOC_ALERTS'}`,
+    `Thread     : ${threadId || 'General'}`,
+    `Actor      : @developer`,
+    `Status     : ONLINE`,
+  ].join('\n');
+  const map = {
+    '{icon}': '✅',
+    '{level}': 'SUCCESS',
+    '{title}': title || 'SOC & Security Alerts',
+    '{topic_name}': title || 'SOC & Security Alerts',
+    '{event_key}': topicKey || 'SOC_ALERTS',
+    '{group}': groupTitle || 'KSFH & MSM Integration',
+    '{time}': '18/12/2026 17:20:00 ICT',
+    '{actor}': '@developer',
+    '{summary}': 'តេស្តការភ្ជាប់ប្រព័ន្ធ MSM ជោគជ័យ!',
+    '{body}': body,
+  };
+  return effective.replace(/\{[a-zA-Z0-9_]+\}/g, (m) => (m in map ? map[m] : m));
+}
 
 function Switch({ checked, onChange, disabled }) {
   return (
@@ -28,6 +58,119 @@ function Switch({ checked, onChange, disabled }) {
   );
 }
 
+function FragmentRow({
+  t,
+  tr,
+  cfg,
+  busyTopic,
+  isOpen,
+  topicPreview,
+  defaultPlaceholder,
+  onToggleExpand,
+  onChangeTopic,
+  onSave,
+  onTest,
+}) {
+  return (
+    <>
+      <tr>
+        <td>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-slate-900">{tr(t.name_km, t.name_en)}</span>
+            {t.message_template && (
+              <span className="font-mono text-[10px] font-semibold text-[#1D2971]">custom</span>
+            )}
+          </div>
+          <div className="text-xs text-slate-500">{tr(t.description_km, t.description_en)}</div>
+        </td>
+        <td>
+          <input
+            type="number"
+            className="input w-28 font-mono text-xs tabular-nums"
+            placeholder="General"
+            value={t.thread_id ?? ''}
+            onChange={(e) => onChangeTopic({ thread_id: e.target.value })}
+          />
+        </td>
+        <td className="text-center">
+          <Switch
+            checked={Boolean(t.is_enabled)}
+            disabled={busyTopic === t.id}
+            onChange={(v) => onSave(t, { is_enabled: v })}
+          />
+        </td>
+        <td className="whitespace-nowrap text-right">
+          <div className="inline-flex items-center gap-1.5">
+            <button
+              type="button"
+              className={`btn-secondary px-2 py-1 text-xs ${isOpen ? 'border-[#1D2971] text-[#1D2971]' : ''}`}
+              title={tr('កែសម្រួលទម្រង់ <pre>', 'Edit <pre> template')}
+              onClick={onToggleExpand}
+            >
+              <Code2 className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              className="btn-secondary px-2.5 py-1 text-xs"
+              disabled={busyTopic === t.id}
+              onClick={() => onSave(t)}
+            >
+              <Save className="h-3.5 w-3.5" /> {tr('រក្សាទុក', 'Save')}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary px-2.5 py-1 text-xs"
+              disabled={busyTopic === `test:${t.event_key}` || !cfg.configured || !cfg.supergroup_chat_id}
+              onClick={() => onTest(t)}
+            >
+              <Send className="h-3.5 w-3.5" /> {tr('តេស្ត', 'Test')}
+            </button>
+          </div>
+        </td>
+      </tr>
+      {isOpen && (
+        <tr className="bg-slate-50/70">
+          <td colSpan={4} className="p-4">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-700">
+                    {tr('ទម្រង់ផ្ទាល់ខ្លួនសម្រាប់ Topic នេះ (ទុកទទេ = ប្រើទម្រង់រួម)', 'Per-topic <pre> override (blank = use global template)')}
+                  </span>
+                  {t.message_template && (
+                    <button
+                      type="button"
+                      onClick={() => onChangeTopic({ message_template: '' })}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-900"
+                    >
+                      <RotateCcw className="h-3 w-3" /> {tr('លំនាំដើម', 'Reset')}
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  rows={5}
+                  className="input w-full bg-white font-mono text-xs leading-relaxed"
+                  value={t.message_template || ''}
+                  onChange={(e) => onChangeTopic({ message_template: e.target.value })}
+                  placeholder={defaultPlaceholder}
+                />
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-[#0f172a] p-3 text-slate-100">
+                <div className="mb-1.5 text-[11px] text-slate-400">
+                  {tr('មើលជាមុន (<pre>)', 'Preview (<pre>)')} · <span className="font-mono">{t.event_key}</span>
+                </div>
+                <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-slate-700/80 bg-slate-900/90 p-2.5 font-mono text-[11px] leading-relaxed text-emerald-100">
+                  {topicPreview}
+                </pre>
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
 export default function TelegramSettings() {
   const { tr } = useLang();
   const toast = useToast();
@@ -38,6 +181,8 @@ export default function TelegramSettings() {
   const [chatId, setChatId] = useState('');
   const [groupTitle, setGroupTitle] = useState('');
   const [otpMins, setOtpMins] = useState(5);
+  const [defaultTemplate, setDefaultTemplate] = useState('');
+  const [expandedTopicId, setExpandedTopicId] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [registering, setRegistering] = useState(false);
@@ -52,12 +197,24 @@ export default function TelegramSettings() {
       setChatId(res?.supergroup_chat_id != null ? String(res.supergroup_chat_id) : '');
       setGroupTitle(res?.supergroup_title || '');
       setOtpMins(Math.max(1, Math.round((res?.otp_expire_seconds || 300) / 60)));
+      setDefaultTemplate(res?.default_template || '');
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
       setLoading(false);
     }
   }, [toast]);
+
+  const globalPreview = useMemo(
+    () =>
+      renderLivePreview(defaultTemplate || cfg?.system_default_template, {
+        title: 'SOC & Security Alerts',
+        topicKey: 'SOC_ALERTS',
+        threadId: '3',
+        groupTitle: groupTitle || cfg?.supergroup_title,
+      }),
+    [defaultTemplate, cfg?.system_default_template, cfg?.supergroup_title, groupTitle],
+  );
 
   useEffect(() => {
     load();
@@ -76,6 +233,7 @@ export default function TelegramSettings() {
         supergroup_chat_id: Number.isFinite(parsedChatId) ? parsedChatId : undefined,
         supergroup_title: groupTitle.trim() || undefined,
         otp_expire_seconds: Math.max(60, Math.min(1800, Number(otpMins || 5) * 60)),
+        default_template: defaultTemplate,
       });
       setCfg(updated);
       setTopics(Array.isArray(updated?.topics) ? updated.topics : topics);
@@ -126,6 +284,7 @@ export default function TelegramSettings() {
       const updated = await telegramSettings.updateTopic(t.id, {
         thread_id: Number.isFinite(threadVal) ? threadVal : null,
         is_enabled: Boolean(next.is_enabled),
+        message_template: next.message_template ?? '',
       });
       setTopics((prev) => prev.map((x) => (x.id === t.id ? updated : x)));
       toast.success(tr('បានរក្សាទុក Topic', 'Topic saved'));
@@ -267,6 +426,71 @@ export default function TelegramSettings() {
           </div>
         )}
 
+        {/* Centralized One-for-All <pre> Message Template + Live Preview */}
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                <Code2 className="h-4 w-4 text-[#1D2971]" />
+                {tr('ទម្រង់សារ Telegram រួម (Centralized <pre>)', 'Centralized Telegram <pre> Template (One-for-All)')}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {tr(
+                  'ប្រើសម្រាប់ Topics ទាំងអស់ (រួមទាំង Header ក្នុង <pre>)។ ទុកទទេ ដើម្បីប្រើទម្រង់លំនាំដើមប្រព័ន្ធ។',
+                  'Applied to all topics (header included inside <pre>). Leave blank to use system default.',
+                )}
+              </p>
+            </div>
+            {defaultTemplate && (
+              <button
+                type="button"
+                onClick={() => setDefaultTemplate('')}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {tr('លំនាំដើម', 'Reset default')}
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="space-y-2">
+              <textarea
+                rows={5}
+                className="input w-full font-mono text-xs leading-relaxed"
+                value={defaultTemplate}
+                onChange={(e) => setDefaultTemplate(e.target.value)}
+                placeholder={cfg.system_default_template || FALLBACK_PRE_TEMPLATE}
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {PLACEHOLDERS.map((ph) => (
+                  <button
+                    key={ph}
+                    type="button"
+                    onClick={() => setDefaultTemplate((prev) => `${prev}${prev && !prev.endsWith(' ') && !prev.endsWith('\n') ? ' ' : ''}${ph}`)}
+                    className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-600 hover:border-[#1D2971] hover:text-[#1D2971]"
+                  >
+                    {ph}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-[#0f172a] p-3.5 text-slate-100 shadow-inner">
+              <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
+                  <TelegramIcon className="h-3.5 w-3.5" />
+                  {tr('មើលជាមុនក្នុង Telegram (<pre>)', 'Live Telegram <pre> Preview')}
+                </span>
+                <span className="font-mono text-[10px] text-slate-400">parse_mode=HTML</span>
+              </div>
+              <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-slate-700/80 bg-slate-900/90 p-3 font-mono text-[11.5px] leading-relaxed text-emerald-100">
+                {globalPreview}
+              </pre>
+            </div>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
           {cfg.configured && (
             <button type="button" className="btn-secondary" disabled={registering || saving} onClick={registerWebhook}>
@@ -302,56 +526,40 @@ export default function TelegramSettings() {
                 <th>{tr('Topic / ប្រភេទសារ', 'Topic')}</th>
                 <th className="w-36">{tr('Thread ID', 'Thread ID')}</th>
                 <th className="w-24 text-center">{tr('បើក/បិទ', 'Enabled')}</th>
-                <th className="w-40 text-right">{tr('សកម្មភាព', 'Actions')}</th>
+                <th className="w-48 text-right">{tr('សកម្មភាព', 'Actions')}</th>
               </tr>
             </thead>
             <tbody>
-              {topics.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    <div className="text-sm font-medium text-slate-900">{tr(t.name_km, t.name_en)}</div>
-                    <div className="text-xs text-slate-500">{tr(t.description_km, t.description_en)}</div>
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      className="input w-28 font-mono text-xs tabular-nums"
-                      placeholder="General"
-                      value={t.thread_id ?? ''}
-                      onChange={(e) =>
-                        setTopics((prev) => prev.map((x) => (x.id === t.id ? { ...x, thread_id: e.target.value } : x)))
-                      }
-                    />
-                  </td>
-                  <td className="text-center">
-                    <Switch
-                      checked={Boolean(t.is_enabled)}
-                      disabled={busyTopic === t.id}
-                      onChange={(v) => saveTopic(t, { is_enabled: v })}
-                    />
-                  </td>
-                  <td className="whitespace-nowrap text-right">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        className="btn-secondary px-2.5 py-1 text-xs"
-                        disabled={busyTopic === t.id}
-                        onClick={() => saveTopic(t)}
-                      >
-                        <Save className="h-3.5 w-3.5" /> {tr('រក្សាទុក', 'Save')}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secondary px-2.5 py-1 text-xs"
-                        disabled={busyTopic === `test:${t.event_key}` || !cfg.configured || !cfg.supergroup_chat_id}
-                        onClick={() => testTopic(t)}
-                      >
-                        <Send className="h-3.5 w-3.5" /> {tr('តេស្ត', 'Test')}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {topics.map((t) => {
+                const isOpen = expandedTopicId === t.id;
+                const topicPreview = renderLivePreview(
+                  t.message_template || defaultTemplate || cfg.system_default_template,
+                  {
+                    title: tr(t.name_km, t.name_en),
+                    topicKey: t.event_key,
+                    threadId: t.thread_id,
+                    groupTitle: groupTitle || cfg.supergroup_title,
+                  },
+                );
+                return (
+                  <FragmentRow
+                    key={t.id}
+                    t={t}
+                    tr={tr}
+                    cfg={cfg}
+                    busyTopic={busyTopic}
+                    isOpen={isOpen}
+                    topicPreview={topicPreview}
+                    defaultPlaceholder={defaultTemplate || cfg.system_default_template || FALLBACK_PRE_TEMPLATE}
+                    onToggleExpand={() => setExpandedTopicId(isOpen ? '' : t.id)}
+                    onChangeTopic={(patch) =>
+                      setTopics((prev) => prev.map((x) => (x.id === t.id ? { ...x, ...patch } : x)))
+                    }
+                    onSave={saveTopic}
+                    onTest={testTopic}
+                  />
+                );
+              })}
             </tbody>
           </table>
         </div>
