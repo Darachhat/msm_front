@@ -145,12 +145,13 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (username, password) => start(await auth.login(username, password)), [start]);
   const loginWithTelegramOtp = useCallback(async (phoneNumber, code) => start(await auth.verifyTelegramOtp(phoneNumber, code)), [start]);
+  const loginWithTelegramSso = useCallback(async (code, state) => start(await auth.completeTelegramSso(code, state)), [start]);
 
   const can = useCallback((module, action = 'read') => roleAllows(user?.role, module, action), [user]);
 
   const value = useMemo(
-    () => ({ user, loading, login, loginWithTelegramOtp, logout, can, setUser }),
-    [user, loading, login, loginWithTelegramOtp, logout, can],
+    () => ({ user, loading, login, loginWithTelegramOtp, loginWithTelegramSso, logout, can, setUser }),
+    [user, loading, login, loginWithTelegramOtp, loginWithTelegramSso, logout, can],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

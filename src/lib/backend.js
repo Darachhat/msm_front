@@ -377,6 +377,14 @@ export const auth = {
     tokenStore.set(data(res).access_token);
     return auth.me();
   },
+  async startTelegramSso() {
+    return data(await api.get('/auth/telegram/sso/start'));
+  },
+  async completeTelegramSso(code, state) {
+    const res = await api.post('/auth/telegram/sso/callback', { code, state });
+    tokenStore.set(data(res).access_token);
+    return auth.me();
+  },
   async me() {
     const user = mapUser(data(await api.get('/auth/me')));
     ref.departmentCode = user.departmentCode || 'SURGICAL_ICU';

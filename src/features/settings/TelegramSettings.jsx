@@ -178,6 +178,8 @@ export default function TelegramSettings() {
   const [cfg, setCfg] = useState(null);
   const [topics, setTopics] = useState([]);
   const [botToken, setBotToken] = useState('');
+  const [oidcClientId, setOidcClientId] = useState('');
+  const [oidcClientSecret, setOidcClientSecret] = useState('');
   const [chatId, setChatId] = useState('');
   const [groupTitle, setGroupTitle] = useState('');
   const [otpMins, setOtpMins] = useState(5);
@@ -197,6 +199,7 @@ export default function TelegramSettings() {
       setChatId(res?.supergroup_chat_id != null ? String(res.supergroup_chat_id) : '');
       setGroupTitle(res?.supergroup_title || '');
       setOtpMins(Math.max(1, Math.round((res?.otp_expire_seconds || 300) / 60)));
+      setOidcClientId(res?.oidc_client_id || '');
       setDefaultTemplate(res?.default_template || '');
     } catch (e) {
       toast.error(errMsg(e));
@@ -228,8 +231,11 @@ export default function TelegramSettings() {
       const parsedChatId = chatId.trim() ? Number(chatId.trim()) : undefined;
       const updated = await telegramSettings.update({
         login_otp_enabled: cfg.login_otp_enabled,
+        login_sso_enabled: cfg.login_sso_enabled,
         notifications_enabled: cfg.notifications_enabled,
         bot_token: botToken.trim() || undefined,
+        oidc_client_id: oidcClientId.trim() || undefined,
+        oidc_client_secret: oidcClientSecret.trim() || undefined,
         supergroup_chat_id: Number.isFinite(parsedChatId) ? parsedChatId : undefined,
         supergroup_title: groupTitle.trim() || undefined,
         otp_expire_seconds: Math.max(60, Math.min(1800, Number(otpMins || 5) * 60)),
@@ -238,6 +244,7 @@ export default function TelegramSettings() {
       setCfg(updated);
       setTopics(Array.isArray(updated?.topics) ? updated.topics : topics);
       setBotToken('');
+      setOidcClientSecret('');
       toast.success(tr('បានរក្សាទុកការកំណត់ Telegram', 'Telegram configuration saved'));
     } catch (err) {
       toast.error(errMsg(err));
@@ -344,11 +351,19 @@ export default function TelegramSettings() {
         </div>
 
         {/* Master Toggles */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
             <div>
-              <div className="text-sm font-semibold text-slate-900">{tr('ចូលប្រព័ន្ធតាម Telegram OTP', 'Login with Telegram OTP')}</div>
-              <div className="text-xs text-slate-500">{tr('បង្ហាញជម្រើស Telegram OTP លើទំព័រចូលប្រព័ន្ធ', 'Show Telegram OTP option on /login')}</div>
+              <div className="text-sm font-semibold text-slate-900">{tr('ចូលប្រព័ន្ធតាម Telegram SSO', 'Telegram SSO (OIDC)')}</div>
+              <div className="text-xs text-slate-500">{tr('ប៊ូតុងចូល ១-ចុច តាម OIDC លើ /login', '1-click OIDC login button on /login')}</div>
+            </div>
+            <Switch checked={Boolean(cfg.login_sso_enabled)} onChange={(v) => quickToggle('login_sso_enabled', v)} disabled={saving} />
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+            <div>
+              <div className="text-sm font-semibold text-slate-900">{tr('ចូលប្រព័ន្ធតាម Telegram OTP', 'Telegram Phone OTP')}</div>
+              <div className="text-xs text-slate-500">{tr('ផ្ញើលេខកូដ ៦ ខ្ទង់តាម Bot', '6-digit Bot OTP tab on /login')}</div>
             </div>
             <Switch checked={Boolean(cfg.login_otp_enabled)} onChange={(v) => quickToggle('login_otp_enabled', v)} disabled={saving} />
           </div>
@@ -418,11 +433,43 @@ export default function TelegramSettings() {
               placeholder="KSFH & MSM Integration"
             />
           </Field>
+
+          <Field
+            label={tr('OIDC Client ID (ពី @BotFather → Login Widget)', 'OIDC Client ID (from @BotFather → Login Widget)')}
+            hint={tr('លេខសម្គាល់ Bot សម្រាប់ Telegram SSO', 'Numeric Bot Client ID for OIDC SSO')}
+          >
+            <input
+              type="text"
+              className="input font-mono text-xs tabular-nums"
+              value={oidcClientId}
+              onChange={(e) => setOidcClientId(e.target.value)}
+              placeholder="9112430965"
+            />
+          </Field>
+
+          <Field
+            label={tr('OIDC Client Secret (អ៊ិនគ្រីបក្នុង DB)', 'OIDC Client Secret (encrypted in DB)')}
+            hint={
+              cfg.oidc_configured
+                ? tr(`បានរក្សាទុក៖ ${cfg.oidc_client_secret_masked} (ទុកទទេ បើមិនប្តូរ)`, `Saved: ${cfg.oidc_client_secret_masked} (leave blank to keep)`)
+                : tr('បិទភ្ជាប់ Client Secret ពី @BotFather', 'Paste Client Secret from @BotFather')
+            }
+          >
+            <input
+              type="password"
+              className="input font-mono text-xs"
+              value={oidcClientSecret}
+              onChange={(e) => setOidcClientSecret(e.target.value)}
+              placeholder="sZOF..."
+              autoComplete="off"
+            />
+          </Field>
         </div>
 
-        {cfg.webhook_url && (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-500">
-            Webhook: {cfg.webhook_url}
+        {(cfg.webhook_url || cfg.oidc_redirect_uri) && (
+          <div className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-500">
+            {cfg.oidc_redirect_uri && <div>OIDC Redirect URI: {cfg.oidc_redirect_uri}</div>}
+            {cfg.webhook_url && <div>Bot Webhook: {cfg.webhook_url}</div>}
           </div>
         )}
 

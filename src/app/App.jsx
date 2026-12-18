@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { safeRedirect } from '@shared/safeRedirect';
 import { useLang } from './LangContext';
 import Login from '@/features/auth/Login';
+import TelegramCallback from '@/features/auth/TelegramCallback';
 
 // Each screen is its own chunk, downloaded the first time it is opened
 // (e.g. the charts library only loads with the dashboard).
@@ -62,6 +63,7 @@ export default function App() {
     return (
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/auth/telegram/callback" element={<TelegramCallback />} />
         <Route path="*" element={<RedirectToLogin />} />
       </Routes>
     );
@@ -69,6 +71,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LeaveLogin />} />
+      <Route path="/auth/telegram/callback" element={<Navigate to="/" replace />} />
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="patients" element={<Guard module="patients"><Patients /></Guard>} />

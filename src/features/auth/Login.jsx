@@ -112,7 +112,8 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mode, setMode] = useState('password'); // 'password' | 'telegram'
-  const [tgConfig, setTgConfig] = useState({ enabled: false, bot_username: null, bot_url: null });
+  const [tgConfig, setTgConfig] = useState({ enabled: false, otp_enabled: false, sso_enabled: false, bot_username: null, bot_url: null });
+  const [ssoBusy, setSsoBusy] = useState(false);
   const [form, setForm] = useState({ username: '', password: '' });
   const [tgPhone, setTgPhone] = useState('');
   const [tgOtp, setTgOtp] = useState('');
@@ -128,10 +129,27 @@ export default function Login() {
     auth
       .telegramConfig()
       .then((cfg) => {
-        if (cfg?.enabled) setTgConfig(cfg);
+        if (cfg) setTgConfig(cfg);
       })
       .catch(() => {});
   }, []);
+
+  const startTelegramSso = async () => {
+    setSsoBusy(true);
+    setError('');
+    try {
+      const res = await auth.startTelegramSso();
+      if (res?.authorize_url) {
+        window.location.assign(res.authorize_url);
+        return;
+      }
+      setError(tr('មិនអាចចាប់ផ្តើមការចូលតាម Telegram SSO បានទេ', 'Unable to start Telegram SSO'));
+    } catch (err) {
+      setError(errMsg(err));
+    } finally {
+      setSsoBusy(false);
+    }
+  };
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
@@ -422,6 +440,27 @@ export default function Login() {
                   : tgStep === 'otp'
                     ? tr('ផ្ទៀងផ្ទាត់ និងចូលប្រព័ន្ធ', 'Verify & Sign in')
                     : tr('ផ្ញើលេខកូដ OTP', 'Send OTP via Telegram')}
+              </button>
+            </div>
+          )}
+
+          {tgConfig.sso_enabled && mode === 'password' && (
+            <div className="mt-4">
+              <div className="relative my-3.5 flex items-center">
+                <div className="flex-1 border-t border-slate-200" />
+                <span className="px-2.5 text-[11px] font-medium text-slate-400">{tr('ឬ', 'or')}</span>
+                <div className="flex-1 border-t border-slate-200" />
+              </div>
+              <button
+                type="button"
+                disabled={ssoBusy || busy}
+                onClick={startTelegramSso}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#229ED9]/40 bg-[#229ED9] py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#1b8cc2] active:bg-[#167aa9] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <TelegramIcon className="h-5 w-5" mono />
+                {ssoBusy
+                  ? tr('កំពុងបញ្ជូនទៅ Telegram...', 'Redirecting to Telegram...')
+                  : tr('ចូលប្រព័ន្ធតាម Telegram', 'Log in with Telegram')}
               </button>
             </div>
           )}
