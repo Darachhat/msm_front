@@ -1037,6 +1037,16 @@ export const uiPreferenceSettings = {
   deleteFont: async (id) => data(await api.delete(`/settings/ui-fonts/${id}`)),
 };
 
+export const socApi = {
+  overview: async (hours = 24) => data(await api.get('/soc/overview', { params: { hours } })),
+  rateLimits: async () => data(await api.get('/soc/rate-limits')),
+  resetRateLimit: async (payload) => data(await api.post('/soc/rate-limits/reset', payload)),
+  suspiciousRequests: async (params = {}) => data(await api.get('/soc/suspicious-requests', { params: clean(params) })),
+  authAlerts: async (params = {}) => data(await api.get('/soc/auth-alerts', { params: clean(params) })),
+  sessions: async (search) => data(await api.get('/soc/sessions', { params: clean({ search }) })),
+  revokeSession: async (tokenId) => data(await api.post(`/soc/sessions/${tokenId}/revoke`)),
+};
+
 /** Backend field names -> form field names, for showing 422 errors under the right input. */
 export const FIELD_NAMES = {
   full_name: 'name',
