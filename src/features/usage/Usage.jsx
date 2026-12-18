@@ -87,6 +87,12 @@ export default function Usage() {
     return tr(...shiftLabelPair(code));
   };
 
+  const shortCategoryLabel = (code) => {
+    if (!code) return '';
+    if (code === 'NARCOTIC') return tr('ឱសថញៀន', 'Narcotic');
+    return tr(...categoryLabelPair(code));
+  };
+
   const fetchAllMatching = async () => {
     if (data.total <= data.items.length) return data.items;
     const all = [];
@@ -413,11 +419,16 @@ export default function Usage() {
                         const isExpanded = isMulti && expandedKeys.has(g.key);
                         const totalQty = g.items.reduce((s, x) => s + Number(x.quantity || 0), 0);
                         const single = !isMulti ? g.items[0] : null;
-                        const categoriesText = [...new Set(g.items.map((x) => tr(...categoryLabelPair(x.medicine?.category))).filter(Boolean))].join(', ');
-                        const previewItems = g.items
-                          .slice(0, 2)
+                        const fullCategoriesText = [...new Set(g.items.map((x) => tr(...categoryLabelPair(x.medicine?.category))).filter(Boolean))].join(', ');
+                        const shortCategoriesText = [...new Set(g.items.map((x) => shortCategoryLabel(x.medicine?.category)).filter(Boolean))].join(', ');
+                        const allItemsTooltip = g.items
                           .map((x) => `${medLabel(x.medicine)} (${x.quantity})`)
                           .join(', ');
+                        const previewItems = g.items
+                          .slice(0, 2)
+                          .map((x) => medLabel(x.medicine))
+                          .join(', ');
+                        const doctorsTooltip = g.doctors.join(', ');
                         return (
                           <Fragment key={g.key}>
                             <tr
@@ -425,12 +436,12 @@ export default function Usage() {
                               className="cursor-pointer"
                             >
                               <td className="text-xs text-slate-500 tabular-nums">{rowNo}</td>
-                              <td className="whitespace-nowrap">
+                              <td className="max-w-[160px] truncate whitespace-nowrap" title={g.patient?.name || ''}>
                                 <span className="text-sm font-medium text-slate-900">{g.patient?.name || '—'}</span>
                               </td>
                               <td className="whitespace-nowrap text-xs">
                                 {paymentBadges.length ? (
-                                  <span className="inline-flex flex-wrap items-center gap-1">
+                                  <span className="inline-flex items-center gap-1">
                                     {paymentBadges.map((pm, i) => (
                                       <span key={pm.label} className={`font-medium ${PILL[pm.badge] || PILL.slate}`}>
                                         {pm.label}
@@ -442,37 +453,50 @@ export default function Usage() {
                                   <span className="text-slate-400">—</span>
                                 )}
                               </td>
-                              <td className="whitespace-nowrap text-xs text-slate-600">{g.doctors.join(', ') || '—'}</td>
-                              <td className="text-sm font-medium text-slate-900">
+                              <td className="max-w-[170px] whitespace-nowrap text-xs text-slate-600" title={doctorsTooltip}>
+                                {g.doctors.length === 0 ? (
+                                  '—'
+                                ) : g.doctors.length === 1 ? (
+                                  <span className="block truncate">{g.doctors[0]}</span>
+                                ) : (
+                                  <span className="flex items-center gap-1">
+                                    <span className="truncate">{g.doctors[0]}</span>
+                                    <span className="shrink-0 text-[11px] font-medium text-slate-400">+{g.doctors.length - 1}</span>
+                                  </span>
+                                )}
+                              </td>
+                              <td className="max-w-[260px] whitespace-nowrap text-sm font-medium text-slate-900" title={allItemsTooltip}>
                                 {isMulti ? (
-                                  <div>
-                                    <span className="font-semibold text-[#1D2971] tabular-nums">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="shrink-0 font-semibold text-[#1D2971] tabular-nums">
                                       {g.items.length} {tr('មុខ', 'items')}
-                                    </span>{' '}
-                                    <span className="text-xs font-normal text-slate-500">
-                                      ({previewItems}
-                                      {g.items.length > 2 ? ` +${g.items.length - 2}` : ''})
+                                    </span>
+                                    <span className="truncate text-xs font-normal text-slate-500">
+                                      · {previewItems}
+                                      {g.items.length > 2 ? ` +${g.items.length - 2}` : ''}
                                     </span>
                                   </div>
                                 ) : (
-                                  <span className="whitespace-nowrap">
+                                  <span className="block truncate">
                                     {medLabel(single.medicine)}{' '}
                                     {single.medicine?.form && <span className="text-xs font-normal text-slate-500">{single.medicine.form}</span>}
                                   </span>
                                 )}
                               </td>
-                              <td className="whitespace-nowrap text-xs text-slate-600">{categoriesText || '—'}</td>
-                              <td className="text-right text-sm font-semibold text-[#1D2971] tabular-nums">{totalQty}</td>
+                              <td className="max-w-[165px] truncate whitespace-nowrap text-xs text-slate-600" title={fullCategoriesText}>
+                                {shortCategoriesText || '—'}
+                              </td>
+                              <td className="whitespace-nowrap text-right text-sm font-semibold text-[#1D2971] tabular-nums">{totalQty}</td>
                               <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">{fmtDateTime(g.date)}</td>
                               <td className="whitespace-nowrap text-xs text-slate-600">
                                 {g.shifts.length ? g.shifts.map(shiftText).join(', ') : '—'}
                               </td>
-                              <td className="text-right text-slate-400">
+                              <td className="whitespace-nowrap text-right text-slate-400">
                                 <div className="flex items-center justify-end gap-1">
                                   {can('usage', 'create') && g.patient?._id && !g.patient?.isDischarged && (
                                     <button
                                       type="button"
-                                      className="btn-icon hover:text-[#1D2971]"
+                                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-[#1D2971]"
                                       title={tr('បន្ថែមឱសថសម្រាប់អ្នកជំងឺនេះ', 'Add medicine for this patient')}
                                       onClick={(e) => {
                                         e.stopPropagation();
@@ -505,18 +529,22 @@ export default function Usage() {
                                     <td className="whitespace-nowrap text-xs">
                                       {itemPm ? <span className={`font-medium ${PILL[itemPm.badge] || PILL.slate}`}>{itemPm.label}</span> : '—'}
                                     </td>
-                                    <td className="whitespace-nowrap text-xs text-slate-600">{u.doctor || '—'}</td>
-                                    <td className="whitespace-nowrap text-sm font-medium text-slate-900">
+                                    <td className="max-w-[170px] truncate whitespace-nowrap text-xs text-slate-600" title={u.doctor || ''}>
+                                      {u.doctor || '—'}
+                                    </td>
+                                    <td className="max-w-[260px] truncate whitespace-nowrap text-sm font-medium text-slate-900" title={medLabel(u.medicine)}>
                                       {medLabel(u.medicine)}{' '}
                                       {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
                                     </td>
-                                    <td className="whitespace-nowrap text-xs text-slate-600">{tr(...categoryLabelPair(u.medicine?.category))}</td>
-                                    <td className="text-right text-sm font-semibold text-[#1D2971] tabular-nums">{u.quantity}</td>
+                                    <td className="max-w-[165px] truncate whitespace-nowrap text-xs text-slate-600" title={tr(...categoryLabelPair(u.medicine?.category))}>
+                                      {shortCategoryLabel(u.medicine?.category)}
+                                    </td>
+                                    <td className="whitespace-nowrap text-right text-sm font-semibold text-[#1D2971] tabular-nums">{u.quantity}</td>
                                     <td className="whitespace-nowrap text-xs text-slate-500 tabular-nums">
                                       {distinctDays.size > 1 ? fmtDateTime(u.date) : fmtTime(u.date)}
                                     </td>
                                     <td className="whitespace-nowrap text-xs text-slate-600">{u.shift ? shiftText(u.shift) : '—'}</td>
-                                    <td className="text-right text-slate-400">
+                                    <td className="whitespace-nowrap text-right text-slate-400">
                                       <ChevronRight className="ml-auto h-4 w-4" />
                                     </td>
                                   </tr>

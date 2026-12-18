@@ -413,7 +413,7 @@ html.dark .border-slate-100 {
     @apply whitespace-nowrap border-x border-slate-300/80 bg-slate-100/85 text-slate-700;
   }
   html[data-table-layout='classic'] .table td {
-    @apply border-x border-slate-200/90;
+    @apply border-x border-slate-200/90 py-2 align-middle;
   }
   html[data-table-layout='classic'] .table th:first-child,
   html[data-table-layout='classic'] .table td:first-child {
