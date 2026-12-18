@@ -1,11 +1,12 @@
-import { CircleHelp, Eye, EyeOff, Info, Lock, MapPin, Phone, User } from 'lucide-react';
-import { useState } from 'react';
+import { CircleHelp, ExternalLink, Eye, EyeOff, Info, KeyRound, Lock, MapPin, Phone, Send, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLang } from '@/app/LangContext';
 import { LANGS } from '@/components/brand/Flags';
 import Logo, { APP_NAME, Wordmark } from '@/components/brand/Logo';
 import { ORG } from '@/config/org';
 import { errMsg } from '@/lib/api';
+import { auth } from '@/lib/backend';
 import { safeRedirect } from '@shared/safeRedirect';
 import { useAuth } from './AuthContext';
 
@@ -105,23 +106,69 @@ function OutlinedField({ label, icon: Icon, children, trailing }) {
 }
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, loginWithTelegramOtp } = useAuth();
   const { tr, lang, setLang } = useLang();
   const navigate = useNavigate();
   const location = useLocation();
+  const [mode, setMode] = useState('password'); // 'password' | 'telegram'
+  const [tgConfig, setTgConfig] = useState({ enabled: false, bot_username: null, bot_url: null });
   const [form, setForm] = useState({ username: '', password: '' });
+  const [tgPhone, setTgPhone] = useState('');
+  const [tgOtp, setTgOtp] = useState('');
+  const [tgStep, setTgStep] = useState('phone'); // 'phone' | 'link' | 'otp'
+  const [tgMeta, setTgMeta] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState('');
+
+  useEffect(() => {
+    auth
+      .telegramConfig()
+      .then((cfg) => {
+        if (cfg?.enabled) setTgConfig(cfg);
+      })
+      .catch(() => {});
+  }, []);
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setError('');
+    setInfoMsg('');
+    if (nextMode === 'telegram') {
+      setTgStep('phone');
+      setTgOtp('');
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     setError('');
+    setInfoMsg('');
     try {
-      await login(form.username, form.password);
-      navigate(safeRedirect(location.state?.from), { replace: true });
+      if (mode === 'password') {
+        await login(form.username, form.password);
+        navigate(safeRedirect(location.state?.from), { replace: true });
+      } else if (tgStep === 'phone' || tgStep === 'link') {
+        const res = await auth.requestTelegramOtp(tgPhone);
+        setTgMeta(res);
+        if (res?.needs_link) {
+          setTgStep('link');
+        } else if (res?.sent) {
+          setTgStep('otp');
+          setInfoMsg(
+            tr(
+              `បានផ្ញើលេខកូដ ៦ ខ្ទង់ទៅកាន់ Telegram (${res.masked_phone || tgPhone}) រួចហើយ`,
+              `A 6-digit OTP has been sent to your Telegram (${res.masked_phone || tgPhone})`,
+            ),
+          );
+        }
+      } else if (tgStep === 'otp') {
+        await loginWithTelegramOtp(tgPhone, tgOtp);
+        navigate(safeRedirect(location.state?.from), { replace: true });
+      }
     } catch (err) {
       setError(errMsg(err));
     } finally {
@@ -180,6 +227,31 @@ export default function Login() {
             </button>
           </div>
 
+          {tgConfig.enabled && (
+            <div className="mb-5 grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => switchMode('password')}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition ${
+                  mode === 'password' ? 'bg-[#1D2971] font-semibold text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <User className="h-3.5 w-3.5" />
+                {tr('ឈ្មោះអ្នកប្រើ', 'Username')}
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('telegram')}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition ${
+                  mode === 'telegram' ? 'bg-[#1D2971] font-semibold text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Send className="h-3.5 w-3.5" />
+                Telegram OTP
+              </button>
+            </div>
+          )}
+
           {error && (
             <div className="mb-5 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
               <Info className="h-4 w-4 shrink-0" />
@@ -187,59 +259,171 @@ export default function Login() {
             </div>
           )}
 
-          <div className="space-y-5">
-            <OutlinedField label={tr('ឈ្មោះអ្នកប្រើ', 'Username')} icon={User}>
-              <input
-                className="w-full bg-transparent px-3 py-3 text-base text-slate-900 outline-none placeholder:text-slate-400 sm:text-sm"
-                autoFocus
-                autoComplete="username"
-                value={form.username}
-                onChange={(e) => setForm({ ...form, username: e.target.value })}
-                required
-              />
-            </OutlinedField>
+          {infoMsg && (
+            <div className="mb-5 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700">
+              <Send className="h-4 w-4 shrink-0" />
+              <span>{infoMsg}</span>
+            </div>
+          )}
 
-            <OutlinedField
-              label={tr('ពាក្យសម្ងាត់', 'Password')}
-              icon={Lock}
-              trailing={
+          {mode === 'password' ? (
+            <>
+              <div className="space-y-5">
+                <OutlinedField label={tr('ឈ្មោះអ្នកប្រើ', 'Username')} icon={User}>
+                  <input
+                    className="w-full bg-transparent px-3 py-3 text-base text-slate-900 outline-none placeholder:text-slate-400 sm:text-sm"
+                    autoFocus
+                    autoComplete="username"
+                    value={form.username}
+                    onChange={(e) => setForm({ ...form, username: e.target.value })}
+                    required
+                  />
+                </OutlinedField>
+
+                <OutlinedField
+                  label={tr('ពាក្យសម្ងាត់', 'Password')}
+                  icon={Lock}
+                  trailing={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      className="mr-2 rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                      aria-label={showPassword ? tr('លាក់ពាក្យសម្ងាត់', 'Hide password') : tr('បង្ហាញពាក្យសម្ងាត់', 'Show password')}
+                    >
+                      {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                    </button>
+                  }
+                >
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className="w-full bg-transparent px-3 py-3 text-base text-slate-900 outline-none placeholder:text-slate-400 sm:text-sm"
+                    autoComplete="current-password"
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    required
+                  />
+                </OutlinedField>
+              </div>
+
+              <div className="mt-3 mb-5 flex justify-end">
                 <button
                   type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  className="mr-2 rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
-                  aria-label={showPassword ? tr('លាក់ពាក្យសម្ងាត់', 'Hide password') : tr('បង្ហាញពាក្យសម្ងាត់', 'Show password')}
+                  onClick={() => toggle('forgot')}
+                  className="text-xs font-medium text-[#1D2971] underline underline-offset-4 transition hover:text-[#1E40AF]"
                 >
-                  {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                  {tr('ភ្លេចពាក្យសម្ងាត់?', 'Forgot password?')}
                 </button>
-              }
-            >
-              <input
-                type={showPassword ? 'text' : 'password'}
-                className="w-full bg-transparent px-3 py-3 text-base text-slate-900 outline-none placeholder:text-slate-400 sm:text-sm"
-                autoComplete="current-password"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                required
-              />
-            </OutlinedField>
-          </div>
+              </div>
 
-          <div className="mt-3 mb-5 flex justify-end">
-            <button
-              type="button"
-              onClick={() => toggle('forgot')}
-              className="text-xs font-medium text-[#1D2971] underline underline-offset-4 transition hover:text-[#1E40AF]"
-            >
-              {tr('ភ្លេចពាក្យសម្ងាត់?', 'Forgot password?')}
-            </button>
-          </div>
+              <button
+                className="w-full rounded-lg bg-[#1D2971] py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#16215c] active:bg-[#111a4a] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={busy}
+              >
+                {busy ? tr('កំពុងចូល...', 'Signing in...') : tr('ចូលប្រព័ន្ធ', 'Sign in')}
+              </button>
+            </>
+          ) : (
+            <div className="space-y-4">
+              <OutlinedField label={tr('លេខទូរស័ព្ទ Telegram', 'Telegram phone number')} icon={Phone}>
+                <input
+                  type="tel"
+                  className="w-full bg-transparent px-3 py-3 text-base text-slate-900 tabular-nums outline-none placeholder:text-slate-400 sm:text-sm"
+                  placeholder="012 345 678"
+                  value={tgPhone}
+                  onChange={(e) => setTgPhone(e.target.value)}
+                  readOnly={tgStep === 'otp'}
+                  required
+                />
+              </OutlinedField>
 
-          <button
-            className="w-full rounded-lg bg-[#1D2971] py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#16215c] active:bg-[#111a4a] disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={busy}
-          >
-            {busy ? tr('កំពុងចូល...', 'Signing in...') : tr('ចូលប្រព័ន្ធ', 'Sign in')}
-          </button>
+              {tgStep === 'link' && (
+                <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-slate-700">
+                  <div className="font-semibold text-[#1D2971]">
+                    {tr('សូមភ្ជាប់ Telegram ជាលើកដំបូង (ម្តងប៉ុណ្ណោះ)', 'Link your Telegram once first')}
+                  </div>
+                  <p className="leading-relaxed text-slate-600">
+                    {tr(
+                      'ចុចប៊ូតុងខាងក្រោមដើម្បីបើក Telegram Bot → ចុច Start → ចុច «ចែករំលែកលេខទូរស័ព្ទ» រួចត្រឡប់មកចុច «ផ្ញើលេខកូដ OTP» ម្តងទៀត។',
+                      'Tap the button below to open the Telegram Bot → tap Start → tap "Share Phone Number", then come back and tap "Send OTP".',
+                    )}
+                  </p>
+                  {(tgMeta?.bot_url || tgConfig.bot_url) && (
+                    <a
+                      href={tgMeta?.bot_url || tgConfig.bot_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#229ED9] px-3 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1c89be]"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {tr('បើក Telegram Bot ដើម្បីភ្ជាប់', 'Open Telegram Bot to Link')}
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {tgStep === 'otp' && (
+                <>
+                  <OutlinedField label={tr('លេខកូដ OTP ៦ ខ្ទង់', '6-digit OTP code')} icon={KeyRound}>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      className="w-full bg-transparent px-3 py-3 text-base tracking-[0.3em] text-slate-900 tabular-nums outline-none placeholder:tracking-normal placeholder:text-slate-400 sm:text-sm"
+                      placeholder="123456"
+                      value={tgOtp}
+                      onChange={(e) => setTgOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      autoFocus
+                      required
+                    />
+                  </OutlinedField>
+                  <div className="flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTgStep('phone');
+                        setTgOtp('');
+                        setInfoMsg('');
+                      }}
+                      className="text-slate-500 underline underline-offset-2 hover:text-slate-800"
+                    >
+                      {tr('ប្តូរលេខទូរស័ព្ទ', 'Change number')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        setError('');
+                        try {
+                          const res = await auth.requestTelegramOtp(tgPhone);
+                          if (res?.sent) setInfoMsg(tr('បានផ្ញើលេខកូដថ្មីម្តងទៀតហើយ', 'A new OTP code has been sent'));
+                        } catch (err) {
+                          setError(errMsg(err));
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                      className="font-medium text-[#1D2971] underline underline-offset-2 hover:text-[#1E40AF]"
+                    >
+                      {tr('ផ្ញើលេខកូដម្តងទៀត', 'Resend OTP')}
+                    </button>
+                  </div>
+                </>
+              )}
+
+              <button
+                className="w-full rounded-lg bg-[#1D2971] py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#16215c] active:bg-[#111a4a] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={busy}
+              >
+                {busy
+                  ? tr('កំពុងដំណើរការ...', 'Please wait...')
+                  : tgStep === 'otp'
+                    ? tr('ផ្ទៀងផ្ទាត់ និងចូលប្រព័ន្ធ', 'Verify & Sign in')
+                    : tr('ផ្ញើលេខកូដ OTP', 'Send OTP via Telegram')}
+              </button>
+            </div>
+          )}
 
           {panel && (
             <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">

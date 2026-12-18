@@ -181,6 +181,9 @@ const mapUser = (u, roleNames = {}) => ({
   fullName: u.full_name,
   fullNameKh: u.full_name_kh || '',
   email: u.email || '',
+  phoneNumber: u.phone_number || '',
+  telegramLinked: Boolean(u.telegram_chat_id),
+  telegramUsername: u.telegram_username || '',
   isActive: u.is_active,
   lastLoginAt: utc(u.last_login_datetime),
   avatarUrl: u.avatar_url || null,
@@ -360,6 +363,17 @@ const permissionsBody = (permissions = []) =>
 export const auth = {
   async login(username, password) {
     const res = await api.post('/auth/login', { username: username.trim(), password, device: { platform: 'web' } });
+    tokenStore.set(data(res).access_token);
+    return auth.me();
+  },
+  async telegramConfig() {
+    return data(await api.get('/auth/telegram/config'));
+  },
+  async requestTelegramOtp(phoneNumber) {
+    return data(await api.post('/auth/telegram/request-otp', { phone_number: phoneNumber.trim() }));
+  },
+  async verifyTelegramOtp(phoneNumber, code) {
+    const res = await api.post('/auth/telegram/verify-otp', { phone_number: phoneNumber.trim(), code: code.trim() });
     tokenStore.set(data(res).access_token);
     return auth.me();
   },
@@ -909,11 +923,12 @@ export const users = {
     const roles = data(await api.get('/settings/roles')).map(mapRole);
     return { items: roles.filter((r) => ref.isAdmin || !r.isSystem).map((r) => ({ _id: r.code, name: r.name, isSystem: r.isSystem })) };
   },
-  async create({ username, fullName, password, role, isActive }) {
+  async create({ username, fullName, phoneNumber, password, role, isActive }) {
     let user = data(
       await api.post('/settings/users', {
         username: username.trim().toLowerCase(),
         full_name: fullName.trim(),
+        phone_number: blankToNull(phoneNumber),
         password,
         role_code: role,
         department_code: ref.departmentCode,
@@ -922,8 +937,21 @@ export const users = {
     if (isActive === false) user = data(await api.put(`/settings/users/${user.id}`, { is_active: false }));
     return mapUser(user);
   },
-  update: async (id, { fullName, role, isActive, password }) =>
-    mapUser(data(await api.put(`/settings/users/${id}`, clean({ full_name: fullName?.trim(), role_code: role, is_active: isActive, password: password || undefined })))),
+  update: async (id, { fullName, phoneNumber, role, isActive, password }) =>
+    mapUser(
+      data(
+        await api.put(
+          `/settings/users/${id}`,
+          clean({
+            full_name: fullName?.trim(),
+            phone_number: phoneNumber !== undefined ? (phoneNumber.trim() || '') : undefined,
+            role_code: role,
+            is_active: isActive,
+            password: password || undefined,
+          }),
+        ),
+      ),
+    ),
   remove: (id) => api.delete(`/settings/users/${id}`),
 };
 
@@ -1045,6 +1073,12 @@ export const socApi = {
   authAlerts: async (params = {}) => data(await api.get('/soc/auth-alerts', { params: clean(params) })),
   sessions: async (search) => data(await api.get('/soc/sessions', { params: clean({ search }) })),
   revokeSession: async (tokenId) => data(await api.post(`/soc/sessions/${tokenId}/revoke`)),
+};
+
+export const telegramSettings = {
+  get: async () => data(await api.get('/settings/telegram')),
+  update: async (body) => data(await api.put('/settings/telegram', body)),
+  registerWebhook: async () => data(await api.post('/settings/telegram/webhook')),
 };
 
 /** Backend field names -> form field names, for showing 422 errors under the right input. */

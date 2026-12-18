@@ -83,6 +83,7 @@ export default function Users() {
                   <>
                     <th>{tr('ឈ្មោះពេញ', 'Full name')}</th>
                     <th>{tr('ឈ្មោះអ្នកប្រើ', 'Username')}</th>
+                    <th>{tr('ទូរស័ព្ទ / Telegram', 'Phone / Telegram')}</th>
                   </>
                 ) : (
                   <th>{tr('អ្នកប្រើប្រាស់', 'User')}</th>
@@ -106,6 +107,16 @@ export default function Users() {
                         </div>
                       </td>
                       <td className="whitespace-nowrap text-xs text-slate-600">@{u.username}</td>
+                      <td className="whitespace-nowrap text-xs text-slate-600 tabular-nums">
+                        {u.phoneNumber ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span>{u.phoneNumber}</span>
+                            {u.telegramLinked && <Badge color="blue">Telegram ✓</Badge>}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
                     </>
                   ) : (
                     <td>
@@ -158,7 +169,15 @@ function UserForm({ user, roles, canEdit, canDelete, onClose, onDelete, onSaved,
 
   useEffect(() => {
     setErrors({});
-    if (user) setForm({ fullName: user.fullName || '', username: user.username || '', role: user.role?.id || roles.find((r) => !r.isSystem)?._id || '', isActive: user.isActive ?? true, password: '' });
+    if (user)
+      setForm({
+        fullName: user.fullName || '',
+        username: user.username || '',
+        phoneNumber: user.phoneNumber || '',
+        role: user.role?.id || roles.find((r) => !r.isSystem)?._id || '',
+        isActive: user.isActive ?? true,
+        password: '',
+      });
   }, [user, roles, setErrors]);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
@@ -230,6 +249,25 @@ function UserForm({ user, roles, canEdit, canDelete, onClose, onDelete, onSaved,
             maxLength={50}
             pattern="[A-Za-z0-9._\-]+"
             autoComplete="off"
+          />
+        </Field>
+        <Field
+          label={tr('លេខទូរស័ព្ទ (សម្រាប់ Telegram OTP)', 'Phone number (for Telegram OTP)')}
+          error={errors.phoneNumber}
+          hint={
+            user?.telegramLinked
+              ? tr(`បានភ្ជាប់ Telegram${user.telegramUsername ? ` (@${user.telegramUsername})` : ''} រួចហើយ`, `Linked to Telegram${user.telegramUsername ? ` (@${user.telegramUsername})` : ''}`)
+              : tr('ឧទាហរណ៍៖ 012345678 ឬ +85512345678', 'Example: 012345678 or +85512345678')
+          }
+        >
+          <input
+            type="tel"
+            className="input tabular-nums"
+            value={form.phoneNumber || ''}
+            onChange={set('phoneNumber')}
+            placeholder="012 345 678"
+            maxLength={30}
+            readOnly={readOnly}
           />
         </Field>
         <Field label={tr('តួនាទី', 'Role')} required error={errors.role}>
