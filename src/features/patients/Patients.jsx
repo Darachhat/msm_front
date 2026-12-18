@@ -192,7 +192,7 @@ export default function Patients() {
             }}
             title={tr('ច្រោះតាមថ្ងៃចូល', 'Filter by admission date')}
           />
-          <TableLayoutToggle className="ml-auto" />
+          <TableLayoutToggle className="ml-auto hidden md:inline-flex" />
         </div>
 
         {loading ? (
@@ -200,7 +200,81 @@ export default function Patients() {
         ) : data.items.length === 0 ? (
           <Empty />
         ) : (
-          <div className="table-scroll">
+          <>
+          {/* Mobile card view (< md) */}
+          <div className="divide-y divide-slate-200 md:hidden">
+            {data.items.map((p) => {
+              const sexLabel = p.sex === 'M' ? tr('ប្រុស', 'M') : tr('ស្រី', 'F');
+              const statusLabel =
+                p.status === 'ADMITTED'
+                  ? tr('កំពុងព្យាបាល', 'Admitted')
+                  : p.dischargeType
+                    ? tr(p.dischargeTypeNameKh || p.dischargeType, p.dischargeTypeName || p.dischargeType)
+                    : tr('ចេញ', 'Discharged');
+              return (
+                <div key={p._id} className="space-y-2.5 p-3.5" onClick={() => setDetail(p)}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {p.bedNo && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
+                            {tr('គ្រែ', 'Bed')} {p.bedNo}
+                          </span>
+                        )}
+                        <Link
+                          to={`/patients/${p._id}`}
+                          className="text-sm font-semibold text-slate-900 hover:text-[#1D2971] hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {p.name}
+                        </Link>
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500">
+                        {sexLabel} · {p.age ?? '—'} {tr('ឆ្នាំ', 'y')}
+                        {p.dateIn ? ` · ${fmtDateTimePeriod(p.dateIn, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM'))}` : ''}
+                      </div>
+                    </div>
+                    <Badge color={p.status === 'ADMITTED' ? 'green' : 'slate'}>{statusLabel}</Badge>
+                  </div>
+                  {p.diagnosis && <div className="line-clamp-2 text-xs text-slate-600">{p.diagnosis}</div>}
+                  {p.status === 'ADMITTED' && (can('patients', 'update') || canCreateUsage) && (
+                    <div className="flex flex-wrap gap-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                      {can('patients', 'update') && (
+                        <Select
+                          className="min-w-[140px] flex-1"
+                          icon={LogOut}
+                          disabled={savingId === p._id}
+                          value={p.dischargeType || ''}
+                          onChange={(v) => updateDischarge(p, v)}
+                          menuWidth={220}
+                          options={[
+                            { value: '', label: tr('កំពុងព្យាបាល', 'Admitted') },
+                            ...dischargeTypes().map((d) => ({ value: d.code, label: tr(d.name_kh, d.name) })),
+                          ]}
+                        />
+                      )}
+                      {canCreateUsage && (
+                        <Select
+                          className="min-w-[150px] flex-1"
+                          icon={Pill}
+                          value=""
+                          onChange={(medicineId) => {
+                            if (medicineId) setQuickUsage({ patient: p, medicineId });
+                          }}
+                          placeholder={tr('ប្រើឱសថញៀន...', 'Narcotic...')}
+                          menuWidth={260}
+                          options={narcoticOptions}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop table view (md+) */}
+          <div className="table-scroll hidden md:block">
             <table className="table">
               <thead>
                 {isClassic ? (
@@ -361,6 +435,7 @@ export default function Patients() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         <Pagination page={data.page || page} limit={data.limit} total={data.total} onChange={setPage} />
       </div>

@@ -307,7 +307,7 @@ export default function Medicines() {
                 </button>
               );
             })}
-            <TableLayoutToggle className="ml-auto" />
+            <TableLayoutToggle className="ml-auto hidden md:inline-flex" />
           </div>
         </div>
         {loading ? (
@@ -315,7 +315,48 @@ export default function Medicines() {
         ) : !rows.length ? (
           <Empty />
         ) : (
-          <div className="table-scroll">
+          <>
+          {/* Mobile card view (< md) */}
+          <div className="divide-y divide-slate-200 md:hidden">
+            {pageRows.map((m) => {
+              const usable = m.usable ?? m.balance ?? 0;
+              return (
+                <div
+                  key={m._id}
+                  className={`space-y-2 p-3.5 ${m.isActive ? '' : 'opacity-50'}`}
+                  onClick={() => setDetail(m)}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900">
+                        {m.name}{' '}
+                        {m.strength && <span className="text-xs font-normal text-slate-500">{m.strength}</span>}
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500">
+                        {[m.form, m.nearestExpiry ? fmtDate(m.nearestExpiry) : null].filter(Boolean).join(' · ') || '—'}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="text-base font-bold text-[#1D2971] tabular-nums">{usable}</div>
+                      <div className="text-[11px] text-slate-400 tabular-nums">
+                        {tr('អប្បបរមា', 'min')} {m.minStock}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-2">
+                      {statusBadge(m)}
+                      {m.nearestExpiry && <ExpiryBadge date={m.nearestExpiry} />}
+                    </div>
+                    <div>{renderQuickAction(m)}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop table view (md+) */}
+          <div className="table-scroll hidden md:block">
             <table className="table">
               <thead>
                 {isClassic ? (
@@ -456,8 +497,9 @@ export default function Medicines() {
                 })}
               </tbody>
             </table>
-            <Pagination {...pager} />
           </div>
+          <Pagination {...pager} />
+          </>
         )}
       </div>
       <MedicineStockDetail

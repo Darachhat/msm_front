@@ -98,6 +98,7 @@ export function ReportActions({ reportCode, tableRef, extraSheets, filename, pri
 
 /** White "paper" wrapper for a report; scrolls horizontally on small screens. */
 export function Sheet({ children }) {
+  const { tr } = useLang();
   const handleClick = (e) => {
     if (e.target.closest('input, button, a, select, textarea, label')) return;
     const row = e.target.closest('.report-table tbody tr');
@@ -108,8 +109,13 @@ export function Sheet({ children }) {
     if (!wasActive) row.classList.add('row-active');
   };
   return (
-    <div className="print-area table-scroll-x bg-white" onClick={handleClick}>
-      <div className="report-sheet min-w-[900px]">{children}</div>
+    <div>
+      <div className="no-print mb-1.5 text-center text-[11px] text-slate-400 md:hidden">
+        {tr('← អូសឆ្វេង-ស្តាំ ដើម្បីមើលតារាងរបាយការណ៍ពេញ →', '← Swipe horizontally to view full report sheet →')}
+      </div>
+      <div className="print-area table-scroll-x bg-white" onClick={handleClick}>
+        <div className="report-sheet min-w-[900px]">{children}</div>
+      </div>
     </div>
   );
 }

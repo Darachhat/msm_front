@@ -208,6 +208,26 @@ html.dark[data-style='white'] {
   font-size: 24px;
 }
 
+/* Keep mobile typography comfortable on narrow phones (prevents oversized 20px/24px root rem) */
+@media (max-width: 640px) {
+  :root[data-font-size='sm'] {
+    font-size: 14.5px;
+  }
+  :root[data-font-size='md'] {
+    font-size: 15px;
+  }
+  :root[data-font-size='lg'] {
+    font-size: 16.5px;
+  }
+  .table-scroll {
+    max-height: calc(100dvh - 250px);
+  }
+  .table th,
+  .table td {
+    padding: 0.5rem 0.625rem;
+  }
+}
+
 html,
 body,
 #root {

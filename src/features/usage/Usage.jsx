@@ -485,8 +485,8 @@ export default function Usage() {
         <div className="card">
           {/* Filters */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative min-w-[200px]">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
+              <div className="relative w-full sm:w-auto sm:min-w-[200px]">
                 <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   className="input pl-9"
@@ -561,7 +561,7 @@ export default function Usage() {
                   {allExpanded ? tr('បង្រួមទាំងអស់', 'Collapse all') : tr('ពង្រីកទាំងអស់', 'Expand all')}
                 </button>
               )}
-              <TableLayoutToggle />
+              <TableLayoutToggle className="hidden md:inline-flex" />
             </div>
           </div>
 
@@ -570,7 +570,95 @@ export default function Usage() {
           ) : !filteredItems.length ? (
             <Empty />
           ) : (
-            <div className="table-scroll">
+            <>
+            {/* Mobile card view (< md) */}
+            <div className="divide-y divide-slate-200 md:hidden">
+              {groupedRows.map((g) => {
+                const isMulti = g.items.length > 1;
+                const isExpanded = isMulti && expandedKeys.has(g.key);
+                const totalQty = g.items.reduce((s, x) => s + Number(x.quantity || 0), 0);
+                const single = !isMulti ? g.items[0] : null;
+                const paymentBadges = g.payments.map(paymentBadgeInfo).filter(Boolean);
+                return (
+                  <div key={g.key} className="p-3.5">
+                    <div
+                      className="flex items-start justify-between gap-2"
+                      onClick={() => (isMulti ? toggleExpand(g.key) : setEditingItem(single))}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-sm font-semibold text-slate-900">{g.patient?.name || '—'}</span>
+                          {paymentBadges.map((pm) => (
+                            <span key={pm.label} className={`text-[11px] font-medium ${PILL[pm.badge] || PILL.slate}`}>
+                              {pm.label}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="mt-1 text-xs text-slate-600">
+                          {isMulti ? (
+                            <>
+                              <span className="font-semibold text-[#1D2971] tabular-nums">
+                                {g.items.length} {tr('មុខ', 'items')}
+                              </span>
+                              <span className="text-slate-500"> · {g.items.slice(0, 2).map((x) => medLabel(x.medicine)).join(', ')}</span>
+                            </>
+                          ) : (
+                            <span>
+                              {medLabel(single.medicine)}{' '}
+                              {single.medicine?.form && <span className="text-slate-400">{single.medicine.form}</span>}
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400 tabular-nums">
+                          <span>{fmtDateTime(g.date)}</span>
+                          {g.shifts.length > 0 && <span>· {g.shifts.map(shiftText).join(', ')}</span>}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="text-base font-bold text-[#1D2971] tabular-nums">{totalQty}</span>
+                        {can('usage', 'create') && g.patient?._id && !g.patient?.isDischarged && (
+                          <button
+                            type="button"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:text-[#1D2971]"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setFormPatient(g.patient);
+                              setFormOpen(true);
+                            }}
+                            aria-label={tr('បន្ថែមឱសថ', 'Add medicine')}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {isMulti ? (
+                          <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-180 text-[#1D2971]' : ''}`} />
+                        ) : (
+                          <ChevronRight className="h-4 w-4 text-slate-400" />
+                        )}
+                      </div>
+                    </div>
+                    {isExpanded && (
+                      <div className="mt-2.5 space-y-1.5 border-t border-slate-100 pt-2">
+                        {g.items.map((u) => (
+                          <button
+                            key={u._id}
+                            type="button"
+                            onClick={() => setEditingItem(u)}
+                            className="flex w-full items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-left text-xs hover:bg-slate-100"
+                          >
+                            <span className="truncate font-medium text-slate-800">{medLabel(u.medicine)}</span>
+                            <span className="shrink-0 font-semibold text-[#1D2971] tabular-nums">×{u.quantity}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop table view (md+) */}
+            <div className="table-scroll hidden md:block">
               <table className="table">
                 <thead>
                   {isClassic ? (
@@ -907,6 +995,7 @@ export default function Usage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
           <Pagination page={data.page || page} limit={data.limit} total={data.total} onChange={setPage} />
         </div>

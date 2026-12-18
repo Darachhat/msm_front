@@ -156,18 +156,18 @@ export default function Login() {
   };
 
   return (
-    <div className="relative flex min-h-full flex-col items-center justify-between overflow-hidden bg-[#f2f4f7] px-4 py-5">
+    <div className="relative flex min-h-dvh flex-col items-center justify-between overflow-hidden bg-[#f2f4f7] px-3.5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-5">
       <WaveBackground />
 
-      <div className="h-4 shrink-0" aria-hidden="true" />
+      <div className="h-2 shrink-0 sm:h-4" aria-hidden="true" />
 
       <div className="relative z-10 my-auto w-full max-w-[460px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.08)]">
-        <form onSubmit={submit} className="px-6 pt-7 pb-6 sm:px-7">
+        <form onSubmit={submit} className="px-5 pt-6 pb-5 sm:px-7 sm:pt-7 sm:pb-6">
           {/* Centered brand logo + top-right language flag */}
-          <div className="relative mb-8 flex items-center justify-center px-9">
-            <div className="flex items-center justify-center gap-2.5 text-center">
-              <Logo className="h-9 w-9 shrink-0 rounded-lg" />
-              <Wordmark className="text-base leading-snug sm:text-[17px]" />
+          <div className="relative mb-7 flex items-center justify-center pr-8 sm:mb-8 sm:px-9">
+            <div className="flex items-center justify-center gap-2 text-center sm:gap-2.5">
+              <Logo className="h-8.5 w-8.5 shrink-0 rounded-lg sm:h-9 sm:w-9" />
+              <Wordmark className="whitespace-nowrap text-[15px] leading-snug sm:text-[17px]" />
             </div>
             <button
               type="button"
@@ -190,7 +190,7 @@ export default function Login() {
           <div className="space-y-5">
             <OutlinedField label={tr('ឈ្មោះអ្នកប្រើ', 'Username')} icon={User}>
               <input
-                className="w-full bg-transparent px-3 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                className="w-full bg-transparent px-3 py-3 text-base text-slate-900 outline-none placeholder:text-slate-400 sm:text-sm"
                 autoFocus
                 autoComplete="username"
                 value={form.username}
@@ -215,7 +215,7 @@ export default function Login() {
             >
               <input
                 type={showPassword ? 'text' : 'password'}
-                className="w-full bg-transparent px-3 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                className="w-full bg-transparent px-3 py-3 text-base text-slate-900 outline-none placeholder:text-slate-400 sm:text-sm"
                 autoComplete="current-password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -249,7 +249,7 @@ export default function Login() {
         </form>
 
         {/* Bottom 3-column utility bar */}
-        <div className="grid grid-cols-3 divide-x divide-slate-200/80 border-t border-slate-200/80 bg-[#f8f9fb] text-xs text-slate-600">
+        <div className="grid grid-cols-3 divide-x divide-slate-200/80 border-t border-slate-200/80 bg-[#f8f9fb] text-[11px] text-slate-600 sm:text-xs">
           {[
             ['help', CircleHelp, tr('ត្រូវការជំនួយ?', 'Need help?')],
             ['contact', Phone, tr('ទំនាក់ទំនង', 'Contact')],
@@ -259,12 +259,12 @@ export default function Login() {
               key={key}
               type="button"
               onClick={() => toggle(key)}
-              className={`flex items-center justify-center gap-1.5 px-2 py-3 transition hover:bg-slate-100/80 hover:text-[#1D2971] ${
+              className={`flex flex-col items-center justify-center gap-1 px-1.5 py-2.5 text-center transition hover:bg-slate-100/80 hover:text-[#1D2971] sm:flex-row sm:gap-1.5 sm:px-2 sm:py-3 ${
                 panel === key ? 'bg-slate-100/70 font-semibold text-[#1D2971]' : ''
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{label}</span>
+              <span className="leading-tight">{label}</span>
             </button>
           ))}
         </div>

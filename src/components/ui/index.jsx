@@ -60,16 +60,20 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
           <CloseIcon className="h-5 w-5 transition-transform duration-150 group-hover:scale-110" />
         </button>
 
-        <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5">
-          <h2 id={titleId} className="truncate text-lg font-semibold text-slate-800">
+        <div className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 sm:h-14 sm:px-5">
+          <h2 id={titleId} className="truncate text-base font-semibold text-slate-800 sm:text-lg">
             {title}
           </h2>
           <button type="button" className="btn-icon sm:hidden" onClick={onClose} aria-label={nested ? 'Back' : 'Close'}>
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex shrink-0 justify-end gap-2.5 border-t border-slate-200 bg-slate-50/80 px-5 py-3.5">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3.5 sm:px-5 sm:py-4">{children}</div>
+        {footer && (
+          <div className="flex shrink-0 justify-end gap-2.5 border-t border-slate-200 bg-slate-50/80 px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-3.5">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -97,10 +101,10 @@ export function Field({ label, required, children, hint, error, className = '' }
 
 export function PageHeader({ title, subtitle, actions }) {
   return (
-    <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
+    <div className="no-print mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -170,7 +174,7 @@ export function Pagination({ page, limit, total, onChange }) {
   const arrow =
     'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-300 disabled:hover:bg-white';
   return (
-    <div className="no-print flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-600">
+    <div className="no-print flex flex-col items-center justify-between gap-2.5 border-t border-slate-200 px-3 py-3 text-xs text-slate-600 sm:flex-row sm:px-4 sm:text-sm">
       <span>
         {tr('បង្ហាញ', 'Showing')}{' '}
         <b className="font-semibold text-slate-900">

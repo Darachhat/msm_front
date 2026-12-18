@@ -512,15 +512,16 @@ export default function Layout() {
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Clean 56px top bar */}
-        <header className="app-shell-header no-print sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3 lg:px-5">
+        <header className="app-shell-header no-print sticky top-0 z-30 flex h-13 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5 sm:h-14 sm:px-3 lg:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <button type="button" className="btn-icon lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
               <Menu className="h-5 w-5" />
             </button>
+            <Logo className="h-7.5 w-7.5 shrink-0 rounded-lg lg:hidden" />
             {menuType === 'top' && <Logo className="hidden h-8 w-8 rounded-lg lg:block" />}
-            <span className="truncate text-sm font-medium text-slate-700">{ORG.department}</span>
+            <span className="truncate text-xs font-medium text-slate-700 sm:text-sm">{ORG.department}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <NavLink
               to="/guide"
               title={tr('មគ្គុទ្ទេសក៍', 'Guide')}
@@ -646,13 +647,45 @@ export default function Layout() {
           </nav>
         )}
 
-        <main className="print-area flex-1 overflow-y-auto p-3 lg:p-4">
-          <div className="app-shell-surface mx-auto min-h-full rounded-xl bg-white p-4 lg:p-5 print:rounded-none print:p-0 print:shadow-none">
+        <main className="print-area flex-1 overflow-y-auto p-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:p-3 sm:pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:p-4 lg:pb-4">
+          <div className="app-shell-surface mx-auto min-h-full rounded-xl bg-white p-3 sm:p-4 lg:p-5 print:rounded-none print:p-0 print:shadow-none">
             <Suspense fallback={<PageSkeleton />}>
               <Outlet />
             </Suspense>
           </div>
         </main>
+
+        {/* Mobile bottom navigation bar (< lg) */}
+        <nav
+          aria-label={tr('ម៉ឺនុយទូរស័ព្ទ', 'Mobile navigation')}
+          className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white/95 px-1 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden dark:border-slate-800 dark:bg-[#111827]/95"
+        >
+          {nav.slice(0, 4).map((item) => {
+            const { to, icon: Icon, label } = item;
+            const active = isParentActive(to);
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-center transition ${
+                  active ? 'font-semibold text-[#1D2971] dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                }`}
+              >
+                <Icon className="h-5 w-5 shrink-0" />
+                <span className="w-full truncate text-[10.5px] leading-tight">{label}</span>
+              </NavLink>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-center text-slate-500 transition hover:text-slate-800 dark:text-slate-400"
+          >
+            <Menu className="h-5 w-5 shrink-0" />
+            <span className="w-full truncate text-[10.5px] leading-tight">{tr('ផ្សេងៗ', 'More')}</span>
+          </button>
+        </nav>
       </div>
       <ProfileDrawer
         open={profileOpen}
