@@ -9,6 +9,7 @@ import { useConfirm } from '@/app/ConfirmContext';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
 import { useToast } from '@/app/ToastContext';
+import TelegramIcon from '@/components/brand/TelegramIcon';
 import usePasswordPolicy from '@/features/auth/usePasswordPolicy';
 import { fmtDateTime } from '@/lib/dates';
 import { checkForm, serverFieldErrors, useFieldErrors } from '@/lib/validation';
@@ -111,7 +112,11 @@ export default function Users() {
                         {u.phoneNumber ? (
                           <span className="inline-flex items-center gap-1.5">
                             <span>{u.phoneNumber}</span>
-                            {u.telegramLinked && <Badge color="blue">Telegram ✓</Badge>}
+                            {u.telegramLinked && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#229ED9]" title={u.telegramUsername ? `@${u.telegramUsername}` : 'Telegram'}>
+                                <TelegramIcon className="h-3.5 w-3.5" />
+                              </span>
+                            )}
                           </span>
                         ) : (
                           <span className="text-slate-400">—</span>

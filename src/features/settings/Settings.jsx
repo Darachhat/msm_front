@@ -14,6 +14,7 @@ import SecuritySettings from './SecuritySettings';
 import Shifts from './Shifts';
 import SocDashboard from './SocDashboard';
 import StorageSettings from './StorageSettings';
+import TelegramSettings from './TelegramSettings';
 import Users from './Users';
 
 export default function Settings() {
@@ -34,6 +35,7 @@ export default function Settings() {
     isSuperAdmin && { value: 'appearance', label: tr('រចនាប័ទ្ម និងពុម្ពអក្សរ', 'Appearance'), el: <AppearanceSettings /> },
     isSuperAdmin && { value: 'messages', label: tr('សារប្រព័ន្ធ', 'Messages'), el: <ResponseMessages /> },
     isSuperAdmin && { value: 'security', label: tr('សុវត្ថិភាព', 'Security'), el: <SecuritySettings /> },
+    isSuperAdmin && { value: 'telegram', label: 'Telegram', el: <TelegramSettings /> },
     isSuperAdmin && { value: 'soc', label: tr('SOC តាមដាន', 'SOC'), el: <SocDashboard /> },
     can('loginHistory') && { value: 'login-history', label: tr('ប្រវត្តិចូលប្រព័ន្ធ', 'Login history'), el: <LoginHistory /> },
   ].filter(Boolean);

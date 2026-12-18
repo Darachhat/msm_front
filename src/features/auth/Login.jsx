@@ -1,9 +1,10 @@
-import { CircleHelp, ExternalLink, Eye, EyeOff, Info, KeyRound, Lock, MapPin, Phone, Send, User } from 'lucide-react';
+import { CircleHelp, ExternalLink, Eye, EyeOff, Info, KeyRound, Lock, MapPin, Phone, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLang } from '@/app/LangContext';
 import { LANGS } from '@/components/brand/Flags';
 import Logo, { APP_NAME, Wordmark } from '@/components/brand/Logo';
+import TelegramIcon from '@/components/brand/TelegramIcon';
 import { ORG } from '@/config/org';
 import { errMsg } from '@/lib/api';
 import { auth } from '@/lib/backend';
@@ -246,7 +247,7 @@ export default function Login() {
                   mode === 'telegram' ? 'bg-[#1D2971] font-semibold text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Send className="h-3.5 w-3.5" />
+                <TelegramIcon className="h-4 w-4" mono={mode === 'telegram'} />
                 Telegram OTP
               </button>
             </div>
@@ -261,7 +262,7 @@ export default function Login() {
 
           {infoMsg && (
             <div className="mb-5 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700">
-              <Send className="h-4 w-4 shrink-0" />
+              <TelegramIcon className="h-4 w-4 shrink-0" />
               <span>{infoMsg}</span>
             </div>
           )}
@@ -354,7 +355,7 @@ export default function Login() {
                       rel="noreferrer"
                       className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#229ED9] px-3 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1c89be]"
                     >
-                      <Send className="h-3.5 w-3.5" />
+                      <TelegramIcon className="h-4 w-4" mono />
                       {tr('បើក Telegram Bot ដើម្បីភ្ជាប់', 'Open Telegram Bot to Link')}
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>

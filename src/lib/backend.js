@@ -1079,6 +1079,8 @@ export const telegramSettings = {
   get: async () => data(await api.get('/settings/telegram')),
   update: async (body) => data(await api.put('/settings/telegram', body)),
   registerWebhook: async () => data(await api.post('/settings/telegram/webhook')),
+  updateTopic: async (topicId, body) => data(await api.put(`/settings/telegram/topics/${topicId}`, body)),
+  testTopic: async (eventKey) => data(await api.post(`/settings/telegram/topics/${eventKey}/test`)),
 };
 
 /** Backend field names -> form field names, for showing 422 errors under the right input. */
