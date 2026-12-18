@@ -315,7 +315,7 @@ export default function Medicines() {
         ) : !rows.length ? (
           <Empty />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="table">
               <thead>
                 {isClassic ? (

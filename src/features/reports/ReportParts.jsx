@@ -108,7 +108,7 @@ export function Sheet({ children }) {
     if (!wasActive) row.classList.add('row-active');
   };
   return (
-    <div className="print-area overflow-x-auto bg-white" onClick={handleClick}>
+    <div className="print-area table-scroll-x bg-white" onClick={handleClick}>
       <div className="report-sheet min-w-[900px]">{children}</div>
     </div>
   );

@@ -200,7 +200,7 @@ export default function Patients() {
         ) : data.items.length === 0 ? (
           <Empty />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="table">
               <thead>
                 {isClassic ? (

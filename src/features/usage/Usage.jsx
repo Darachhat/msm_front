@@ -377,7 +377,7 @@ export default function Usage() {
           ) : !filteredItems.length ? (
             <Empty />
           ) : (
-            <div className="overflow-x-auto">
+            <div className="table-scroll">
               <table className="table">
                 <thead>
                   {isClassic ? (

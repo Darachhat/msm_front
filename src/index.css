@@ -205,6 +205,83 @@ body {
   display: none;
 }
 
+/* Sleek visible scrollbars for data tables and wide report sheets */
+.table-scroll,
+.table-scroll-x {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f8fafc;
+  -ms-overflow-style: auto;
+}
+.table-scroll {
+  overflow: auto;
+  max-height: calc(100vh - 290px);
+}
+.table-scroll-x {
+  overflow-x: auto;
+}
+.table-scroll::-webkit-scrollbar,
+.table-scroll-x::-webkit-scrollbar {
+  display: block;
+  width: 8px;
+  height: 8px;
+}
+.table-scroll::-webkit-scrollbar-track,
+.table-scroll-x::-webkit-scrollbar-track {
+  background: #f8fafc;
+}
+.table-scroll::-webkit-scrollbar-thumb,
+.table-scroll-x::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+  border: 2px solid #f8fafc;
+}
+.table-scroll::-webkit-scrollbar-thumb:hover,
+.table-scroll-x::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+.table-scroll::-webkit-scrollbar-corner,
+.table-scroll-x::-webkit-scrollbar-corner {
+  background: #f8fafc;
+}
+
+.table-scroll .table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table-scroll .table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: #f8fafc;
+}
+html[data-table-layout='classic'] .table-scroll .table thead th {
+  background-color: #f1f5f9;
+}
+
+html.dark .table-scroll,
+html.dark .table-scroll-x {
+  scrollbar-color: #475569 #0f172a;
+}
+html.dark .table-scroll::-webkit-scrollbar-track,
+html.dark .table-scroll-x::-webkit-scrollbar-track,
+html.dark .table-scroll::-webkit-scrollbar-corner,
+html.dark .table-scroll-x::-webkit-scrollbar-corner {
+  background: #0f172a;
+}
+html.dark .table-scroll::-webkit-scrollbar-thumb,
+html.dark .table-scroll-x::-webkit-scrollbar-thumb {
+  background-color: #475569;
+  border-color: #0f172a;
+}
+html.dark .table-scroll::-webkit-scrollbar-thumb:hover,
+html.dark .table-scroll-x::-webkit-scrollbar-thumb:hover {
+  background-color: #64748b;
+}
+html.dark .table-scroll .table thead th,
+html.dark[data-table-layout='classic'] .table-scroll .table thead th {
+  background-color: #1e293b;
+}
+
 html:not(.dark)[data-style$='-glass'] .app-shell-header,
 html:not(.dark)[data-style$='-glass'] .app-shell-surface,
 html:not(.dark)[data-style='aurora'] .app-shell-header,
@@ -453,11 +530,14 @@ html.dark .border-slate-100 {
   .no-print {
     display: none !important;
   }
-  .print-area {
+  .print-area,
+  .table-scroll,
+  .table-scroll-x {
     margin: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
     border: none !important;
+    max-height: none !important;
     overflow: visible !important;
   }
   .report-sheet {
