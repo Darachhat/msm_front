@@ -74,7 +74,7 @@ export function ToastProvider({ children }) {
       <div
         role="region"
         aria-live="polite"
-        className="no-print pointer-events-none fixed right-4 bottom-4 z-[100] flex w-[min(400px,calc(100vw-2rem))] flex-col gap-2.5"
+        className="no-print pointer-events-none fixed top-4 right-4 z-[100] flex w-[min(400px,calc(100vw-2rem))] flex-col gap-2.5"
       >
         {toasts.map((t) => {
           const cfg = TOAST_STYLES[t.type] || TOAST_STYLES.success;
