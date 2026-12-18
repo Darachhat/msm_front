@@ -87,12 +87,6 @@ export default function Usage() {
     return tr(...shiftLabelPair(code));
   };
 
-  const shortCategoryLabel = (code) => {
-    if (!code) return '';
-    if (code === 'NARCOTIC') return tr('ឱសថញៀន', 'Narcotic');
-    return tr(...categoryLabelPair(code));
-  };
-
   const fetchAllMatching = async () => {
     if (data.total <= data.items.length) return data.items;
     const all = [];
@@ -419,8 +413,7 @@ export default function Usage() {
                         const isExpanded = isMulti && expandedKeys.has(g.key);
                         const totalQty = g.items.reduce((s, x) => s + Number(x.quantity || 0), 0);
                         const single = !isMulti ? g.items[0] : null;
-                        const fullCategoriesText = [...new Set(g.items.map((x) => tr(...categoryLabelPair(x.medicine?.category))).filter(Boolean))].join(', ');
-                        const shortCategoriesText = [...new Set(g.items.map((x) => shortCategoryLabel(x.medicine?.category)).filter(Boolean))].join(', ');
+                        const categoriesText = [...new Set(g.items.map((x) => tr(...categoryLabelPair(x.medicine?.category))).filter(Boolean))].join(', ');
                         const allItemsTooltip = g.items
                           .map((x) => `${medLabel(x.medicine)} (${x.quantity})`)
                           .join(', ');
@@ -483,8 +476,8 @@ export default function Usage() {
                                   </span>
                                 )}
                               </td>
-                              <td className="max-w-[165px] truncate whitespace-nowrap text-xs text-slate-600" title={fullCategoriesText}>
-                                {shortCategoriesText || '—'}
+                              <td className="max-w-[165px] truncate whitespace-nowrap text-xs text-slate-600" title={categoriesText}>
+                                {categoriesText || '—'}
                               </td>
                               <td className="whitespace-nowrap text-right text-sm font-semibold text-[#1D2971] tabular-nums">{totalQty}</td>
                               <td className="whitespace-nowrap text-xs text-slate-700 tabular-nums">{fmtDateTime(g.date)}</td>
@@ -537,7 +530,7 @@ export default function Usage() {
                                       {u.medicine?.form && <span className="text-xs font-normal text-slate-500">{u.medicine.form}</span>}
                                     </td>
                                     <td className="max-w-[165px] truncate whitespace-nowrap text-xs text-slate-600" title={tr(...categoryLabelPair(u.medicine?.category))}>
-                                      {shortCategoryLabel(u.medicine?.category)}
+                                      {tr(...categoryLabelPair(u.medicine?.category))}
                                     </td>
                                     <td className="whitespace-nowrap text-right text-sm font-semibold text-[#1D2971] tabular-nums">{u.quantity}</td>
                                     <td className="whitespace-nowrap text-xs text-slate-500 tabular-nums">
