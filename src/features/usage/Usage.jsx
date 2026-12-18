@@ -53,7 +53,6 @@ export default function Usage() {
   const { tableLayout } = usePreferences();
   const isClassic = tableLayout === 'classic';
   const printTableRef = useRef(null);
-  const autoCheckedDateRef = useRef('');
 
   const range = useMemo(() => periodRange(pp.period, pp.date), [pp]);
 
@@ -81,23 +80,6 @@ export default function Usage() {
   useEffect(() => {
     load();
   }, [load]);
-
-  // Quietly auto-assign yesterday's usage for active non-discharged patients on a new day (auto-confirmed, no banner)
-  useEffect(() => {
-    const today = todayStr();
-    if (pp.period !== 'daily' || pp.date !== today) return;
-    if (!can('usage', 'create') || autoCheckedDateRef.current === today) return;
-    autoCheckedDateRef.current = today;
-    usageApi
-      .autoAssign(today)
-      .then((res) => {
-        if (res?.created_count > 0) {
-          notifyActivity();
-          load();
-        }
-      })
-      .catch(() => {});
-  }, [pp.period, pp.date, can, load]);
 
   const shiftText = (code) => {
     if (!code) return '';
