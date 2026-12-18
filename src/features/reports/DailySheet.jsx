@@ -5,7 +5,7 @@ import { Empty, ReportSheetSkeleton } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate, khDateParts, pad2 } from '@/lib/khmer';
-import { CategorySelect, defaultReportCategory } from './Reports';
+import { CategorySelect, defaultReportCategory, ReportSortSelect, sortReportItems } from './Reports';
 import { reports } from '@/lib/backend';
 import useReport from './useReport';
 
@@ -17,11 +17,16 @@ export default function DailySheet() {
   const { tr } = useLang();
   const [pp, setPp] = useState({ period: 'daily', date: todayStr() });
   const [categories, setCategories] = useState(() => defaultReportCategory('DAILY_USAGE', 'INJECTION,NARCOTIC'));
+  const [sortBy, setSortBy] = useState('name_asc');
   const [allColumns, setAllColumns] = useState(false);
   const tableRef = useRef(null);
   const { from, to } = periodRange(pp.period, pp.date);
   const { data, loading } = useReport(reports.dailySheet, { from, to, categories, allColumns: allColumns || undefined });
   const kd = khDateParts(from);
+  const columns = sortReportItems(data?.columns, sortBy, {
+    getMed: (c) => c,
+    getUsed: (c) => data?.totals?.[c._id] || 0,
+  });
 
   return (
     <div className="space-y-4">
@@ -29,6 +34,7 @@ export default function DailySheet() {
         <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
           <CategorySelect reportCode="DAILY_USAGE" value={categories} onChange={setCategories} />
+          <ReportSortSelect value={sortBy} onChange={setSortBy} modes={['name_asc', 'used_desc', 'sort_order']} />
           <button
             type="button"
             onClick={() => setAllColumns((v) => !v)}
@@ -70,7 +76,7 @@ export default function DailySheet() {
                   <th>SEX</th>
                   <th className="min-w-[120px]">Diagnostic</th>
                   <th>Province</th>
-                  {data.columns.map((c) => (
+                  {columns.map((c) => (
                     <th key={c._id} className="highlight">
                       <div className="vertical">{medLabel(c)}</div>
                     </th>
@@ -86,7 +92,7 @@ export default function DailySheet() {
                     <td className="num">{r.patient.sex}</td>
                     <td>{r.patient.diagnosis}</td>
                     <td>{r.patient.province}</td>
-                    {data.columns.map((c) => (
+                    {columns.map((c) => (
                       <td key={c._id} className="num">
                         {pad2(r.quantities[c._id])}
                       </td>
@@ -97,7 +103,7 @@ export default function DailySheet() {
                   <td colSpan={6} className="text-right">
                     សរុប / Total
                   </td>
-                  {data.columns.map((c) => (
+                  {columns.map((c) => (
                     <td key={c._id} className="num">
                       {pad2(data.totals[c._id])}
                     </td>

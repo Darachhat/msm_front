@@ -1,4 +1,4 @@
-import { Image } from 'lucide-react';
+import { ArrowUpDown, Image } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PageHeader, Tabs } from '@/components/ui';
@@ -134,3 +134,51 @@ export function CategorySelect({ reportCode, value, onChange, options }) {
 }
 
 export const categoryKm = (value) => allReportCategoryOptions().find((c) => c.value === value)?.km || '';
+
+const REPORT_SORT_OPTIONS = {
+  name_asc: { km: 'ឈ្មោះ (A → Z)', en: 'Name (A → Z)' },
+  name_desc: { km: 'ឈ្មោះ (Z → A)', en: 'Name (Z → A)' },
+  used_desc: { km: 'ប្រើប្រាស់ច្រើន → តិច', en: 'Usage (High → Low)' },
+  stock_desc: { km: 'ស្តុកសល់ច្រើន → តិច', en: 'Stock (High → Low)' },
+  patients_desc: { km: 'អ្នកជំងឺច្រើន → តិច', en: 'Patients (High → Low)' },
+  sort_order: { km: 'លំដាប់ដើម (ល.រ)', en: 'Default order' },
+};
+
+const cmpMedName = (a, b) => {
+  const n = (a?.name || '').localeCompare(b?.name || '', undefined, { sensitivity: 'base', numeric: true });
+  if (n !== 0) return n;
+  return (a?.strength || '').localeCompare(b?.strength || '', undefined, { sensitivity: 'base', numeric: true });
+};
+
+/** Sort report medicine rows or columns client-side (accent-insensitive). */
+export function sortReportItems(list, sortBy, { getMed = (r) => r.medicine, getUsed = (r) => r.used || 0, getStock = (r) => r.closing || 0, getPatients = (r) => r.patientCount || 0 } = {}) {
+  const arr = [...(list || [])];
+  arr.sort((a, b) => {
+    const ma = getMed(a);
+    const mb = getMed(b);
+    if (sortBy === 'name_desc') return cmpMedName(mb, ma);
+    if (sortBy === 'used_desc') return (Number(getUsed(b)) || 0) - (Number(getUsed(a)) || 0) || cmpMedName(ma, mb);
+    if (sortBy === 'stock_desc') return (Number(getStock(b)) || 0) - (Number(getStock(a)) || 0) || cmpMedName(ma, mb);
+    if (sortBy === 'patients_desc') return (Number(getPatients(b)) || 0) - (Number(getPatients(a)) || 0) || cmpMedName(ma, mb);
+    if (sortBy === 'sort_order') return (Number(ma?.order) || 0) - (Number(mb?.order) || 0) || cmpMedName(ma, mb);
+    return cmpMedName(ma, mb);
+  });
+  return arr;
+}
+
+export function ReportSortSelect({ value, onChange, modes = ['name_asc', 'name_desc', 'used_desc', 'stock_desc', 'sort_order'] }) {
+  const { tr } = useLang();
+  return (
+    <div className="inline-flex items-center">
+      <Select
+        className="w-auto min-w-40"
+        menuWidth={220}
+        value={value}
+        onChange={onChange}
+        icon={ArrowUpDown}
+        aria-label={tr('តម្រៀបតាម', 'Sort by')}
+        options={modes.map((m) => ({ value: m, label: tr(REPORT_SORT_OPTIONS[m].km, REPORT_SORT_OPTIONS[m].en) }))}
+      />
+    </div>
+  );
+}

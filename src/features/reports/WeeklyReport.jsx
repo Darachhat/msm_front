@@ -10,7 +10,7 @@ import { useLang } from '@/app/LangContext';
 import { useToast } from '@/app/ToastContext';
 import { fmtDateTime, periodRange, todayStr } from '@/lib/dates';
 import { khDate, khNum, pad2 } from '@/lib/khmer';
-import { CategorySelect, defaultReportCategory } from './Reports';
+import { CategorySelect, defaultReportCategory, ReportSortSelect, sortReportItems } from './Reports';
 import useReport from './useReport';
 
 /**
@@ -23,6 +23,7 @@ export default function WeeklyReport() {
   const toast = useToast();
   const [pp, setPp] = useState({ period: 'weekly', date: todayStr() });
   const [categories, setCategories] = useState(() => defaultReportCategory('WEEKLY_USAGE_REQUEST', 'INJECTION,NARCOTIC'));
+  const [sortBy, setSortBy] = useState('name_asc');
   const [hideEmpty, setHideEmpty] = useState(false);
   const [req, setReq] = useState({}); // medicineId -> { requested, provided }
   const [dirty, setDirty] = useState(false);
@@ -76,7 +77,10 @@ export default function WeeklyReport() {
     }
   };
 
-  const rows = (data?.rows || []).filter((r) => !hideEmpty || r.opening || r.received || r.used || r.writeOff || req[r.medicine._id]?.requested);
+  const rows = sortReportItems(
+    (data?.rows || []).filter((r) => !hideEmpty || r.opening || r.received || r.used || r.writeOff || req[r.medicine._id]?.requested),
+    sortBy,
+  );
 
   return (
     <div className="space-y-4">
@@ -84,6 +88,7 @@ export default function WeeklyReport() {
         <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} periods={['weekly']} />
           <CategorySelect reportCode="WEEKLY_USAGE_REQUEST" value={categories} onChange={setCategories} />
+          <ReportSortSelect value={sortBy} onChange={setSortBy} />
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100">
             <input type="checkbox" className="accent-[#1D2971]" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
             {tr('បិទឱសថមិនប្រើ', 'Hide rows without movement')}

@@ -6,7 +6,7 @@ import { Empty, ReportSheetSkeleton } from '@/components/ui';
 import { useLang } from '@/app/LangContext';
 import { periodRange, todayStr } from '@/lib/dates';
 import { khDate } from '@/lib/khmer';
-import { CategorySelect, categoryKm, defaultReportCategory } from './Reports';
+import { CategorySelect, categoryKm, defaultReportCategory, ReportSortSelect, sortReportItems } from './Reports';
 import { reports } from '@/lib/backend';
 import useReport from './useReport';
 
@@ -17,12 +17,14 @@ export default function MedicineReport() {
   const { tr } = useLang();
   const [pp, setPp] = useState({ period: 'monthly', date: todayStr() });
   const [categories, setCategories] = useState(() => defaultReportCategory('MEDICINE_USAGE', 'INJECTION,NARCOTIC'));
+  const [sortBy, setSortBy] = useState('name_asc');
   const [expandAll, setExpandAll] = useState(false);
   const [open, setOpen] = useState({});
   const tableRef = useRef(null);
   const { from, to } = periodRange(pp.period, pp.date);
   const { data, loading } = useReport(reports.medicineUsage, { from, to, categories });
   const isOpen = (id) => expandAll || open[id];
+  const sortedItems = sortReportItems(data?.items, sortBy, { getUsed: (r) => r.total || 0 });
 
   return (
     <div className="space-y-4">
@@ -30,6 +32,11 @@ export default function MedicineReport() {
         <div className="flex flex-wrap items-center gap-2.5">
           <PeriodPicker period={pp.period} date={pp.date} onChange={setPp} />
           <CategorySelect reportCode="MEDICINE_USAGE" value={categories} onChange={setCategories} />
+          <ReportSortSelect
+            value={sortBy}
+            onChange={setSortBy}
+            modes={['name_asc', 'name_desc', 'used_desc', 'patients_desc', 'sort_order']}
+          />
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <input type="checkbox" checked={expandAll} onChange={(e) => setExpandAll(e.target.checked)} />
             {tr('បង្ហាញតាមអ្នកជំងឺ', 'Show patients')}
@@ -66,7 +73,7 @@ export default function MedicineReport() {
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((e, i) => (
+                {sortedItems.map((e, i) => (
                   <Fragment key={e.medicine._id}>
                     <tr className="cursor-pointer" onClick={() => setOpen((o) => ({ ...o, [e.medicine._id]: !o[e.medicine._id] }))}>
                       <td className="num">{i + 1}</td>
