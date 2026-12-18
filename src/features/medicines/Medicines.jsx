@@ -307,7 +307,7 @@ export default function Medicines() {
                 </button>
               );
             })}
-            <TableLayoutToggle className="ml-auto hidden md:inline-flex" />
+            <TableLayoutToggle className="ml-auto" />
           </div>
         </div>
         {loading ? (
@@ -316,47 +316,7 @@ export default function Medicines() {
           <Empty />
         ) : (
           <>
-          {/* Mobile card view (< md) */}
-          <div className="divide-y divide-slate-200 md:hidden">
-            {pageRows.map((m) => {
-              const usable = m.usable ?? m.balance ?? 0;
-              return (
-                <div
-                  key={m._id}
-                  className={`space-y-2 p-3.5 ${m.isActive ? '' : 'opacity-50'}`}
-                  onClick={() => setDetail(m)}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900">
-                        {m.name}{' '}
-                        {m.strength && <span className="text-xs font-normal text-slate-500">{m.strength}</span>}
-                      </div>
-                      <div className="mt-0.5 text-xs text-slate-500">
-                        {[m.form, m.nearestExpiry ? fmtDate(m.nearestExpiry) : null].filter(Boolean).join(' · ') || '—'}
-                      </div>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <div className="text-base font-bold text-[#1D2971] tabular-nums">{usable}</div>
-                      <div className="text-[11px] text-slate-400 tabular-nums">
-                        {tr('អប្បបរមា', 'min')} {m.minStock}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-center gap-2">
-                      {statusBadge(m)}
-                      {m.nearestExpiry && <ExpiryBadge date={m.nearestExpiry} />}
-                    </div>
-                    <div>{renderQuickAction(m)}</div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Desktop table view (md+) */}
-          <div className="table-scroll hidden md:block">
+          <div className="table-scroll">
             <table className="table">
               <thead>
                 {isClassic ? (
@@ -366,7 +326,7 @@ export default function Medicines() {
                         {tr('ល.រ', 'No.')} <SortIcon col="order" />
                       </button>
                     </th>
-                    <th>
+                    <th className="sticky-col">
                       <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-slate-900">
                         {tr('ឱសថ', 'Medicine')} <SortIcon col="name" />
                       </button>
@@ -433,7 +393,7 @@ export default function Medicines() {
                     return (
                       <tr key={m._id} className={`cursor-pointer ${m.isActive ? '' : 'opacity-50'}`} onClick={() => setDetail(m)}>
                         <td className="text-xs text-slate-500 tabular-nums">{m.order}</td>
-                        <td className="whitespace-nowrap text-sm font-medium text-slate-900">{m.name}</td>
+                        <td className="sticky-col whitespace-nowrap text-sm font-medium text-slate-900">{m.name}</td>
                         <td className="whitespace-nowrap text-xs text-slate-600">{m.strength || '—'}</td>
                         <td className="whitespace-nowrap text-xs text-slate-600">{m.form || '—'}</td>
                         <td className="text-right text-sm font-semibold text-slate-900 tabular-nums">{usable}</td>
