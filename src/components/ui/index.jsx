@@ -287,7 +287,7 @@ export function TableLayoutToggle({ className = '' }) {
   const { tr } = useLang();
   const { tableLayout, setTableLayout } = usePreferences();
   return (
-    <div className={`inline-flex rounded-lg border border-slate-200 bg-white p-0.5 ${className}`}>
+    <div className={`hidden rounded-lg border border-slate-200 bg-white p-0.5 md:inline-flex ${className}`}>
       <button
         type="button"
         onClick={() => setTableLayout('classic')}
