@@ -1,4 +1,4 @@
-import { Clock, Save, ShieldCheck } from 'lucide-react';
+import { Clock, Copy, Save, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errMsg } from '@/lib/api';
 import { appSettings } from '@/lib/backend';
@@ -22,8 +22,10 @@ export default function SecuritySettings() {
   const { can } = useAuth();
   const toast = useToast();
   const [minutes, setMinutes] = useState(2);
+  const [autoAssign, setAutoAssign] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingAuto, setSavingAuto] = useState(false);
 
   const editable = can('reportSettings', 'update') || can('users', 'update');
 
@@ -34,10 +36,29 @@ export default function SecuritySettings() {
       .then((res) => {
         const m = Number(res?.idle_timeout_minutes);
         setMinutes(Number.isFinite(m) && m >= 0 ? m : 2);
+        setAutoAssign(res?.auto_assign_daily_usage !== false);
       })
       .catch((e) => toast.error(errMsg(e)))
       .finally(() => setLoading(false));
   }, [toast]);
+
+  const toggleAutoAssign = async () => {
+    const next = !autoAssign;
+    setSavingAuto(true);
+    try {
+      await appSettings.update({ auto_assign_daily_usage: next });
+      setAutoAssign(next);
+      toast.success(
+        next
+          ? tr('បានបើកការចម្លងការប្រើប្រាស់ស្វ័យប្រវត្តិ', 'Auto-assign next-day usage enabled')
+          : tr('បានបិទការចម្លងការប្រើប្រាស់ស្វ័យប្រវត្តិ', 'Auto-assign next-day usage disabled'),
+      );
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setSavingAuto(false);
+    }
+  };
 
   const save = async (e) => {
     e.preventDefault();
@@ -128,6 +149,50 @@ export default function SecuritySettings() {
           </div>
         )}
       </form>
+
+      {/* Auto-assign next-day usage toggle */}
+      <div className="card max-w-2xl p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#1D2971]">
+              <Copy className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">
+                {tr('ចម្លងការប្រើប្រាស់ឱសថសម្រាប់ថ្ងៃបន្ទាប់ដោយស្វ័យប្រវត្តិ', 'Auto-assign next-day medicine usage')}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {tr(
+                  'នៅពេលចាប់ផ្តើមថ្ងៃថ្មី ប្រព័ន្ធនឹងចម្លងការប្រើប្រាស់ឱសថពីម្សិលមិញដោយស្វ័យប្រវត្តិសម្រាប់អ្នកជំងឺដែលកំពុងសម្រាកព្យាបាល និងមិនទាន់មានកំណត់ត្រាសម្រាប់ថ្ងៃនេះ។',
+                  "At the start of each new report day, automatically copy yesterday's medicine usage for admitted patients who do not yet have a record today.",
+                )}
+              </p>
+              <div className="mt-2 text-xs font-medium text-slate-600">
+                {autoAssign
+                  ? tr('ស្ថានភាព៖ កំពុងបើកដំណើរការ', 'Status: Enabled')
+                  : tr('ស្ថានភាព៖ បានបិទ (អ្នកនៅតែអាចចុច "ចម្លងពីម្សិលមិញ" ដោយដៃលើទំព័រ ឱសថប្រើប្រាស់)', 'Status: Disabled (Super Admin can still click "Copy yesterday" manually on Usage page)')}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoAssign}
+            disabled={!editable || savingAuto}
+            onClick={toggleAutoAssign}
+            className={`relative mt-1 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              autoAssign ? 'bg-[#1D2971]' : 'bg-slate-300'
+            }`}
+          >
+            <span
+              className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                autoAssign ? 'translate-x-5.5' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -43,6 +43,7 @@ function applyAppSettings(appCfg) {
     fontFamily: appCfg.default_font_family || 'kantumruy-pro',
     menuType: appCfg.default_menu_type || 'expanded',
     tableLayout: appCfg.default_table_layout || 'classic',
+    autoAssignDailyUsage: appCfg.auto_assign_daily_usage !== false,
   };
   ref.appSettings = detail;
   try {

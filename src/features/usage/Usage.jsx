@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, FileSpreadsheet, Plus, Printer, RotateCcw, Search } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, FileSpreadsheet, Plus, Printer, RotateCcw, Search } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
@@ -29,7 +29,8 @@ const PILL = {
 
 export default function Usage() {
   const { tr } = useLang();
-  const { can } = useAuth();
+  const { user, can } = useAuth();
+  const isSuperAdmin = user?.role?.id === 'SUPER_ADMIN';
   const toast = useToast();
   const confirm = useConfirm();
   const [searchParams] = useSearchParams();
@@ -50,6 +51,9 @@ export default function Usage() {
   const [exportRows, setExportRows] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState(() => new Set());
+  const [autoStatus, setAutoStatus] = useState(null);
+  const [copyingYesterday, setCopyingYesterday] = useState(false);
+  const [confirmingAuto, setConfirmingAuto] = useState(false);
   const { tableLayout } = usePreferences();
   const isClassic = tableLayout === 'classic';
   const printTableRef = useRef(null);
@@ -80,6 +84,69 @@ export default function Usage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const loadAutoStatus = useCallback(() => {
+    if (pp.period !== 'daily') {
+      setAutoStatus(null);
+      return;
+    }
+    usageApi
+      .autoAssignStatus(pp.date)
+      .then(setAutoStatus)
+      .catch(() => setAutoStatus(null));
+  }, [pp.period, pp.date]);
+
+  useEffect(() => {
+    loadAutoStatus();
+  }, [loadAutoStatus]);
+
+  const handleCopyYesterday = async () => {
+    const ok = await confirm({
+      title: tr('ចម្លងការប្រើប្រាស់ពីម្សិលមិញ', "Copy yesterday's usage"),
+      message: tr(
+        `ចម្លងការប្រើប្រាស់ឱសថពីម្សិលមិញមកថ្ងៃ ${fmtDate(pp.date)} សម្រាប់អ្នកជំងឺកំពុងសម្រាកព្យាបាលដែលមិនទាន់មានកំណត់ត្រាថ្ងៃនេះ?`,
+        `Copy yesterday's medicine usage to ${fmtDate(pp.date)} for admitted patients without a record today?`,
+      ),
+    });
+    if (!ok) return;
+    setCopyingYesterday(true);
+    try {
+      const res = await usageApi.autoAssign(pp.date);
+      if (res?.created_count > 0) {
+        toast.success(
+          tr(
+            `បានចម្លងឱសថ ${res.created_count} មុខ សម្រាប់អ្នកជំងឺ ${res.patient_count} នាក់`,
+            `Copied ${res.created_count} item(s) for ${res.patient_count} patient(s)`,
+          ),
+        );
+        load({ silent: true });
+        notifyActivity();
+      } else {
+        toast.info(tr('មិនមានអ្នកជំងឺដែលត្រូវចម្លងបន្ថែមទេ', 'No eligible patients to copy from yesterday'));
+      }
+      setAutoStatus(res);
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setCopyingYesterday(false);
+    }
+  };
+
+  const handleConfirmAllAuto = async () => {
+    setConfirmingAuto(true);
+    try {
+      const res = await usageApi.confirmAutoAssigned({ confirmAll: true, targetDate: pp.date });
+      if (res?.confirmed > 0) {
+        toast.success(tr(`បានបញ្ជាក់ ${res.confirmed} កំណត់ត្រា`, `Confirmed ${res.confirmed} record(s)`));
+      }
+      load({ silent: true });
+      loadAutoStatus();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setConfirmingAuto(false);
+    }
+  };
 
   const shiftText = (code) => {
     if (!code) return '';
@@ -264,6 +331,17 @@ export default function Usage() {
           subtitle={tr('កត់ត្រាឱសថដែលបានផ្តល់ឱ្យអ្នកជំងឺ', 'Medicines given to patients')}
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              {isSuperAdmin && pp.period === 'daily' && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={copyingYesterday}
+                  onClick={handleCopyYesterday}
+                >
+                  <Copy className="h-4 w-4" />
+                  {copyingYesterday ? tr('កំពុងចម្លង...', 'Copying...') : tr('ចម្លងពីម្សិលមិញ', 'Copy yesterday')}
+                </button>
+              )}
               {allowExcel && (
                 <button type="button" className="btn-secondary" disabled={exporting || !data.items.length} onClick={handleExcel}>
                   <FileSpreadsheet className="h-4 w-4" /> Excel
@@ -288,6 +366,28 @@ export default function Usage() {
             </div>
           }
         />
+
+        {autoStatus?.pending_review_count > 0 && pp.period === 'daily' && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3 shadow-xs">
+            <div className="text-sm text-slate-700">
+              <span className="font-semibold text-amber-700">
+                {tr(
+                  `មានកំណត់ត្រាចម្លងស្វ័យប្រវត្តិ ${autoStatus.pending_review_count} កំណត់ត្រា រង់ចាំការពិនិត្យ`,
+                  `${autoStatus.pending_review_count} auto-assigned record(s) pending review`,
+                )}
+              </span>
+              <span className="ml-2 text-xs text-slate-500">
+                {tr('អ្នកអាចកែប្រែ ឬបញ្ជាក់ទាំងអស់ប្រសិនបើត្រឹមត្រូវ', 'Edit any item or confirm all if unchanged')}
+              </span>
+            </div>
+            {can('usage', 'update') && (
+              <button type="button" className="btn-primary py-1.5 text-xs" disabled={confirmingAuto} onClick={handleConfirmAllAuto}>
+                <Check className="h-3.5 w-3.5" />
+                {confirmingAuto ? tr('កំពុងបញ្ជាក់...', 'Confirming...') : tr('បញ្ជាក់ទាំងអស់', 'Confirm all')}
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="card">
           {/* Filters */}
