@@ -18,6 +18,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useLang } from '@/app/LangContext';
 import { usePreferences } from '@/app/PreferencesContext';
 import { LANGS } from '@/components/brand/Flags';
+import { notifyActivity, usage as usageApi } from '@/lib/backend';
+import { todayStr } from '@/lib/dates';
 import { useProfileMedia } from '@/lib/profileMedia';
 import NotificationBell from './NotificationBell';
 import PreferencesDrawer from './PreferencesDrawer';
@@ -111,6 +113,20 @@ export default function Layout() {
   const [open, setOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const autoRanRef = useRef('');
+
+  // Quietly trigger daily usage auto-assign once per day on app load (no confirmation badge/banner)
+  useEffect(() => {
+    const today = todayStr();
+    if (!can('usage', 'create') || autoRanRef.current === today) return;
+    autoRanRef.current = today;
+    usageApi
+      .autoAssign(today)
+      .then((res) => {
+        if (res?.created_count > 0) notifyActivity();
+      })
+      .catch(() => {});
+  }, [can]);
 
   // Sync inline dropdown & close top dropdown on route change / Escape
   useEffect(() => {
