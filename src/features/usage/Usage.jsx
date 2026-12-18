@@ -629,7 +629,7 @@ export default function Usage() {
                                 ) : (
                                   <span className="flex items-center gap-1">
                                     <span className="truncate">{g.doctors[0]}</span>
-                                    <span className="shrink-0 text-[11px] font-medium text-slate-400">+{g.doctors.length - 1}</span>
+                                    <span className="shrink-0 text-xs font-bold text-[#1D2971] tabular-nums">+{g.doctors.length - 1}</span>
                                   </span>
                                 )}
                               </td>
@@ -659,7 +659,7 @@ export default function Usage() {
                                 ) : (
                                   <span className="flex items-center gap-1">
                                     <span className="truncate">{categoryList[0]}</span>
-                                    <span className="shrink-0 text-[11px] font-medium text-slate-400">+{categoryList.length - 1}</span>
+                                    <span className="shrink-0 text-xs font-bold text-[#1D2971] tabular-nums">+{categoryList.length - 1}</span>
                                   </span>
                                 )}
                               </td>
