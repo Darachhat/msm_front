@@ -261,7 +261,7 @@ export default function Patients() {
                           onChange={(medicineId) => {
                             if (medicineId) setQuickUsage({ patient: p, medicineId });
                           }}
-                          placeholder={tr('ប្រើឱសថញៀន...', 'Narcotic...')}
+                          placeholder={tr('ប្រើឱសថមានសារធាតុញៀន...', 'Narcotic...')}
                           menuWidth={260}
                           options={narcoticOptions}
                         />
@@ -343,7 +343,7 @@ export default function Patients() {
                           onChange={(medicineId) => {
                             if (medicineId) setQuickUsage({ patient: p, medicineId });
                           }}
-                          placeholder={tr('ជ្រើសរើសឱសថញៀន...', 'Select narcotic...')}
+                          placeholder={tr('ជ្រើសរើសឱសថមានសារធាតុញៀន...', 'Select narcotic...')}
                           menuWidth={280}
                           options={narcoticOptions}
                         />

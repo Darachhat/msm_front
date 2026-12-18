@@ -83,7 +83,7 @@ export default function Reports() {
 
 /** Category choices used by the reports. Narcotics are injections, so they are included there. */
 export const REPORT_CATEGORIES = [
-  { value: 'INJECTION,NARCOTIC', km: 'ថ្នាំចាក់ (រួមទាំងឱសថញៀន)', en: 'Injections (incl. Narcotics)' },
+  { value: 'INJECTION,NARCOTIC', km: 'ថ្នាំចាក់ (រួមទាំងឱសថមានសារធាតុញៀន)', en: 'Injections (incl. Narcotics)' },
   { value: 'TABLET', km: 'ថ្នាំគ្រាប់', en: 'Pills' },
   { value: 'NARCOTIC', km: 'ឱសថមានសារធាតុញៀន', en: 'Narcotics' },
   { value: 'INJECTION,TABLET,NARCOTIC', km: 'ទាំងអស់', en: 'All' },
@@ -93,7 +93,7 @@ export function allReportCategoryOptions() {
   const cats = medicineCategories();
   const extra = cats.filter((c) => !['INJECTION', 'TABLET', 'NARCOTIC'].includes(c.code));
   return [
-    { value: 'INJECTION,NARCOTIC', km: 'ថ្នាំចាក់ (រួមទាំងឱសថញៀន)', en: 'Injections (incl. Narcotics)', dot: categoryColor('INJECTION') },
+    { value: 'INJECTION,NARCOTIC', km: 'ថ្នាំចាក់ (រួមទាំងឱសថមានសារធាតុញៀន)', en: 'Injections (incl. Narcotics)', dot: categoryColor('INJECTION') },
     { value: 'TABLET', km: 'ថ្នាំគ្រាប់', en: 'Pills', dot: categoryColor('TABLET') },
     { value: 'NARCOTIC', km: 'ឱសថមានសារធាតុញៀន', en: 'Narcotics', dot: categoryColor('NARCOTIC') },
     ...extra.map((c) => ({ value: c.code, km: c.name_kh, en: c.name, dot: categoryColor(c.code) })),
