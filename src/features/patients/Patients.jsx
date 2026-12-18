@@ -1,10 +1,9 @@
-import { ChevronRight, Filter, LogOut, Pill, Plus, Search } from 'lucide-react';
+import { ChevronRight, Filter, LogOut, Plus, Search } from 'lucide-react';
 import Select from '@/components/ui/Select';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
 import { dischargeTypes, notifyActivity, patients } from '@/lib/backend';
-import { useMedicines } from '@/components/pickers';
 import { Badge, DateInput, Empty, PageHeader, Pagination, TableLayoutToggle, TableSkeleton } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useConfirm } from '@/app/ConfirmContext';
@@ -16,7 +15,6 @@ import { khNum } from '@/lib/khmer';
 import PatientDrawer from './PatientDrawer';
 import PatientForm from './PatientForm';
 import ReadmitModal from './ReadmitModal';
-import UsageForm from '@/features/usage/UsageForm';
 
 export default function Patients() {
   const { tr } = useLang();
@@ -36,21 +34,7 @@ export default function Patients() {
   const [editing, setEditing] = useState(null); // null | {} | patient
   const [detail, setDetail] = useState(null); // null | patient
   const [readmitting, setReadmitting] = useState(null); // null | patient
-  const [quickUsage, setQuickUsage] = useState(null); // null | { patient, medicineId }
   const [savingId, setSavingId] = useState('');
-  const canCreateUsage = can('usage', 'create');
-  const { items: allMedicines, reload: reloadMedicines } = useMedicines({ withStock: true });
-  const narcoticOptions = useMemo(
-    () =>
-      allMedicines
-        .filter((m) => m.isActive !== false && m.category === 'NARCOTIC')
-        .map((m) => ({
-          value: m._id,
-          label: [m.name, m.strength, m.form].filter(Boolean).join(' '),
-          hint: `${tr('ស្តុក', 'Stock')}: ${m.usable ?? 0}`,
-        })),
-    [allMedicines, tr],
-  );
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -213,7 +197,6 @@ export default function Patients() {
                     <th>{tr('រោគវិនិច្ឆ័យ', 'Diagnosis')}</th>
                     <th>{tr('ថ្ងៃចូល', 'Date in')}</th>
                     <th>{tr('ស្ថានភាព', 'Status')}</th>
-                    {canCreateUsage && <th>{tr('ប្រើឱសថមានសារធាតុញៀន', 'Narcotic medicine')}</th>}
                     <th className="w-10"></th>
                   </tr>
                 ) : (
@@ -224,7 +207,6 @@ export default function Patients() {
                     <th>{tr('រោគវិនិច្ឆ័យ / ខេត្ត', 'Diagnosis / Province')}</th>
                     <th>{tr('ថ្ងៃចូល / ចេញ', 'Dates')}</th>
                     <th>{tr('ស្ថានភាព', 'Status')}</th>
-                    {canCreateUsage && <th>{tr('ប្រើឱសថមានសារធាតុញៀន', 'Narcotic medicine')}</th>}
                     <th className="w-10"></th>
                   </tr>
                 )}
@@ -259,25 +241,6 @@ export default function Patients() {
                       )}
                     </td>
                   );
-                  const usageCell = canCreateUsage ? (
-                    <td onClick={(e) => e.stopPropagation()} className="whitespace-nowrap">
-                      {p.status === 'ADMITTED' ? (
-                        <Select
-                          className="w-44"
-                          icon={Pill}
-                          value=""
-                          onChange={(medicineId) => {
-                            if (medicineId) setQuickUsage({ patient: p, medicineId });
-                          }}
-                          placeholder={tr('ជ្រើសរើសឱសថមានសារធាតុញៀន...', 'Select narcotic...')}
-                          menuWidth={280}
-                          options={narcoticOptions}
-                        />
-                      ) : (
-                        <span className="text-xs text-slate-300">—</span>
-                      )}
-                    </td>
-                  ) : null;
                   if (isClassic) {
                     return (
                       <tr key={p._id} className="cursor-pointer" onClick={() => setDetail(p)}>
@@ -302,7 +265,6 @@ export default function Patients() {
                           {fmtDateTimePeriod(p.dateIn, tr('ព្រឹក', 'AM'), tr('រសៀល', 'PM'))}
                         </td>
                         {statusCell}
-                        {usageCell}
                         <td className="text-right text-slate-400">
                           <ChevronRight className="ml-auto h-4 w-4" />
                         </td>
@@ -351,7 +313,6 @@ export default function Patients() {
                         )}
                       </td>
                       {statusCell}
-                      {usageCell}
                       <td className="text-right text-slate-400">
                         <ChevronRight className="ml-auto h-4 w-4" />
                       </td>
@@ -388,16 +349,6 @@ export default function Patients() {
         onSaved={(updated) => {
           if (updated && detail?._id === updated._id) setDetail(updated);
           load();
-        }}
-      />
-      <UsageForm
-        open={!!quickUsage}
-        patient={quickUsage?.patient}
-        defaultMedicine={quickUsage?.medicineId}
-        onClose={() => setQuickUsage(null)}
-        onSaved={() => {
-          reloadMedicines();
-          notifyActivity();
         }}
       />
     </div>
