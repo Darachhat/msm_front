@@ -27,6 +27,26 @@ const PILL = {
   slate: 'text-slate-600',
 };
 
+function fitListWithOverflow(items, maxChars = 28) {
+  if (!items || items.length === 0) return { text: '', overflow: 0 };
+  const full = items.join(', ');
+  if (full.length <= maxChars) return { text: full, overflow: 0 };
+  const shown = [items[0]];
+  let len = items[0].length;
+  for (let i = 1; i < items.length; i += 1) {
+    const nextLen = len + 2 + items[i].length;
+    const remAfter = items.length - (i + 1);
+    const reserve = remAfter > 0 ? 4 : 0;
+    if (nextLen + reserve <= maxChars) {
+      shown.push(items[i]);
+      len = nextLen;
+    } else {
+      break;
+    }
+  }
+  return { text: shown.join(', '), overflow: items.length - shown.length };
+}
+
 export default function Usage() {
   const { tr } = useLang();
   const { user, can } = useAuth();
@@ -589,6 +609,8 @@ export default function Usage() {
                         const cleanCat = (code) => tr(...categoryLabelPair(code)).replace(/\s*\([^)]*\)\s*$/, '').trim();
                         const categoryList = [...new Set(g.items.map((x) => cleanCat(x.medicine?.category)).filter(Boolean))];
                         const categoriesText = [...new Set(g.items.map((x) => tr(...categoryLabelPair(x.medicine?.category))).filter(Boolean))].join(', ');
+                        const catDisplay = fitListWithOverflow(categoryList, 32);
+                        const doctorDisplay = fitListWithOverflow(g.doctors, 26);
                         const allItemsTooltip = g.items
                           .map((x) => `${medLabel(x.medicine)} (${x.quantity})`)
                           .join(', ');
@@ -621,15 +643,15 @@ export default function Usage() {
                                   <span className="text-slate-400">—</span>
                                 )}
                               </td>
-                              <td className="max-w-[170px] whitespace-nowrap text-xs text-slate-600" title={doctorsTooltip}>
-                                {g.doctors.length === 0 ? (
+                              <td className="max-w-[185px] whitespace-nowrap text-xs text-slate-600" title={doctorsTooltip}>
+                                {!doctorDisplay.text ? (
                                   '—'
-                                ) : g.doctors.length === 1 ? (
-                                  <span className="block truncate">{g.doctors[0]}</span>
+                                ) : doctorDisplay.overflow === 0 ? (
+                                  <span className="block truncate">{doctorDisplay.text}</span>
                                 ) : (
                                   <span className="flex items-center gap-1">
-                                    <span className="truncate">{g.doctors[0]}</span>
-                                    <span className="shrink-0 text-xs font-bold text-[#1D2971] tabular-nums">+{g.doctors.length - 1}</span>
+                                    <span className="truncate">{doctorDisplay.text}</span>
+                                    <span className="shrink-0 text-xs font-bold text-[#1D2971] tabular-nums">+{doctorDisplay.overflow}</span>
                                   </span>
                                 )}
                               </td>
@@ -651,15 +673,15 @@ export default function Usage() {
                                   </span>
                                 )}
                               </td>
-                              <td className="max-w-[180px] whitespace-nowrap text-xs text-slate-600" title={categoriesText}>
-                                {categoryList.length === 0 ? (
+                              <td className="max-w-[200px] whitespace-nowrap text-xs text-slate-600" title={categoriesText}>
+                                {!catDisplay.text ? (
                                   '—'
-                                ) : categoryList.length === 1 ? (
-                                  <span className="block truncate">{categoryList[0]}</span>
+                                ) : catDisplay.overflow === 0 ? (
+                                  <span className="block truncate">{catDisplay.text}</span>
                                 ) : (
                                   <span className="flex items-center gap-1">
-                                    <span className="truncate">{categoryList[0]}</span>
-                                    <span className="shrink-0 text-xs font-bold text-[#1D2971] tabular-nums">+{categoryList.length - 1}</span>
+                                    <span className="truncate">{catDisplay.text}</span>
+                                    <span className="shrink-0 text-xs font-bold text-[#1D2971] tabular-nums">+{catDisplay.overflow}</span>
                                   </span>
                                 )}
                               </td>
