@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, Copy, FileSpreadsheet, Plus, Printer, RotateCcw, Search } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, ChevronRight, Copy, FileSpreadsheet, Plus, Printer, RotateCcw, Search } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { errMsg } from '@/lib/api';
@@ -107,6 +107,9 @@ export default function Usage() {
         `ចម្លងការប្រើប្រាស់ឱសថពីម្សិលមិញមកថ្ងៃ ${fmtDate(pp.date)} សម្រាប់អ្នកជំងឺកំពុងសម្រាកព្យាបាលដែលមិនទាន់មានកំណត់ត្រាថ្ងៃនេះ?`,
         `Copy yesterday's medicine usage to ${fmtDate(pp.date)} for admitted patients without a record today?`,
       ),
+      tone: 'info',
+      icon: Copy,
+      confirmLabel: tr('ចម្លងឥឡូវ', 'Copy now'),
     });
     if (!ok) return;
     setCopyingYesterday(true);
@@ -368,21 +371,34 @@ export default function Usage() {
         />
 
         {autoStatus?.pending_review_count > 0 && pp.period === 'daily' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3 shadow-xs">
-            <div className="text-sm text-slate-700">
-              <span className="font-semibold text-amber-700">
-                {tr(
-                  `មានកំណត់ត្រាចម្លងស្វ័យប្រវត្តិ ${autoStatus.pending_review_count} កំណត់ត្រា រង់ចាំការពិនិត្យ`,
-                  `${autoStatus.pending_review_count} auto-assigned record(s) pending review`,
-                )}
-              </span>
-              <span className="ml-2 text-xs text-slate-500">
-                {tr('អ្នកអាចកែប្រែ ឬបញ្ជាក់ទាំងអស់ប្រសិនបើត្រឹមត្រូវ', 'Edit any item or confirm all if unchanged')}
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 border-l-4 border-l-amber-500 bg-white px-4 py-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-amber-600">
+                <CheckCircle2 className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-900">
+                  {tr(
+                    `មានកំណត់ត្រាចម្លងស្វ័យប្រវត្តិ ${autoStatus.pending_review_count} កំណត់ត្រា រង់ចាំការពិនិត្យ`,
+                    `${autoStatus.pending_review_count} auto-assigned record(s) pending review`,
+                  )}
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {tr(
+                    'សូមពិនិត្យ ឬកែប្រែចំនួនឱសថ បន្ទាប់មកចុចបញ្ជាក់ទាំងអស់ប្រសិនបើត្រឹមត្រូវ។',
+                    'Review or edit any item quantity, then confirm all when ready.',
+                  )}
+                </p>
+              </div>
             </div>
             {can('usage', 'update') && (
-              <button type="button" className="btn-primary py-1.5 text-xs" disabled={confirmingAuto} onClick={handleConfirmAllAuto}>
-                <Check className="h-3.5 w-3.5" />
+              <button
+                type="button"
+                className="btn-primary shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold"
+                disabled={confirmingAuto}
+                onClick={handleConfirmAllAuto}
+              >
+                <Check className="h-4 w-4" />
                 {confirmingAuto ? tr('កំពុងបញ្ជាក់...', 'Confirming...') : tr('បញ្ជាក់ទាំងអស់', 'Confirm all')}
               </button>
             )}
