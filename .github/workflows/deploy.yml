@@ -61,15 +61,14 @@ jobs:
           chmod 600 ~/.ssh/id_deploy
           SSH_OPTS="-i ~/.ssh/id_deploy -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=15"
 
-          # 1. Sync pre-built dist/ directly to VPS (0s VPS build time)
+          # 1. Sync pre-built dist/ and nginx.conf directly to VPS (no VPS git pull or Node build needed)
           ssh $SSH_OPTS "$SERVER_USER@$SERVER_IP" "mkdir -p /var/www/medicines/front/dist"
           rsync -az --delete -e "ssh $SSH_OPTS" dist/ "$SERVER_USER@$SERVER_IP:/var/www/medicines/front/dist/"
+          rsync -az -e "ssh $SSH_OPTS" nginx.conf "$SERVER_USER@$SERVER_IP:/var/www/medicines/front/nginx.conf"
 
-          # 2. Pull repo metadata + only recreate/reload nginx container when needed
+          # 2. Only recreate/reload nginx container when needed
           ssh $SSH_OPTS "$SERVER_USER@$SERVER_IP" "NGINX_CHANGED='$NGINX_CHANGED' bash -s" <<'REMOTE'
           set -euo pipefail
-          cd /var/www/medicines/front
-          git pull origin main
 
           COMPOSE_DIR="/var/www/medicines/api"
           COMPOSE_FILE="docker-compose.prod.yml"
