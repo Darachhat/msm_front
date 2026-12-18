@@ -518,7 +518,7 @@ export default function Layout() {
               <Menu className="h-5 w-5" />
             </button>
             {menuType === 'top' && <Logo className="hidden h-8 w-8 rounded-lg lg:block" />}
-            <span className="truncate text-sm font-medium text-slate-700">{ORG.hospital} - {ORG.department}</span>
+            <span className="truncate text-sm font-medium text-slate-700">{ORG.department}</span>
           </div>
           <div className="flex items-center gap-2">
             <NavLink
